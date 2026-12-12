@@ -24,7 +24,27 @@ test -f ios/Podfile
 fi
 if [[ "$stage" == all || "$stage" == pods ]]; then
 python3 scripts/ios/prepare-native-build.py
-(cd ios && pod install)
+if ! (cd ios && pod install); then
+  echo "pod install failed; retrying once after 5s..."
+  sleep 5
+  if ! (cd ios && pod install); then
+    echo "CDN pod install failed; falling back to https://github.com/CocoaPods/Specs.git"
+    rm -rf "${HOME}/.cocoapods/repos/trunk"
+    if [[ ! -d "${HOME}/.cocoapods/repos/master/.git" ]]; then
+      rm -rf "${HOME}/.cocoapods/repos/master"
+      mkdir -p "${HOME}/.cocoapods/repos"
+      git clone --depth=1 https://github.com/CocoaPods/Specs.git "${HOME}/.cocoapods/repos/master"
+    fi
+    if ! grep -q "CocoaPods/Specs.git" ios/Podfile; then
+      python3 -c '
+from pathlib import Path
+p = Path("ios/Podfile")
+p.write_text("source \"https://github.com/CocoaPods/Specs.git\"\n" + p.read_text())
+'
+    fi
+    (cd ios && pod install --no-repo-update)
+  fi
+fi
 ruby scripts/ios/link-playback.rb
 fi
 if [[ "$stage" == all || "$stage" == archive ]]; then
