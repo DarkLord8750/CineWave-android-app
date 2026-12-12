@@ -43,6 +43,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Free runner disk space
+        shell: bash
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL || true
+          df -h
+
       - name: Resolve release metadata
         id: meta
         shell: bash
@@ -144,6 +151,8 @@ jobs:
             base="$(basename "$apk")"
             cp "$apk" "$RUNNER_TEMP/release-assets/CineWave-v${{ steps.meta.outputs.version }}-mobile-${base}"
           done
+          rm -rf android/app/build node_modules/*/{android/build,android/.cxx} || true
+          df -h
 
       - name: Build CineWave Android TV APK
         env:
@@ -188,7 +197,6 @@ jobs:
 
   build-ios-ipa:
     if: github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'ios'
-    continue-on-error: true
     runs-on: xcode-27
     timeout-minutes: 90
     env:
