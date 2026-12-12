@@ -19,6 +19,7 @@ xcuserdata
 DerivedData
 *.hmap
 *.ipa
+!releases/*.ipa
 *.xcuserstate
 **/.xcode.env.local
 
