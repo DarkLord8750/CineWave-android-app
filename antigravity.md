@@ -1,0 +1,225 @@
+# Antigravity Project Knowledge & Change Log (`vega-app-main`)
+
+> **Living Document Rule:** Update the **Change Log (Every Session)** section at the bottom of this file on every task with what was done, every file created/modified/deleted, and exact verification outcomes.
+
+---
+
+## 1. Project Overview
+
+- **Package Name / Version:** `vega` `5.7.0` (`package.json`, `private: true`)
+- **App Display Name / Slug:** `CineWave` / `vega` (`app.config.js`; formerly `Vega`)
+- **Description:** Cross-platform media streaming, downloading, local playback, and casting app built with Expo / React Native (`react-native-tvos`), targeting **Android** (mobile + Android TV) and **iOS** (`iOS 26+`).
+- **Build Variants (`app.config.js` & `eas.json`):**
+  - `standalone` (`com.vega`, scheme `com.vega`) — EAS `development`, `preview`, `ios-preview`, `ios-simulator`
+  - `playstore` (`vega.app`, scheme `vegaapp`) — EAS `production`, `production_tv`
+  - `tv` (`EXPO_TV=1` or `APP_VARIANT=tv`) — EAS `preview_tv`, `production_tv`
+- **Runtime & Compiler Settings (`app.config.js`):**
+  - `jsEngine: 'hermes'`, `newArchEnabled: true`, `experiments.reactCompiler: true`
+  - `runtimeVersion: '5.6.1-native.1'`
+  - Android `minSdkVersion: 28` (required by `libtorrent4j` native libs), ABI splits (`armeabi-v7a`, `arm64-v8a`, `universalApk: true`), `useLegacyPackaging: true` (required for `ByeDPI` and `WARP` bundled `.so` binaries in `nativeLibraryDir`)
+  - iOS `deploymentTarget: '26.0'`, bundle ID `org.vega.ios` (default)
+  - OTA Updates: `https://ota.vega-app.in/api/ota/manifest` (code-signed via `certs/ota-public.pem`, keyid `vega-ota-main`, `rsa-v1_5-sha256`, `checkAutomatically: 'NEVER'`)
+
+---
+
+## 2. Core Tech Stack & Tooling
+
+- **UI & Navigation:** React `19.2.3`, React Native (`npm:react-native-tvos@^0.86.3-0`), Expo `~57.0.10`, NativeWind `^4.2.1` + Tailwind (`metro.config.js` / `babel.config.js`), Material 3 dynamic theming (`src/theme/M3ThemeProvider.tsx`, `useM3Colors()`), `@react-navigation/native` v7 + `native-stack` + `bottom-tabs`, `react-native-reanimated` `4.5.1`, `@shopify/flash-list` `2.0.2`, `@gorhom/bottom-sheet` `^5.2.14`, `@expo/ui` `~57.0.9`.
+- **State & Storage:** Zustand `^4.5.2` (18 stores in `src/lib/zustand/`), `@tanstack/react-query` `^5.81.5`, `react-native-mmkv-storage` `12.0.1` (`src/lib/storage/`).
+- **Media & Casting:** `react-native-video` `^6.19.2` (ExoPlayer HLS/DASH/SmoothStreaming + PiP + background audio + notification controls), `react-native-google-cast` `4.9.1` (Play Services Cast `22.3.1`), `react-native-webrtc` `155.0.1` (`vegaCastService`), custom Android/iOS native modules (`native-src/`), iOS `AetherEngine` `7.77.0` + `FFmpegBuild` `3.19.3` + `LibDovi` `2.2.0` (`licenses/SOURCES.md`).
+- **Networking & Providers:** `axios` `^1.20.0`, `cheerio`, `react-native-webview` `13.16.1`, sandboxed provider execution (`src/lib/sandbox/`), `ByeDPI` (`libciadpi.so`), `WARP` (`libusque.so`), DNS-over-HTTPS (`DohModule` / `DohOkHttpFactory`).
+- **Patches & Build Automation:** `patch-package` (`patches/` contains 9 patches), `scripts/build-sandbox-runtime.mjs` (runs on `pretest`, `android`, `ios`, `prebuild`), Jest (`jest.config.js`), ESLint (`eslint .`).
+
+---
+
+## 3. Codebase Map & Module Inventory
+
+### Root & Config
+- Entry points: `index.js` (installs `vegaLog`, registers Notifee background handler + foreground service, `VegaEpisodeCheck` headless task, and `main` component) → `src/App.tsx` (navigation stacks, theme/nav/network sync, deep links, intent handling, overlays).
+- Config & Schemas: `app.config.js`, `eas.json`, `babel.config.js`, `metro.config.js`, `jest.config.js`, `tsconfig.json`, `tsconfig.ios.json`, `tsconfig.test.json`, `firebase.json`, `react-native.config.js`, `tailwind.config.js`, `remote-defaults.json` (+ schema), `startup-notice.json` (+ schema).
+
+### `src/` (510 detected files)
+- **`src/screens/`**:
+  - Top-level: `Library.tsx`, `LocalContent.tsx`, `ScrollList.tsx`, `Search.tsx`, `SearchResults.tsx`, `WebView.tsx`
+  - `home/`: `Home.tsx`, `Info.tsx`, `Player.tsx`, `components/` (`ContentOverview`, `InfoSkeleton`, `InfoStoryModal`, `SynopsisText`, `story/` pages)
+  - `downloads/`: `Downloads.tsx`, `DownloadedDetails.tsx`, `components/`, `utils/`
+  - `settings/`: `Settings.tsx`, `Settings.ios.tsx`, `About.tsx`, `Appearance.tsx`, `DataManagement.tsx`, `DisableProviders.tsx`, `Extensions.tsx`, `FollowedShows.tsx`, `PlayerControlSettings.tsx`, `PlayerSettings.tsx`, `Preference.tsx`, `SubtitleSettings.tsx`, `settingsSearch.ts`, `components/`
+- **`src/components/`**:
+  - Submodules: `library/`, `local-content/`, `media-console/`, `metadata/`, `navigation/` (`StreamingTabBar`, `TabBarOverlayHost`, `FloatingTabBarInsetContext`), `player/`, `remote-player/`, `search/`, `season/`, `tv/` (`TVFocusable`), `ui/` (`AppText`).
+  - Root hosts/dialogs: `AppDialogHost`, `GlobalErrorBoundary`, `ProviderSandboxHost`, `TitlePreviewHost`, `VerificationConsentDialog`, `WafWebViewDialog`, `Hero`, `Slider`, `ContinueWatching`, `SeasonList`, `DownloadBottomSheet`, `BackupExportDialog`, `EpisodeThumbnail`, `AutoNextOverlay`, `PlayerControlArrangement`.
+- **`src/lib/`**:
+  - `storage/`: `StorageService`, `SettingsStorage` (`settingsKeys.ts`), `WatchListStorage`, `CacheStorage`, `ProvidersStorage`, `DownloadsStorage`, `extensionStorage`, `WatchProgressStorage`, `FollowedShowsStorage`.
+  - `zustand/`: `appDialogStore`, `contentStore`, `continueWatchingStore`, `downloadConnectionsStore`, `downloadsStore`, `followedShowsStore`, `herostore`, `localContentStore`, `localVideoStore`, `metadataOverrideStore`, `navigationPreferencesStore`, `tabVisibilityStore`, `themeStore`, `titlePreviewStore`, `tvNavigationStore`, `verificationConsentStore`, `wafStore`, `watchListStore`.
+  - `providers/` & `sandbox/`: `types.ts` (`Post`, `Stream`, `StreamDrm`, `Info`, `ProvidersList`, etc.), `getBaseUrl.ts`, `headers.ts`, `providerContext.ts`, `sandboxBridge.ts`, `sandboxHtml.ts`, `providerFetch.ts`, `providerRpc.ts`, `providerCookieJar.ts`, `providerScope.ts`, `rateLimiter.ts`, `urlGuard.ts`, `protocol.ts`.
+  - `services/`: `ExtensionManager`, `ProviderManager`, `DownloadManager`, `UpdateProviders`, `otaUpdateService`, `episodeCheckService`, `episodeCheckNative`, `dohService`, `warpService`, `byeDpiService`, `wafResolver`, `wafSession`, `videoIntent` (+ `.ios.ts`), `sourceIntent` (+ `.ios.ts`), `remoteDefaults`, `startupNotice`, `Notification`, `cookieManager`, `localProviderBundle`, `networkBlockHint`, `providerDiagnostics`, `appUpdateReleases`, `omdb`, `imdbSuggestions`, `wasmProbe`.
+  - `player/`: `ambient`, `autoNext`, `controlLayout`, `controlStyle`, `episodeFile`, `iosPlaybackRoute`, `languageLabel`, `liveTimeline`, `offlineContinueWatching`, `playbackErrorRetry`, `playbackQuality`, `playbackReport`, `playerOrientation`, `remoteSourceReady`, `seekThumbnail`, `serverLabels`, `sleepTimer`, `streamDrm`, `subtitlePreference`, `topControlPillStyle`, `upNext`.
+  - `downloadBackends/`: `registry.ts`, `types.ts`, `httpBackend` (+ `.ios.ts`), `hlsBackend` (+ `.ios.ts`), `rangeTransfer.ios.ts`, `torrentBackend.ts` (plus `downloadManager.ts`, `downloadLocation.ts`, `downloadDestination.ts`, `downloadLibrary.ts`, `downloadReconciliation.ts`).
+  - `remote/`, `sync/`, `tv/`, `hooks/` (`useContentInfo`, `useHomePageData`, `useStream`, `useNextEpisodePrefetch`), `logging/` (`vegaLog`), `performance/` (`idleWork`), `library/`, `localContent/`, `search/`, `subtitles/`, `file/`, `utils/`.
+- **`src/theme/`**: `M3ThemeProvider.tsx`, `M3PaletteContext.ts`, `colors.ts`, `seeds.ts`, `backgrounds.ts`, `ThemeBackdropContext.ts`.
+- **`src/platform/`** & **`src/types/`**: platform-specific bridges (`materialColors`, `controls.ios`, etc.) and shared declarations.
+
+### `native-src/` (66 detected files)
+- **Android (`native-src/android/com/vega/` + `jni/vega/vega_ffmpeg_video.cpp` + `jniLibs/{arm64-v8a,armeabi-v7a}/{libciadpi.so,libusque.so}`):**
+  - Casting & Remote Proxy: `DlnaModule`, `DlnaPackage`, `RemoteDeliveryModule`, `RemoteDeliveryPackage`, `RemoteDeliveryService`, `RemoteMetadataCache`, `RemoteSourceFailures`, `CommonProxyServer`, `CommonProxyService`, `RemuxCompletionPolicy`, `RemuxPipeInputStream`.
+  - Network & Circumvention: `ByeDpiModule`, `WarpModule`, `DohModule`, `DohOkHttpFactory`, `Nat64Dns`, `ProviderHttpModule`.
+  - Media, FFmpeg, MKV & Subtitles: `FfmpegVideoDecoder`, `FfmpegVideoRenderer`, `vega_ffmpeg_video.cpp`, `FFmpegMp4Packager`, `HlsSegmentPackager`, `HlsSegmentPrefix`, `HlsSegmentSanitizer`, `HdrPlaybackPolicy`, `MkvCueIndex`, `Mp4MediaProbe`, `EbmlBounds`, `EmbeddedSubtitleVtt`, `SubtitleReadBatch`, `VideoDecoderModule`, `VideoThumbnailModule`, `ThumbnailFrameExtractor`.
+  - Torrents, Downloads & System: `TorrentModule`, `TorrentPackage`, `TorrentStreamServer`, `HttpDownloadModule`, `HttpDownloadPackage`, `SyncStorageModule`, `BackupExportModule`, `EpisodeCheckModule`, `LauncherIconModule`, `AnimatedSplashHandoff`, `AmbientGlowManager`, `AmbientVideoModule`, `TvCursorModule`, `TvCursorPackage`, `VolumeKeyModule`, `VideoIntentModule`, `SourceIntentModule`, `WebViewDataModule`, `ExternalAppsModule`, `DeviceMemoryModule`, `VegaLog`, `VegaLogModule`.
+- **iOS (`native-src/ios/` & `native-src/playback-ios/`):**
+  - `VegaIOS.podspec`, `VegaIOS.swift`, `VegaHLS.swift`, `ProviderHttpModule.swift`, `VegaBridge.m`, `VegaLog.swift`, `VegaOrientation.h/.m`, `VegaNativeVideo.swift`, `VegaNativeVideoBridge.m`, `VegaPlaybackPolicy.swift`.
+
+### `plugins/` (17 Expo Config Plugins)
+`with-custom-native-modules.js`, `with-ios-port.js`, `android-native-config.js`, `with-display-density.js`, `with-saf-copy-module.js`, `with-uri-permission-module.js`, `with-proguard-rules.js`, `with-jvm-args.js`, `with-android-notification-icons.js`, `with-notifee-service.js`, `with-android-release-gradle.js`, `with-native-scroll-performance.js`, `with-android-signing.js`, `with-android-okhttp.js`, `with-dynamic-launcher-splash.js`, `splash-vector-resources.js`, `video-player-intents.js`.
+
+### `scripts/`, `__tests__/`, `.github/`, `fastlane/`, `licenses/`
+- **`scripts/`**: native build helpers (`build-sandbox-runtime.mjs`, `build-byedpi.ps1`, `build-usque.ps1`, `build-ffmpeg-armv7.sh`, `check-ffmpeg-abis.py`), `scripts/ios/` (`audit.cjs`, `adapter-tests.mjs`, `build-unsigned.sh`, `link-playback.rb`, `prepare-native-build.py`, `verify-artifact.py`, `verify-playback.py`), `scripts/ota/build-ota-release.mjs`, and `scripts/tests/` (`.cjs`, `.java`, `.kt`, `.py`).
+- **`__tests__/`**: 209 test files; mocks in `__mocks__/`.
+- **`.github/workflows/`**: `main.yml`, `action-build.yml`, `ios-port.yml`, `ffmpeg-armv7.yml`, `ota-release.yml`, `updateNotification.yml`.
+- **`licenses/`**: `SOURCES.md` + licenses for `AetherEngine` (LGPL-3.0), `FFmpegBuild` (LGPL-2.1/GPL-3.0), `LibDovi` (MIT), `Anime4K` (MIT), `dav1d` (BSD-2-Clause), `libzvbi-ure` (MIT), `zimg` (WTFPL).
+
+---
+
+## 4. Knowledge Graph Summary (`graphify-out/`)
+
+Generated by `/graphify` across the full repository:
+- **Corpus:** `956` files · `~1,239,830` words (`874` code, `23` docs, `59` images; `1` sensitive skipped: `certs/ota-public.pem`).
+- **Top Subdirectories:** `src` (510), `__tests__` (209), `native-src` (66), `assets` (55), `scripts` (40).
+- **Graph Scale:** `12,256` nodes · `36,211` edges · `364` communities (`247` shown in report, `117` thin omitted).
+- **Extraction Breakdown:** `98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS` (`658` INFERRED edges, avg confidence `0.85`).
+- **Artifacts in `graphify-out/`:**
+  - `graphify-out/graph.html` — aggregated community view (`364` community nodes, `1,936` cross-community edges; auto-aggregated because `12,256 > 5,000` node limit).
+  - `graphify-out/GRAPH_REPORT.md` — full graph audit report.
+  - `graphify-out/graph.json` — full raw graph JSON (`14.6 MB`).
+  - `graphify-out/manifest.json` & `graphify-out/cost.json` — incremental `--update` manifest and cost log (`0` recorded API tokens; semantic extraction executed via host subagents without tool-reported token telemetry).
+- **Graph Diagnostics & Caveats:**
+  - Health check reported `608` dangling-endpoint edges, `12` self-loop edges, `677` collapsed directed edges, and `787` collapsed undirected edges.
+  - `.yarn/releases/yarn-1.22.22.cjs` (checked-in Yarn bundle) was parsed as a code file and accounts for large bundled-Yarn communities (`Community 0..4`, `__webpack_require__()`, etc.).
+  - AST extraction flagged partial/syntax warnings on `native-src/android/com/vega/HlsSegmentPrefix.kt` and `scripts/verify-native-scroll-guard.gradle`, and `cp1252` fallback decoding on `src/components/metadata/LocalMetadataDialog.tsx`.
+
+### Top God Nodes (Highest Connectivity)
+1. `react` (346 edges)
+2. `react-native` (344 edges)
+3. `useM3Colors()` (336 edges)
+4. `settingsStorage` (271 edges)
+5. `TVFocusable` (217 edges)
+6. `__webpack_require__()` (216 edges — from `.yarn/releases/yarn-1.22.22.cjs`)
+7. `AppText()` (210 edges)
+8. `_load_asyncToGenerator()` (143 edges — from `.yarn/releases/yarn-1.22.22.cjs`)
+9. `split()` (143 edges — from `.yarn/releases/yarn-1.22.22.cjs`)
+10. `indexOf()` (141 edges — from `.yarn/releases/yarn-1.22.22.cjs`)
+
+### Detected Import Cycles
+- `src/App.tsx -> src/screens/home/Home.tsx -> src/components/Hero.tsx -> src/App.tsx`
+- `src/App.tsx -> src/screens/home/Home.tsx -> src/components/Slider.tsx -> src/App.tsx`
+- `src/App.tsx -> src/screens/home/Home.tsx -> src/components/Touturial.tsx -> src/App.tsx`
+- `src/App.tsx -> src/screens/home/Info.tsx -> src/components/SeasonList.tsx -> src/App.tsx`
+- `src/App.tsx -> src/screens/SearchResults.tsx -> src/components/Slider.tsx -> src/App.tsx`
+- `src/App.tsx -> src/screens/home/Info.tsx -> src/components/local-content/LocalEpisodeList.tsx -> src/components/SeasonList.tsx -> src/App.tsx`
+
+### Key Cross-Community Bridges (Suggested Questions)
+- `Stream` (`src/lib/providers/types.ts`) — betweenness centrality `0.182`, bridging provider types, stream resolution, download backends, player, remote playback, DLNA, and sandbox bridge.
+- `react-native` — betweenness centrality `0.112`, bridging UI, navigation, player, downloads, and platform bridges.
+- `buffer` — betweenness centrality `0.107`.
+
+---
+
+## 5. Common Commands (`package.json`)
+
+- **Build provider sandbox runtime:** `npm run build:sandbox` (`node scripts/build-sandbox-runtime.mjs`)
+- **Run tests:** `npm test` (runs `pretest` → `jest`)
+- **Lint:** `npm run lint` (`eslint .`)
+- **Run Android / Android TV:** `npm run android` / `npm run android:tv`
+- **Run iOS / iOS checks:** `npm run ios` / `npm run ios:check`
+- **Refresh knowledge graph after edits:** `graphify update .` (or `/graphify --update`)
+
+---
+
+## 6. Change Log (Every Session)
+
+> Append a dated entry below every time any action, analysis, or file edit is performed.
+
+### 2026-12-12 — Initial Gravitas Setup, Full `/graphify` Analysis & `antigravity.md` Creation
+
+- **What was done:**
+  1. Installed the `gravitas-native` plugin (`v` unversioned in `plugin.json`) from `https://github.com/udaysharmadev/Gravitas.git` into the user Antigravity plugins directory (`C:\Users\Malik\.gemini\config\plugins\gravitas-native`) via `scripts/build-native-bundle.sh` + `agy.exe plugin install` + `agy.exe plugin validate`, and installed `jsonschema==4.26.0` for Python 3.12.10.
+  2. Ran full `/graphify` corpus detection, AST code extraction (`874` code files → `11,843` nodes, `36,825` edges), parallel semantic extraction across `23` doc files + representative `assets/` and `fastlane/` images (`158` semantic nodes, `187` edges), graph clustering (`364` communities), community labeling, diagnostics, HTML export, and manifest generation on `c:\Users\Malik\Downloads\vega-app-main`.
+  3. Audited core configuration, entrypoints, storage, theme, provider types, native modules, config plugins, and scripts to assemble this project knowledge base.
+  4. Created `antigravity.md` at the repository root. No existing source files in `src/`, `native-src/`, `plugins/`, `scripts/`, or `__tests__/` were modified.
+- **Files created / modified in this workspace (`c:\Users\Malik\Downloads\vega-app-main`):**
+  - `antigravity.md` — **Created** (project architecture, module inventory, knowledge graph summary, commands, and session change log).
+  - `graphify-out/graph.html` — **Created** (578,250 bytes; 364-community aggregated visualization).
+  - `graphify-out/GRAPH_REPORT.md` — **Created** (65,678 bytes; full community/god-node/cycle audit report).
+  - `graphify-out/graph.json` — **Created** (14,623,141 bytes; full 12,256-node / 36,211-edge graph).
+  - `graphify-out/manifest.json` — **Created** (207,990 bytes; incremental update manifest for 956 files).
+  - `graphify-out/cost.json` — **Created** (217 bytes; token/run log).
+  - `graphify-out/.graphify_labels.json`, `graphify-out/.graphify_python`, `graphify-out/.graphify_root`, `graphify-out/cache/` — **Created** (graphify runtime metadata and semantic cache).
+- **Files created outside this workspace (user-level Antigravity setup):**
+  - `C:\Users\Malik\.graphify\repos\udaysharmadev\Gravitas\` — Cloned Gravitas repository and built `dist/gravitas-antigravity`.
+  - `C:\Users\Malik\.gemini\config\plugins\gravitas-native\` — Installed `gravitas-native` plugin (`2` skills, `3` agents, `1` rule, `1` hook).
+- **Verification:**
+  - `agy.exe plugin list --json` confirmed `gravitas-native` installed and `enabled: true`.
+  - `graphify export html` succeeded (`364 community nodes, 1936 cross-community edges`); `GRAPH_REPORT.md`, `graph.json`, `manifest.json`, and `antigravity.md` verified present on disk.
+  - Note: Workspace tests/lint (`npm test`, `npm run lint`) were not run because no application source files were modified.
+
+### 2026-12-12 — CineWave Rebrand & Full Icon / Splash / TV Banner Replacement
+
+- **What was done:**
+  1. **App Name Rebrand (`Vega` → `CineWave`):** Updated all user-facing app name strings, display titles, permission prompts, dialogs, error messages, notification/cast titles, placeholder graphics, and Fastlane store title to `CineWave` while preserving internal technical identifiers (`com.vega` / `vega.app` package IDs, `vega` / `vega-cast` URL schemes, native module names, OTA/Cast endpoints, and `app: 'vega'` backup schema compatibility).
+  2. **App Icons, Splash, Notification Icons, TV Banners & Fastlane Graphics:** Generated and replaced all branding artwork from the 3 user-uploaded CineWave PNGs (horizontal `363x82` white wordmark + projector lockup and `78x72` projector icon).
+  3. **Updated coupled unit tests** to assert the new `CineWave` labels/messages.
+- **Files modified in this workspace:**
+  - **Config & Store Metadata:** `app.config.js` (`name`, `displayName`, `cameraPermission`), `fastlane/metadata/android/en-US/title.txt`, `README.md`.
+  - **Icons, Banners, Splash & Fastlane Assets:**
+    - `assets/cinewave_logo_light.png`, `assets/cinewave-app-icon.png`, `assets/favicon.png`
+    - `assets/adaptive_icon.png` (`1024x1024` white projector on transparent safe zone)
+    - `assets/ios/icon.png` (`1024x1024` white projector on opaque `#000000`)
+    - `assets/android/notification/drawable*/ic_notification.png` (`24x24`..`96x96` white projector silhouettes)
+    - `assets/tv-banner.png`, `assets/tv-banners/tv_banner_{blue,gray,lavender,tomato,white}.png` (`320x180` colored projector + white `CineWave` wordmark)
+    - `assets/bootsplash/logo.png`, `logo@1,5x.png`, `logo@2x.png`, `logo@3x.png`, `logo@4x.png`
+    - `assets/bootsplash/android/drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/bootsplash_logo{,_white,_tomato,_gray,_blue,_lavender}.png` (`30` PNGs)
+    - `assets/bootsplash/vega_circle.svg` (traced CineWave projector + wordmark paths preserving the 5-path `splash-vector-resources.js` contract)
+    - `fastlane/metadata/android/en-US/images/logo.png` (`192x192`), `featureGraphic.png` (`1024x512`)
+  - **UI & Components (`src/`):** `src/lib/constants.ts`, `src/platform/feedback.ts`, `src/platform/iosFiles.ts`, `src/components/CastRemotePlayer.tsx`, `src/components/DownloadBottomSheet.tsx`, `src/components/DownloadLocationDialog.tsx`, `src/components/FollowShowDialog.tsx`, `src/components/GlobalErrorBoundary.tsx`, `src/components/remote-player/DevicePickerModal.tsx`, `src/components/remote-player/RemoteHeader.tsx`.
+  - **Screens (`src/screens/`):** `src/screens/settings/About.tsx`, `Settings.tsx`, `Settings.ios.tsx`, `settingsSearch.ts`, `Preference.tsx`, `PlayerSettings.tsx`, `FollowedShows.tsx`, `DataManagement.tsx`, `components/AppearancePreference.tsx` (also switched fallback icon from `rocket-launch-outline` to `movie-open-outline`), `components/DownloadLocationPreference.tsx`, `components/GitHubStarButton.tsx`, `components/TmdbApiKeyPreference.tsx`, `src/screens/downloads/DownloadedDetails.tsx`, `src/screens/home/Info.tsx`, `src/screens/home/Player.tsx`, `src/screens/ScrollList.tsx`.
+  - **Libraries & Services (`src/lib/`):** `src/lib/backup.ts`, `src/lib/downloadLocation.ts`, `src/lib/externalApps.ts`, `src/lib/externalApps.ios.ts`, `src/lib/player/playbackReport.ts`, `src/lib/remote/dlnaService.ts`, `src/lib/remote/remoteDeliveryService.ts`, `src/lib/remote/remotePlaybackManager.ts`, `src/lib/remote/vegaCastService.ts`, `src/lib/services/localProviderBundle.ts`, `src/lib/services/Notification.ts`, `src/lib/services/otaUpdateService.ts`, `src/lib/sync/manifestStorageCore.ts`, `src/lib/sync/mobileManifestStorage.ts`.
+  - **Native User-Facing Strings (`native-src/`):** `native-src/android/com/vega/CommonProxyService.kt`, `HttpDownloadModule.kt`, `RemoteDeliveryModule.kt`, `RemoteDeliveryService.kt`, `VegaLogModule.kt`, `native-src/ios/VegaLog.swift`.
+  - **Tests (`__tests__/`):** `__tests__/backup.test.ts`, `__tests__/downloadDestination.test.ts`, `__tests__/downloadLocation.test.ts`, `__tests__/playbackReport.test.ts`, `__tests__/vegaCastPairing.test.ts`.
+- **Verification:**
+  - `node --test` on `splash-vectors.test.cjs`, `android-image-dependencies.test.cjs`, `display-density.test.cjs`, `ffmpeg-prebuild.test.cjs`, `dependency-patches.test.cjs`, `action-build.test.cjs`, `android-device-features.test.cjs`: **31 / 31 passed** (the 3 Java-compiling script tests `ebml-bounds`, `live-buffer-percentage`, `video-decoder-recovery` could not run because `javac` is not installed on this host).
+  - `app.config.js` evaluated cleanly: `name: "CineWave"`, `displayName: "CineWave"`, `adaptiveIcon.foregroundImage: "./assets/adaptive_icon.png"`, `ios.icon: "./assets/ios/icon.png"`.
+  - Targeted Jest suites: `vegaCastPairing.test.ts`, `themeStore.test.ts`, `settingsSearch.test.ts`, `playbackReport.test.ts` **passed** (`45/46` assertions across the 10-suite targeted run; `backup.test.ts`, `downloadDestination.test.ts`, `downloadLocation.test.ts`, `settingsPage.test.tsx`, `notificationService.test.ts`, `otaRelease.test.ts` failed due to pre-existing missing `node_modules` packages `expo-file-system/legacy`, `@react-navigation/native`, `node-forge` in this workspace).
+  - Full `npm.cmd test`: `180 passed, 24 failed (204 total)` — same 24 pre-existing environment/module-resolution failures as the pre-edit baseline (`24 failed, 180 passed`).
+  - `npx.cmd eslint` across all modified JS/TS files: **0 errors** in edited lines (7 pre-existing unused-var errors in untouched lines).
+  - `npx.cmd tsc --noEmit`: failed with pre-existing missing declaration/module errors in `node_modules` (`@react-navigation/native`, `nativewind`, `@expo/ui/jetpack-compose`).
+
+### 2026-12-12 — Apple HIG UI Polish & All-Device Responsive Layout Upgrade
+
+- **What was done:**
+  1. **Responsive Size-Class Architecture (`src/lib/layout/responsive.ts`):** Added `getWindowSizeClass`, `getResponsiveLayout`, `getResponsiveCardScale`, `getTargetGridCardWidth`, `getGridMetrics`, and `useResponsiveLayout` backed live by `useWindowDimensions()` and `isTV`, adapting cleanly across compact phones (`<360pt`), standard phones (`360–599pt`), landscape phones (`isCompactHeight`), tablets/foldables (`medium` `600–839pt`, `expanded` `>=840pt` with `96pt` rail subtraction), and Android TV (`isTV`).
+  2. **Navigation & Liquid Glass Accessibility (`StreamingTabBar.tsx`, `GlassTabBar.tsx`):** Raised compact mobile tab bar item min-height from `42` to `44` pt (Apple HIG touch target); added `AccessibilityInfo.isReduceTransparencyEnabled()` + `reduceTransparencyChanged` listener in `GlassTabBar.tsx` to disable blur and render high-contrast opaque fill when OS Reduce Transparency is enabled; clamped pill width smoothly for narrow `<360pt` screens.
+  3. **Core Shared UI Primitives (`MediaPosterCard.tsx`, `Button.tsx`, `MaterialDialogSurface.tsx`, `SettingsPage.tsx`):** Implemented viewport-scaled poster widths in `getResponsiveCardWidth` and subtle hairline card borders; raised compact `Button` minimum height to `44` pt; replaced fixed `340` Android dialog width in `MaterialDialogSurface.tsx` with responsive sizing (`260–440pt` clamped to viewport margins) + hairline outline; centered `SettingsPage.tsx` lists/search rows within `readableMaxWidth` (`760pt`) on tablets while preserving full-height window-edge scroll bars.
+  4. **Home, Hero & Carousels (`Hero.tsx`, `Slider.tsx`, `ContinueWatching.tsx`, `Home.tsx`):** Replaced hardcoded `HERO_HEIGHT = 410` with viewport-adaptive `layout.heroHeight` (and scaled logo/title widths, poster framing, and margins across phones, landscape, and tablets); wired responsive `getResponsiveCardWidth(layout.contentWidth, aspectRatio)`, `layout.horizontalPadding`, `layout.sectionSpacing`, and proportional skeleton placeholders in `Slider.tsx` and `ContinueWatching.tsx`; synced `Home.tsx` scroll hero visibility, drawer widths, and no-provider tutorial max-width cleanly.
+  5. **Detail, Grids, Search & Settings (`Info.tsx`, `ContentOverview.tsx`, `Library.tsx`, `Downloads.tsx`, `ScrollList.tsx`, `Search.tsx`, `SearchResults.tsx`, `Settings.tsx`, `Settings.ios.tsx`):** Adapted backdrop heights dynamically (`layout.backdropHeight`), constrained detail/search/settings readable widths (`detailMaxWidth: 1040` / `readableMaxWidth: 760`) on tablets, replaced static `Dimensions.get('window')` in `Downloads.tsx` with `useResponsiveLayout()`, and upgraded `Library`, `Downloads`, and `ScrollList` grids to use tablet/TV-rail-aware `contentWidth`, `getTargetGridCardWidth`, and `getGridMetrics` (plus `44×44` icon touch targets in `Library.tsx`).
+- **Files created & modified in this workspace:**
+  - **Created:** `src/lib/layout/responsive.ts`, `__tests__/responsiveLayout.test.ts`
+  - **Modified UI & Navigation:** `src/components/navigation/StreamingTabBar.tsx`, `src/components/navigation/GlassTabBar.tsx`, `src/components/MediaPosterCard.tsx`, `src/components/ui/Button.tsx`, `src/components/ui/MaterialDialogSurface.tsx`, `src/components/ui/SettingsPage.tsx`, `src/components/Hero.tsx`, `src/components/Slider.tsx`, `src/components/ContinueWatching.tsx`
+  - **Modified Screens:** `src/screens/home/Home.tsx`, `src/screens/home/Info.tsx`, `src/screens/home/components/ContentOverview.tsx`, `src/screens/Library.tsx`, `src/screens/downloads/Downloads.tsx`, `src/screens/ScrollList.tsx`, `src/screens/Search.tsx`, `src/screens/SearchResults.tsx`, `src/screens/settings/Settings.tsx`, `src/screens/settings/Settings.ios.tsx`
+- **Verification:**
+  - `npx.cmd jest __tests__/responsiveLayout.test.ts __tests__/glassTabBar.test.tsx __tests__/tvTabNavigation.test.tsx __tests__/MaterialDialogSurface.test.tsx`: **4 / 4 suites passed** (`responsiveLayout`: 8/8, `glassTabBar`: 23/23, `tvTabNavigation` & `MaterialDialogSurface`: all passed).
+  - `npx.cmd eslint` across `Hero.tsx`, `responsive.ts`, `responsiveLayout.test.ts`, `MediaPosterCard.tsx`, `Button.tsx`, `MaterialDialogSurface.tsx`, `SettingsPage.tsx`, `Slider.tsx`, `ContinueWatching.tsx`, `Info.tsx`, `Library.tsx`, `Downloads.tsx`, `Search.tsx`, `SearchResults.tsx`, `Settings.tsx`: **exit code 0 (0 errors, 0 warnings)**.
+  - Full `npm.cmd test`: **181 passed, 24 failed, 205 total (1414 tests passed, 13 pre-existing failures)** — all 24 failing suites are pre-existing environment/mock issues (up +1 passing suite from the 180-passed baseline via `__tests__/responsiveLayout.test.ts`).
+
+### 2026-12-12 — Android TV / 10-Foot UI & D-Pad Focus Optimization
+
+- **What was done:**
+  1. **Proportionate 10-Foot TV Viewports (`src/lib/layout/responsive.ts`, `__tests__/responsiveLayout.test.ts`):** Tuned `isTV` `heroHeight` (`270–480`, `52%` height) and `backdropHeight` (`240–420`, `44%` height) so both `960x540dp` (`xhdpi` 1080p) and `1920x1080dp` TVs display shelves and episodes cleanly above the fold; added `tvContentMaxWidth` (`1120`), `tvOverscanHorizontal` (`36`), and overscan-scaled `horizontalPadding` (`32–48pt`).
+  2. **Activated TV Focus Lift & Reduce Motion Support (`src/components/tv/TVFocusable.tsx`, `__tests__/tvFocusable.test.tsx`):** Wired the previously ignored `focusScale` prop (default `1.04`, clamped to `[1, 1.12]`), added `useReducedMotion()` guard for accessibility compliance, and added focus elevation (`elevation: 8`) alongside the focus halo.
+  3. **TV Rail, Hero & Continue Watching (`StreamingTabBar.tsx`, `Hero.tsx`, `ContinueWatching.tsx`):** Added `28pt` overscan top/bottom rail padding, enlarged TV tab labels (`12.5pt`), enlarged TV rail indicator pills (`62×36`), aligned `Hero` top controls and content margins to overscan-safe guides, and upgraded `ContinueWatching`'s TV `Select items` button to a `44pt` pill with `focusBorderColor` and `1.06` focus lift.
+  4. **TV Detail, Episodes & Modal Focus (`Info.tsx`, `ContentOverview.tsx`, `PlaybackDetailsModal.tsx`):** Added focus lift & subtle highlight fill to `InfoAction`, bumped header buttons to overscan-safe margins (`top: 28`), capped TV synopsis line length (`maxWidth: 820`) and TV detail width (`tvContentMaxWidth: 1120`) for comfortable 10-foot reading, and added `hasTVPreferredFocus={true}` to the `PlaybackDetailsModal` TV close button.
+  5. **TV Overscan Padding & Readable Widths Across Grids, Search & Settings (`Library.tsx`, `Downloads.tsx`, `Search.tsx`, `SearchResults.tsx`, `Settings.tsx`, `SettingsPage.tsx`):** Applied `layout.horizontalPadding` (`32–48pt`) on TV grids and added top overscan margins + centered `tvContentMaxWidth` / `960pt` readable column caps on Search, SearchResults, and Settings screens.
+- **Files created & modified:**
+  - **Created:** `__tests__/tvFocusable.test.tsx`
+  - **Modified:** `src/lib/layout/responsive.ts`, `__tests__/responsiveLayout.test.ts`, `src/components/tv/TVFocusable.tsx`, `src/components/navigation/StreamingTabBar.tsx`, `src/components/Hero.tsx`, `src/components/ContinueWatching.tsx`, `src/screens/home/Info.tsx`, `src/screens/home/components/ContentOverview.tsx`, `src/components/player/PlaybackDetailsModal.tsx`, `src/components/ui/SettingsPage.tsx`, `src/screens/settings/Settings.tsx`, `src/screens/Search.tsx`, `src/screens/SearchResults.tsx`, `src/screens/Library.tsx`, `src/screens/downloads/Downloads.tsx`
+- **Verification:**
+  - `npx.cmd eslint` across all modified TV/layout modules and tests: **0 errors, 0 warnings** in edited lines (`1` pre-existing unused-var error in `ContentOverview.tsx:83` and `3` pre-existing shadow warnings in `StreamingTabBar.tsx`).
+  - Targeted TV & layout Jest suites (`10/10` suites, `60/60` tests passed): `responsiveLayout.test.ts`, `tvFocusable.test.tsx`, `tvTabNavigation.test.tsx`, `tvNavFocusMemory.test.ts`, `tvRemote.test.ts`, `tvSupport.test.ts`, `tvSearchFieldFocus.test.tsx`, `playerTVControls.test.ts`, `glassTabBar.test.tsx`, `MaterialDialogSurface.test.tsx`.
+  - Full `npm.cmd test`: **182 passed, 24 failed, 206 total (`1417` passed, `13` pre-existing failures)** (`+1` passing suite via `__tests__/tvFocusable.test.tsx`; zero regressions).
