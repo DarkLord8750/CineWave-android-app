@@ -25,7 +25,7 @@
     "ios:unsigned": "bash scripts/ios/build-unsigned.sh"
   },
   "dependencies": {
-    "@dr.pogodin/react-native-fs": "^2.34.0",
+    "@dr.pogodin/react-native-fs": "2.36.2",
     "@expo/metro-runtime": "~57.0.8",
     "@expo/ui": "~57.0.9",
     "@expo/vector-icons": "^15.0.3",
@@ -47,7 +47,8 @@
     "base64-js": "^1.5.1",
     "buffer": "^6.0.3",
     "cheerio": "^1.0.0-rc.10",
-    "expo": "~57.0.10",
+    "expo": "57.0.10",
+    "expo-modules-core": "57.0.10",
     "expo-application": "~57.0.2",
     "expo-blur": "~57.0.2",
     "expo-brightness": "~57.0.1",
@@ -71,14 +72,14 @@
     "react-native": "npm:react-native-tvos@^0.86.3-0",
     "react-native-bootsplash": "^6.3.7",
     "react-native-css-interop": "^0.2.1",
-    "react-native-drawer-layout": "^4.2.1",
+    "react-native-drawer-layout": "4.2.1",
     "react-native-edge-to-edge": "1.6.0",
     "react-native-element-dropdown": "^2.12.0",
     "react-native-fullscreen-chz": "^4.0.13",
     "react-native-gesture-handler": "~2.32.0",
     "react-native-google-cast": "4.9.1",
     "react-native-haptic-feedback": "^2.2.0",
-    "react-native-image-colors": "^2.6.0",
+    "react-native-image-colors": "2.6.0",
     "react-native-linear-gradient": "^2.8.3",
     "react-native-markdown-display": "^7.0.2",
     "react-native-mmkv-storage": "12.0.1",
@@ -88,7 +89,7 @@
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
     "react-native-svg": "15.15.4",
-    "react-native-video": "^6.19.2",
+    "react-native-video": "6.19.2",
     "react-native-volume-manager": "^2.0.8",
     "react-native-webrtc": "155.0.1",
     "react-native-webview": "13.16.1",
@@ -126,7 +127,8 @@
     "typescript": "~6.0.3"
   },
   "overrides": {
-    "react-native": "$react-native"
+    "react-native": "$react-native",
+    "expo-modules-core": "57.0.10"
   },
   "expo": {
     "install": {
