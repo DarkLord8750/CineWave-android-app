@@ -46,7 +46,11 @@ export const M3ThemeProvider = ({children}: {children: React.ReactNode}) => {
     );
     if (
       source === 'custom' &&
-      (resolvedScheme === 'light' || primary.toUpperCase() === DEFAULT_SEED)
+      (resolvedScheme === 'light' ||
+        primary.toUpperCase() === DEFAULT_SEED ||
+        primary.toUpperCase() === '#0A84FF' ||
+        primary.toUpperCase() === '#FF375F' ||
+        primary.toUpperCase() === '#FF9F0A')
     ) {
       return {
         ...generatedPalette,

@@ -57,15 +57,15 @@ export const THEME_BACKGROUND_PRESETS: BackgroundPreset[] = [
   },
   {
     id: 'dusk',
-    label: 'Soft Dusk',
+    label: 'CineWave Dusk',
     kind: 'gradient',
     dark: {
-      base: '#07080B',
-      gradient: ['#171B2C', '#0C0E16', '#07080B'],
+      base: '#060911',
+      gradient: ['#121C33', '#090E1B', '#05070D'],
     },
     light: {
-      base: '#F6F6F8',
-      gradient: ['#E7EBF7', '#F1F3F9', '#F6F6F8'],
+      base: '#F5F7FB',
+      gradient: ['#E4ECF9', '#EFF4FC', '#F6F8FC'],
     },
   },
   {

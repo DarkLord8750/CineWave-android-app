@@ -214,51 +214,96 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
   const {width} = Dimensions.get('window');
   const isTablet = width > 768;
 
+  const accent =
+    primary && primary.toUpperCase() !== '#FFFFFF' ? primary : '#0A84FF';
+
   return (
-    <View className="flex-1 bg-black">
+    <View style={{flex: 1, backgroundColor: '#060911'}}>
       <ScrollView
-        className="flex-1"
+        style={{flex: 1}}
         contentContainerStyle={{
-          padding: isTablet ? 32 : 16,
+          padding: isTablet ? 32 : 20,
           minHeight: '100%',
           justifyContent: 'center',
+          alignSelf: 'center',
+          maxWidth: 560,
+          width: '100%',
         }}>
-        <View className="items-center mb-8">
+        <View className="items-center mb-7">
           <View
-            className="w-20 h-20 rounded-full items-center justify-center mb-4"
-            style={{backgroundColor: `${primary}20`}}>
-            <Ionicons name="warning" size={40} color="#ef4444" />
+            style={{
+              width: 76,
+              height: 76,
+              borderRadius: 24,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: 16,
+              backgroundColor: 'rgba(255, 55, 95, 0.14)',
+              borderWidth: 1,
+              borderColor: 'rgba(255, 55, 95, 0.28)',
+            }}>
+            <Ionicons name="warning" size={38} color="#FF453A" />
           </View>
 
-          <Text className="text-white text-2xl font-bold text-center mb-2">
-            Oops! Something went wrong
+          <Text
+            style={{
+              color: '#F4F7FC',
+              fontSize: 24,
+              fontWeight: '700',
+              letterSpacing: -0.4,
+              textAlign: 'center',
+              marginBottom: 8,
+            }}>
+            Something went wrong
           </Text>
 
-          <Text className="text-gray-400 text-base text-center leading-6">
-            The app encountered an unexpected error and needs to restart.
+          <Text
+            style={{
+              color: '#9AA8C7',
+              fontSize: 15,
+              textAlign: 'center',
+              lineHeight: 22,
+            }}>
+            CineWave encountered an unexpected issue on this screen.
           </Text>
         </View>
 
-        <View className="bg-gray-900 rounded-lg p-4 mb-6">
-          <Text className="text-red-400 text-sm font-medium mb-2">
-            Error Details:
+        <View
+          style={{
+            backgroundColor: '#0E1525',
+            borderColor: 'rgba(255, 255, 255, 0.12)',
+            borderWidth: 1,
+            borderRadius: 20,
+            padding: 16,
+            marginBottom: 18,
+          }}>
+          <Text style={{color: '#FF6961', fontSize: 13, fontWeight: '600', marginBottom: 6}}>
+            Error Details
           </Text>
-          <Text className="text-gray-300 text-sm">
+          <Text style={{color: '#E2E8F0', fontSize: 14, lineHeight: 20}}>
             {error.message || 'Unknown error occurred'}
           </Text>
         </View>
 
         {showDetails && (
-          <View className="bg-gray-900 rounded-lg p-4 mb-6">
-            <Text className="text-orange-400 text-sm font-medium mb-2">
-              Technical Details:
+          <View
+            style={{
+              backgroundColor: '#0E1525',
+              borderColor: 'rgba(255, 255, 255, 0.10)',
+              borderWidth: 1,
+              borderRadius: 20,
+              padding: 16,
+              marginBottom: 18,
+            }}>
+            <Text style={{color: '#FFD60A', fontSize: 13, fontWeight: '600', marginBottom: 6}}>
+              Technical Details
             </Text>
-            <ScrollView className="max-h-32">
-              <Text className="text-gray-400 text-xs font-mono">
+            <ScrollView className="max-h-36">
+              <Text style={{color: '#94A3B8', fontSize: 11, fontFamily: 'monospace'}}>
                 {error.stack}
               </Text>
               {errorInfo?.componentStack && (
-                <Text className="text-gray-500 text-xs font-mono mt-2">
+                <Text style={{color: '#64748B', fontSize: 11, fontFamily: 'monospace', marginTop: 8}}>
                   Component Stack:{'\n'}
                   {errorInfo.componentStack}
                 </Text>
@@ -267,47 +312,67 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
           </View>
         )}
 
-        <View className="space-y-3">
+        <View style={{gap: 12}}>
           <TVTouchable
             hasTVPreferredFocus
             onPress={onRestart}
-            className="bg-red-600 rounded-lg py-4 px-6 items-center"
-            activeOpacity={0.8}>
+            style={{
+              backgroundColor: accent,
+              borderRadius: 999,
+              paddingVertical: 15,
+              paddingHorizontal: 24,
+              alignItems: 'center',
+            }}
+            activeOpacity={0.85}>
             <View className="flex-row items-center">
-              <Ionicons name="refresh" size={20} color="white" />
-              <Text className="text-white font-semibold text-base ml-2">
-                Restart App
+              <Ionicons name="refresh" size={20} color="#FFFFFF" />
+              <Text style={{color: '#FFFFFF', fontWeight: '700', fontSize: 16, marginLeft: 8}}>
+                Restart CineWave
               </Text>
             </View>
           </TVTouchable>
 
           <TVTouchable
             onPress={onReset}
-            className="rounded-lg py-4 px-6 items-center border border-gray-600"
-            style={{backgroundColor: `${primary}20`}}
-            activeOpacity={0.8}>
+            style={{
+              backgroundColor: '#131C31',
+              borderColor: 'rgba(255, 255, 255, 0.16)',
+              borderWidth: 1,
+              borderRadius: 999,
+              paddingVertical: 15,
+              paddingHorizontal: 24,
+              alignItems: 'center',
+            }}
+            activeOpacity={0.85}>
             <View className="flex-row items-center">
-              <Ionicons name="arrow-back" size={20} color={primary} />
-              <Text
-                className="font-semibold text-base ml-2"
-                style={{color: primary}}>
+              <Ionicons name="arrow-back" size={20} color="#F4F7FC" />
+              <Text style={{color: '#F4F7FC', fontWeight: '600', fontSize: 16, marginLeft: 8}}>
                 Try Again
               </Text>
             </View>
           </TVTouchable>
 
-          <View className="flex-row space-x-3">
+          <View className="flex-row" style={{gap: 10}}>
             <TVTouchable
               onPress={onToggleDetails}
-              className="flex-1 bg-gray-800 rounded-lg py-3 px-4 items-center"
+              style={{
+                flex: 1,
+                backgroundColor: '#0E1525',
+                borderColor: 'rgba(255, 255, 255, 0.10)',
+                borderWidth: 1,
+                borderRadius: 999,
+                paddingVertical: 12,
+                paddingHorizontal: 16,
+                alignItems: 'center',
+              }}
               activeOpacity={0.8}>
               <View className="flex-row items-center">
                 <Ionicons
                   name={showDetails ? 'eye-off' : 'eye'}
                   size={16}
-                  color="#9ca3af"
+                  color="#9AA8C7"
                 />
-                <Text className="text-gray-400 text-sm ml-2">
+                <Text style={{color: '#9AA8C7', fontSize: 13, fontWeight: '600', marginLeft: 8}}>
                   {showDetails ? 'Hide' : 'Show'} Details
                 </Text>
               </View>
@@ -315,23 +380,30 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
 
             <TVTouchable
               onPress={onShowReport}
-              className="flex-1 bg-gray-800 rounded-lg py-3 px-4 items-center"
+              style={{
+                flex: 1,
+                backgroundColor: '#0E1525',
+                borderColor: 'rgba(255, 255, 255, 0.10)',
+                borderWidth: 1,
+                borderRadius: 999,
+                paddingVertical: 12,
+                paddingHorizontal: 16,
+                alignItems: 'center',
+              }}
               activeOpacity={0.8}>
               <View className="flex-row items-center">
-                <Ionicons name="bug" size={16} color="#9ca3af" />
-                <Text className="text-gray-400 text-sm ml-2">Report</Text>
+                <Ionicons name="copy-outline" size={16} color="#9AA8C7" />
+                <Text style={{color: '#9AA8C7', fontSize: 13, fontWeight: '600', marginLeft: 8}}>
+                  Copy Report
+                </Text>
               </View>
             </TVTouchable>
           </View>
         </View>
 
-        <View className="mt-8 pt-6 border-t border-gray-800">
-          <Text className="text-gray-500 text-xs text-center">
-            App Version: {Application.nativeApplicationVersion} (
-            {Application.nativeBuildVersion})
-          </Text>
-          <Text className="text-gray-600 text-xs text-center mt-1">
-            If this keeps happening, report on github or discord
+        <View style={{marginTop: 28, paddingTop: 18, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)'}}>
+          <Text style={{color: '#64748B', fontSize: 12, textAlign: 'center'}}>
+            CineWave {Application.nativeApplicationVersion} ({Application.nativeBuildVersion})
           </Text>
         </View>
       </ScrollView>

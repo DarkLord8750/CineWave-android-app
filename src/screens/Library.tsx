@@ -426,39 +426,36 @@ const Library = () => {
                 : undefined
             }
             nextFocusDown={firstCardNode ?? undefined}
-            borderRadius={18}
+            borderRadius={999}
             focusScale={1.06}
             focusBorderColor={focusBorderColor}
             style={{
               alignItems: 'center',
               backgroundColor: selected
-                ? colors.secondaryContainer
+                ? colors.primary
                 : colors.surfaceContainerHigh,
-              borderColor: selected ? colors.secondary : colors.outlineVariant,
-              borderRadius: 18,
+              borderColor: selected ? colors.primary : colors.outlineVariant,
+              borderRadius: 999,
               borderWidth: 1,
               flexDirection: 'row',
               gap: 7,
               height: isTV ? 44 : 38,
-              paddingLeft: 10,
-              paddingRight: 12,
+              paddingLeft: 12,
+              paddingRight: 14,
             }}>
             <LibraryIcon
               icon={chip.icon}
               color={chip.color}
               size={isTV ? 19 : 17}
               glyphColor={
-                chip.color ||
-                (selected ? colors.onSecondaryContainer : colors.primary)
+                selected ? colors.onPrimary : chip.color || colors.primary
               }
             />
             <AppText
               role="labelLargeEmphasized"
               numberOfLines={1}
               style={{
-                color: selected
-                  ? colors.onSecondaryContainer
-                  : colors.onSurface,
+                color: selected ? colors.onPrimary : colors.onSurface,
                 maxWidth: 160,
               }}>
               {chip.name}
@@ -466,10 +463,8 @@ const Library = () => {
             <AppText
               role="labelMedium"
               style={{
-                color: selected
-                  ? colors.onSecondaryContainer
-                  : colors.onSurfaceVariant,
-                opacity: 0.8,
+                color: selected ? colors.onPrimary : colors.onSurfaceVariant,
+                opacity: selected ? 0.85 : 0.8,
               }}>
               {chip.count}
             </AppText>
@@ -722,11 +717,13 @@ const Library = () => {
                     style={{
                       alignItems: 'center',
                       backgroundColor: colors.surfaceContainerHigh,
-                      borderRadius: 18,
+                      borderColor: colors.outlineVariant,
+                      borderRadius: 999,
+                      borderWidth: 1,
                       flexDirection: 'row',
                       gap: 6,
                       justifyContent: 'center',
-                      minHeight: 36,
+                      minHeight: 38,
                       paddingHorizontal: 14,
                     }}>
                     <MaterialCommunityIcons

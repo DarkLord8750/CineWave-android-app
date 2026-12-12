@@ -77,16 +77,17 @@ const ContinueWatchingCard = ({
       <View
         style={{
           backgroundColor: colors.surfaceContainerHighest,
-          borderRadius: 2,
-          height: 3,
-          marginTop: selected ? 4 : 7,
+          borderRadius: 999,
+          height: 4,
+          marginTop: selected ? 5 : 8,
           overflow: 'hidden',
           width: '100%',
         }}>
         <View
           style={{
             backgroundColor: progressColor,
-            height: 3,
+            borderRadius: 999,
+            height: 4,
             width: `${progress}%`,
           }}
         />
@@ -319,12 +320,28 @@ const ContinueWatching = ({localOnly = false}: {localOnly?: boolean}) => {
             </AppText>
           </View>
         ) : (
-          <AppText
-            role="titleLargeEmphasized"
-            numberOfLines={1}
-            style={{color: colors.onBackground, flex: 1}}>
-            Continue watching
-          </AppText>
+          <View
+            style={{
+              alignItems: 'center',
+              flex: 1,
+              flexDirection: 'row',
+              gap: 10,
+            }}>
+            <View
+              style={{
+                backgroundColor: colors.primary,
+                borderRadius: 999,
+                height: 18,
+                width: 3.5,
+              }}
+            />
+            <AppText
+              role="titleLargeEmphasized"
+              numberOfLines={1}
+              style={{color: colors.onBackground, flex: 1}}>
+              Continue watching
+            </AppText>
+          </View>
         )}
 
         {/* Delete button where the see all button appears in slider */}

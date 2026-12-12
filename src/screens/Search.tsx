@@ -349,14 +349,28 @@ const Search = () => {
         {...(!isTV ? {entering: FadeInDown.duration(300)} : {})}
         style={[
           contentContainerMaxStyle,
-          {paddingHorizontal: layout.horizontalPadding, paddingTop: isTV ? 28 : 20},
+          {paddingHorizontal: layout.horizontalPadding, paddingTop: isTV ? 28 : 16},
         ]}>
         <AppText
-          role="bodyLarge"
-          style={{color: colors.onSurfaceVariant, marginBottom: 18}}>
-          Search across all providers
+          role="headlineLargeEmphasized"
+          style={{color: colors.onBackground, marginBottom: 4}}>
+          Search
         </AppText>
-        <View className="flex-row items-center space-x-3 mb-3">
+        <AppText
+          role="bodyMedium"
+          style={{color: colors.onSurfaceVariant, marginBottom: 16}}>
+          Movies, shows, and anime across all installed providers
+        </AppText>
+        <View
+          className="flex-row items-center space-x-3 mb-3"
+          style={{
+            backgroundColor: colors.surfaceContainerLow,
+            borderColor: colors.outlineVariant,
+            borderRadius: 20,
+            borderWidth: 1,
+            paddingHorizontal: 6,
+            paddingVertical: 4,
+          }}>
           <View className="flex-1">
             <SearchField
               ref={searchFieldRef}
@@ -364,7 +378,7 @@ const Search = () => {
               onChangeText={handleTextChange}
               onSubmit={handleSearch}
               onClear={handleClear}
-              placeholder="Search anime..."
+              placeholder="Search titles or providers..."
               nextFocusDown={firstItemNode}
               nextFocusRight={isTV && searchText.length > 0 ? clearBtnNode : undefined}
               onNodeHandle={setSearchFieldNode}

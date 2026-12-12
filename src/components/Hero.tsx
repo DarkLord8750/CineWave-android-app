@@ -192,8 +192,8 @@ export const HeroTopButton = React.forwardRef<
           focusBorderColor={focusBorderColor}
           style={{
             alignItems: 'center',
-            backgroundColor: filled ? '#282828' : 'rgba(0, 0, 0, 0.52)',
-            borderColor: filled ? '#404040' : 'rgba(255, 255, 255, 0.22)',
+            backgroundColor: filled ? 'rgba(18, 26, 42, 0.78)' : 'rgba(11, 17, 30, 0.62)',
+            borderColor: 'rgba(255, 255, 255, 0.24)',
             borderRadius: 24,
             borderWidth: 1,
             height: 48,
@@ -221,21 +221,27 @@ export const HeroTopButton = React.forwardRef<
         disabled={disabled}
         onPress={onPress}
         android_ripple={{color: filled ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.18)', borderless: false}}
-        style={{
-          backgroundColor: filled ? '#282828' : undefined,
-          borderRadius: filled ? 24 : undefined,
-          borderColor: filled ? '#404040' : undefined,
-          borderWidth: filled ? 1 : 0,
+        style={({pressed}) => ({
+          backgroundColor: filled
+            ? pressed
+              ? 'rgba(30, 42, 66, 0.92)'
+              : 'rgba(18, 26, 42, 0.78)'
+            : pressed
+              ? 'rgba(255, 255, 255, 0.18)'
+              : 'rgba(11, 17, 30, 0.52)',
+          borderRadius: 22,
+          borderColor: 'rgba(255, 255, 255, 0.22)',
+          borderWidth: 1,
           alignItems: 'center',
-          height: 48,
+          height: 44,
           justifyContent: 'center',
           opacity: disabled ? 0 : 1,
           overflow: 'hidden',
-          width: 48,
-        }}>
+          width: 44,
+        })}>
         <MaterialCommunityIcons
           name={icon}
-          size={filled ? 26 : 30}
+          size={filled ? 22 : 24}
           color={filled ? '#FFFFFF' : iconColor}
         />
       </Pressable>
@@ -526,7 +532,7 @@ const Hero = memo(
       ? [0, 0.24, 0.56, 0.82, 1]
       : [0, 0.28, 0.7, 1];
     const watchNowColor =
-      isLight && searchButtonColor === IMAGE_COLOR_FALLBACK
+      searchButtonColor === IMAGE_COLOR_FALLBACK
         ? colors.primary
         : searchButtonColor;
 
@@ -598,10 +604,14 @@ const Hero = memo(
                 style={{
                   width: posterSize.width,
                   height: posterSize.height,
-                  borderRadius: layout.isTablet ? 16 : 12,
+                  borderRadius: layout.isTablet ? 20 : 16,
                   borderWidth: StyleSheet.hairlineWidth,
-                  borderColor: 'rgba(255, 255, 255, 0.22)',
-                  elevation: 12,
+                  borderColor: 'rgba(255, 255, 255, 0.28)',
+                  shadowColor: '#000',
+                  shadowOffset: {width: 0, height: 14},
+                  shadowOpacity: 0.5,
+                  shadowRadius: 24,
+                  elevation: 18,
                   overflow: 'hidden',
                 }}>
                 <Image
@@ -623,7 +633,7 @@ const Hero = memo(
               left: isTV ? layout.horizontalPadding : layout.horizontalPadding,
               position: 'absolute',
               right: isTV ? layout.tvOverscanHorizontal : layout.horizontalPadding,
-              top: isTV ? 24 : insets.top + 6,
+              top: isTV ? 24 : insets.top + 8,
               zIndex: 30,
             }}>
             {showMenuButton ? (
@@ -631,7 +641,7 @@ const Hero = memo(
                 ref={hamburgerRef}
                 onLayout={updateHamburgerNode}
                 icon="menu"
-                iconColor={searchButtonColor}
+                iconColor="#FFFFFF"
                 label="Open provider drawer"
                 disabled={isDrawerOpen}
                 hasTVPreferredFocus={isTV && !isDrawerOpen}
@@ -641,11 +651,42 @@ const Hero = memo(
                 onPress={onOpenDrawer}
               />
             ) : null}
+            {provider?.display_name ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: 'rgba(11, 17, 30, 0.62)',
+                  borderColor: 'rgba(255, 255, 255, 0.20)',
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  flexDirection: 'row',
+                  gap: 6,
+                  maxWidth: 190,
+                  paddingHorizontal: 13,
+                  paddingVertical: 7,
+                }}>
+                <View
+                  style={{
+                    backgroundColor: colors.primary,
+                    borderRadius: 4,
+                    height: 7,
+                    width: 7,
+                  }}
+                />
+                <AppText
+                  role="labelMediumEmphasized"
+                  numberOfLines={1}
+                  style={{color: '#F4F7FC', letterSpacing: 0.2}}>
+                  {provider.display_name}
+                </AppText>
+              </View>
+            ) : null}
             <HeroTopButton
               ref={searchRef}
               onLayout={updateSearchNode}
               icon="magnify"
-              iconColor={searchButtonColor}
+              iconColor="#FFFFFF"
               label={`Search in ${provider.display_name}`}
               hasTVPreferredFocus={isTV && !isDrawerOpen && !showMenuButton}
               nextFocusLeft={effectiveHamburgerNode ?? undefined}
@@ -723,15 +764,15 @@ const Hero = memo(
                         key={genre}
                         style={{
                           backgroundColor: isLight
-                            ? hexToRgba(colors.surfaceContainerHigh, 0.88)
-                            : 'rgba(32, 28, 28, 0.82)',
+                            ? hexToRgba(colors.surfaceContainerHigh, 0.92)
+                            : 'rgba(13, 20, 34, 0.72)',
                           borderColor: isLight
                             ? colors.outlineVariant
-                            : 'rgba(255,255,255,0.24)',
-                          borderRadius: 12,
+                            : 'rgba(255,255,255,0.2)',
+                          borderRadius: 999,
                           borderWidth: 1,
-                          paddingHorizontal: posterLike ? 8 : 10,
-                          paddingVertical: posterLike ? 3 : 6,
+                          paddingHorizontal: posterLike ? 10 : 12,
+                          paddingVertical: posterLike ? 4 : 6,
                         }}>
                         <AppText
                           role={
@@ -768,12 +809,15 @@ const Hero = memo(
                   {({pressed}) => (
                     <View
                       style={{
-                        height: 48,
-                        borderRadius: 24,
-                        paddingHorizontal: 22,
-                        backgroundColor: pressed ? '#3A3A3A' : '#282828',
-                        borderColor: '#404040',
-                        borderWidth: 1,
+                        height: 46,
+                        borderRadius: 999,
+                        paddingHorizontal: 24,
+                        backgroundColor: watchNowColor,
+                        opacity: pressed ? 0.86 : 1,
+                        shadowColor: watchNowColor,
+                        shadowOffset: {width: 0, height: 6},
+                        shadowOpacity: 0.35,
+                        shadowRadius: 14,
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -781,12 +825,12 @@ const Hero = memo(
                       }}>
                       <MaterialCommunityIcons
                         name="play"
-                        size={18}
-                        color="#FFFFFF"
+                        size={19}
+                        color={getReadableContentColor(watchNowColor)}
                       />
                       <AppText
-                        role="labelLarge"
-                        style={{color: '#FFFFFF', fontWeight: '700'}}>
+                        role="labelLargeEmphasized"
+                        style={{color: getReadableContentColor(watchNowColor)}}>
                         Watch now
                       </AppText>
                     </View>
@@ -825,9 +869,15 @@ const Hero = memo(
               importantForAccessibility="no-hide-descendants"
               style={{
                 alignSelf: 'center',
-                bottom: 9,
+                backgroundColor: isLight ? 'rgba(255,255,255,0.72)' : 'rgba(11, 17, 30, 0.54)',
+                borderColor: isLight ? colors.outlineVariant : 'rgba(255,255,255,0.14)',
+                borderRadius: 999,
+                borderWidth: StyleSheet.hairlineWidth,
+                bottom: 8,
                 flexDirection: 'row',
                 gap: 6,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
                 position: 'absolute',
               }}>
               {heroes.map((post, index) =>
@@ -837,13 +887,11 @@ const Hero = memo(
                     style={{
                       backgroundColor:
                         index === activeIndex
-                          ? isLight
-                            ? colors.onBackground
-                            : '#FFFFFF'
+                          ? colors.primary
                           : isLight
-                            ? 'rgba(0,0,0,0.28)'
-                            : 'rgba(255,255,255,0.4)',
-                      borderRadius: 3,
+                            ? 'rgba(0,0,0,0.24)'
+                            : 'rgba(255,255,255,0.36)',
+                      borderRadius: 999,
                       height: 6,
                       width: index === activeIndex ? 18 : 6,
                     }}

@@ -390,17 +390,19 @@ const Downloads = () => {
                       triggerHaptic(HapticFeedbackTypes.effectClick);
                       setIsSelectionModeActive(true);
                     }}
-                    borderRadius={18}
+                    borderRadius={999}
                     focusScale={1.08}
                     focusBorderColor={focusBorderColor}
                     style={{
                       alignItems: 'center',
                       backgroundColor: colors.surfaceContainerHigh,
-                      borderRadius: 18,
+                      borderColor: colors.outlineVariant,
+                      borderRadius: 999,
+                      borderWidth: 1,
                       flexDirection: 'row',
                       gap: 6,
                       justifyContent: 'center',
-                      minHeight: 36,
+                      minHeight: 38,
                       paddingHorizontal: 14,
                     }}>
                     <MaterialCommunityIcons

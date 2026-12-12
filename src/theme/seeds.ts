@@ -381,8 +381,11 @@ export const LEGACY_NEUTRAL_SURFACE_ROLES = {
  * full Material 3 palette, so every option yields usable contrast in both modes.
  */
 export const M3_SEEDS: SeedOption[] = [
+  {name: 'CineWave', color: '#0A84FF'},
   {name: 'White', color: DEFAULT_SEED},
+  {name: 'Crimson', color: '#FF375F'},
   {name: 'Tomato', color: '#FF6347'},
+  {name: 'Amber', color: '#FF9F0A'},
   {name: 'Gray', color: '#9E9E9E'},
   {name: 'Blue', color: '#2196F3'},
   {name: 'Lavender', color: '#B2A4D4'},

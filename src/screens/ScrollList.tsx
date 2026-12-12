@@ -34,14 +34,10 @@ type Props = NativeStackScreenProps<HomeStackParamList, 'ScrollList'>;
 
 type ListItem = Post | { id: string; isSkeleton: true };
 
-const GRID_POSTER_WIDTH = 100;
-const GRID_POSTER_HEIGHT = 150;
 const LIST_POSTER_WIDTH = 70;
-const LIST_POSTER_HEIGHT = 100;
 // Screen container uses p-4 and each grid cell uses m-3 on both sides.
 const GRID_SCREEN_PADDING = 16;
 const GRID_ITEM_MARGIN = 12;
-const GRID_POSTER_ASPECT_RATIO = GRID_POSTER_HEIGHT / GRID_POSTER_WIDTH;
 
 const ScrollListCard = memo(({
   item,
@@ -223,7 +219,6 @@ const ScrollListCard = memo(({
 });
 
 const ScrollList = ({ route }: Props): React.ReactElement => {
-  const colors = useM3Colors();
   const floatingTabBarInset = useFloatingTabBarInset();
   const layout = useResponsiveLayout();
   const navigation =

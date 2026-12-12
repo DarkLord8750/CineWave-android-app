@@ -48,12 +48,12 @@ interface GlassTabBarProps {
 
 const SUBPAGE_TRANSITION_MS = 200;
 const DARK_GLASS_GRADIENT_COLORS = [
-  'rgba(44, 44, 48, 0.46)',
-  'rgba(22, 22, 26, 0.46)',
+  'rgba(28, 38, 58, 0.56)',
+  'rgba(12, 18, 30, 0.58)',
 ];
 const LIGHT_GLASS_GRADIENT_COLORS = [
-  'rgba(255, 255, 255, 0.78)',
-  'rgba(242, 242, 247, 0.74)',
+  'rgba(255, 255, 255, 0.84)',
+  'rgba(238, 243, 250, 0.80)',
 ];
 
 const GlassTabBarBackdrop = React.memo(function GlassTabBarBackdrop({
@@ -299,8 +299,8 @@ export const GlassTabBar = React.memo(function GlassTabBar({
                   : useBlur && (Platform.OS === 'ios' || blurTarget)
                     ? 'transparent'
                     : isLight
-                      ? 'rgba(248, 248, 250, 0.92)'
-                      : 'rgba(22, 22, 26, 0.88)',
+                      ? 'rgba(245, 248, 253, 0.94)'
+                      : 'rgba(13, 19, 32, 0.92)',
               },
             ]}>
             <GlassTabBarBackdrop
@@ -372,11 +372,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.09)',
+    borderColor: 'rgba(255, 255, 255, 0.16)',
     overflow: 'hidden',
   },
   lightGlassBar: {
-    borderColor: 'rgba(20, 20, 24, 0.1)',
+    borderColor: 'rgba(20, 26, 40, 0.12)',
   },
   glassSelection: {
     position: 'absolute',
@@ -384,8 +384,8 @@ const styles = StyleSheet.create({
     bottom: GLASS_BAR_PADDING,
     start: GLASS_BAR_PADDING,
     borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    borderColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: 'rgba(138, 180, 248, 0.16)',
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   lightGlassSelection: {
     backgroundColor: 'rgba(20, 20, 24, 0.08)',

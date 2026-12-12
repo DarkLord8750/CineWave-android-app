@@ -152,7 +152,7 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
     const [isFocused, setIsFocused] = React.useState(false);
     const activeAspectRatio = parseAspectRatio(aspectRatio, 2 / 3);
     const activeBorderRadius =
-      typeof borderRadius === 'number' && borderRadius >= 0 ? borderRadius : 18;
+      typeof borderRadius === 'number' && borderRadius >= 0 ? borderRadius : 16;
     const activeTag = cornerTag || tag;
     const focusBorderColor = useTVFocusBorderColor();
 
@@ -269,28 +269,31 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                     width: selected ? width - 8 : width,
                     position: 'relative',
                     borderWidth: selected ? 2 : StyleSheet.hairlineWidth,
-                    borderColor: selected ? colors.primary : colors.outlineVariant,
+                    borderColor: selected ? colors.primary : 'rgba(255, 255, 255, 0.14)',
+                    shadowColor: '#000',
+                    shadowOffset: {width: 0, height: 6},
+                    shadowOpacity: 0.28,
+                    shadowRadius: 10,
+                    elevation: 6,
                   }}>
                   {badge != null ? (
                     <View
                       style={{
                         position: 'absolute',
-                        top: 6,
-                        left: 6,
-                        backgroundColor: colors.primaryContainer,
-                        borderRadius: Math.min(8, activeBorderRadius),
-                        paddingHorizontal: 7,
-                        paddingVertical: 2,
+                        top: 8,
+                        left: 8,
+                        backgroundColor: colors.primary,
+                        borderRadius: 999,
+                        paddingHorizontal: 8,
+                        paddingVertical: 3,
                         zIndex: 5,
-                        borderWidth: 1,
-                        borderColor: colors.outlineVariant,
                       }}>
                       <AppText
                         role="labelSmallEmphasized"
                         style={{
-                          color: colors.onPrimaryContainer,
+                          color: colors.onPrimary,
                           fontWeight: '800',
-                          fontSize: 11,
+                          fontSize: 10.5,
                         }}>
                         {badge}
                       </AppText>
@@ -299,11 +302,13 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                     <View
                       style={{
                         position: 'absolute',
-                        top: 6,
-                        right: 6,
-                        borderRadius: Math.min(8, activeBorderRadius),
+                        top: 8,
+                        right: 8,
+                        borderRadius: 999,
                         overflow: 'hidden',
                         zIndex: 5,
+                        borderWidth: StyleSheet.hairlineWidth,
+                        borderColor: 'rgba(255,255,255,0.22)',
                         shadowColor: '#000',
                         shadowOffset: {width: 0, height: 2},
                         shadowOpacity: 0.35,
@@ -314,9 +319,9 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                         intensity={45}
                         tint="systemMaterialDark"
                         style={{
-                          backgroundColor: 'rgba(255, 255, 255, 0.20)',
-                          paddingHorizontal: 7,
-                          paddingVertical: 2.5,
+                          backgroundColor: 'rgba(11, 17, 30, 0.72)',
+                          paddingHorizontal: 8,
+                          paddingVertical: 3,
                         }}>
                         <AppText
                           role="labelSmallEmphasized"
@@ -413,15 +418,17 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                   ) : null}
                 </View>
                 <AppText
-                  role="labelMediumEmphasized"
+                  role="labelLargeEmphasized"
                   ellipsizeMode="tail"
                   numberOfLines={1}
                   style={{
                     color: selected
                       ? colors.onPrimaryContainer
                       : colors.onSurface,
-                    marginTop: selected ? 4 : 7,
-                    marginHorizontal: selected ? 4 : 0,
+                    fontSize: 13.5,
+                    lineHeight: 17,
+                    marginTop: selected ? 5 : 8,
+                    marginHorizontal: selected ? 4 : 2,
                   }}>
                   {title}
                 </AppText>

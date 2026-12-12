@@ -287,35 +287,52 @@ const Slider = ({
           justifyContent: 'space-between',
           paddingHorizontal: layout.horizontalPadding,
         }}>
-        <AppText
-          role="titleLargeEmphasized"
+        <View
           style={{
-            color: colors.onBackground,
+            alignItems: 'center',
             flex: 1,
+            flexDirection: 'row',
+            gap: 10,
             marginRight: 12,
             minWidth: 0,
-          }}
-          numberOfLines={1}>
-          {title}
-        </AppText>
+          }}>
+          <View
+            style={{
+              backgroundColor: colors.primary,
+              borderRadius: 999,
+              height: 18,
+              width: 3.5,
+            }}
+          />
+          <AppText
+            role="titleLargeEmphasized"
+            style={{
+              color: colors.onBackground,
+              flex: 1,
+              minWidth: 0,
+            }}
+            numberOfLines={1}>
+            {title}
+          </AppText>
+        </View>
         {filter !== 'recent' && (
           <TVFocusable
             accessibilityRole="button"
             accessibilityLabel={`See all ${title}`}
             onPress={handleMorePress}
-            borderRadius={18}
+            borderRadius={999}
             focusScale={1.1}
             focusBorderColor={focusBorderColor}
             hitSlop={6}
             style={{
               alignItems: 'center',
               backgroundColor: colors.surfaceContainerHigh,
-              borderRadius: 18,
+              borderRadius: 999,
               borderWidth: StyleSheet.hairlineWidth,
               borderColor: colors.outlineVariant,
               flexShrink: 0,
               justifyContent: 'center',
-              minHeight: 38,
+              minHeight: 36,
               // The chevron glyph has ~6dp of empty space on its right, so
               // less right padding makes both sides look even.
               paddingLeft: 14,

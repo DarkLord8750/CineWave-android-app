@@ -60,6 +60,7 @@ type Props = NativeStackScreenProps<HomeStackParamList, 'Info'>;
 
 export default function Info({route, navigation}: Props): React.JSX.Element {
   const colors = useM3Colors();
+  const layout = useResponsiveLayout();
   const floatingTabBarInset = useFloatingTabBarInset();
   const searchNavigation =
     useNavigation<NativeStackNavigationProp<TabStackParamList>>();
@@ -415,7 +416,6 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
   const canFollowShow = !localTitle && filteredLinkList.length > 0;
   const hasStory = Boolean(info?.tmdbId || info?.imdbId);
   const trimmedTrailerUrl = info?.trailerUrl?.trim();
-  const layout = useResponsiveLayout();
   const backdropHeight = layout.backdropHeight;
   const showSearchInline = shouldShowSearchInOverview({
     hasFollow: canFollowShow,
