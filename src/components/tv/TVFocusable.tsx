@@ -58,6 +58,7 @@ export interface TVFocusableProps {
   accessibilityLabel?: string;
   accessibilityRole?: RN.AccessibilityRole | string;
   accessibilityState?: RN.AccessibilityState;
+  hitSlop?: RN.Insets | number;
   onLayout?: (event: RN.LayoutChangeEvent) => void;
 }
 
@@ -87,6 +88,7 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
       accessibilityLabel,
       accessibilityRole,
       accessibilityState,
+      hitSlop,
     },
     forwardedRef,
   ) => {
@@ -217,6 +219,7 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityRole as any}
         accessibilityState={accessibilityState}
+        hitSlop={hitSlop}
         style={[
           style,
           animatedStyle,
@@ -279,7 +282,8 @@ const MobileFocusable = React.forwardRef<View, TVFocusableProps>(
         testID={props.testID}
         accessibilityLabel={props.accessibilityLabel}
         accessibilityRole={props.accessibilityRole as any}
-        accessibilityState={props.accessibilityState}>
+        accessibilityState={props.accessibilityState}
+        hitSlop={props.hitSlop}>
         {typeof props.children === 'function'
           ? props.children({focused: false})
           : props.children}
