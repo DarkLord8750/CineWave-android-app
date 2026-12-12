@@ -34,7 +34,7 @@ export const setVideoIntentsEnabled = async (enabled: boolean): Promise<void> =>
 const fromURL = async (value: string | null): Promise<VideoIntentPayload | null> => {
   if (!value || !settingsStorage.isOpenVideosFromOtherAppsEnabled()) return null;
   let uri = value;
-  if (/^(com\.vega|vegaapp|vega):\/\//.test(value)) {
+  if (/^(com\.cinewave|cinewaveapp|cinewave):\/\//.test(value)) {
     const link = new URL(value);
     if (link.hostname !== 'play') return null;
     uri = link.searchParams.get('url') || '';

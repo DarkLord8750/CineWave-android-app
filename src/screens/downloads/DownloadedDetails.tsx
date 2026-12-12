@@ -220,7 +220,7 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
         poster: metadata.poster,
         background: metadata.background,
       },
-      providerValue: item.provider || metadata.provider || 'vega',
+      providerValue: item.provider || metadata.provider || 'cinewave',
       infoUrl: item.infoUrl || metadata.infoUrl,
       alwaysCast: !isTV && settingsStorage.isAlwaysCastMode(),
     });

@@ -97,7 +97,7 @@ jobs:
           APP_VARIANT: tv
         run: npm run build:sandbox && npx expo prebuild --platform android --clean --no-install
 
-      - name: Build signed TV APK (com.vega)
+      - name: Build signed TV APK (com.cinewave)
         env:
           APP_VARIANT: tv
         shell: bash
@@ -118,7 +118,7 @@ jobs:
           APP_VARIANT: playstore
         run: npm run build:sandbox && npx expo prebuild --platform android --clean --no-install
 
-      - name: Build signed Play Store TV AAB (vega.app)
+      - name: Build signed Play Store TV AAB (cinewave.app)
         env:
           APP_VARIANT: playstore
         shell: bash
@@ -160,7 +160,7 @@ jobs:
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
-      IOS_BUNDLE_IDENTIFIER: 'org.vega.ios'
+      IOS_BUNDLE_IDENTIFIER: 'com.cinewave'
       IOS_BUILD_NUMBER: ${{ github.run_number }}
       TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       PROXY_API_URL: ${{ secrets.PROXY_API_URL }}

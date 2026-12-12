@@ -89,7 +89,7 @@ export function getEmbeddedAppExtra(): AppBuildExtra {
 export function isPlayStoreBuild(): boolean {
   return (
     Boolean(getEmbeddedAppExtra().isPlayStore) ||
-    (Platform.OS === 'android' && Application.applicationId === 'vega.app')
+    (Platform.OS === 'android' && Application.applicationId === 'cinewave.app')
   );
 }
 

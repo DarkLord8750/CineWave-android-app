@@ -23,8 +23,8 @@ module.exports = () => {
   const IS_TV = process.env.EXPO_TV === '1' || process.env.APP_VARIANT === 'tv';
   const HAS_FIREBASE =
     !IS_PLAYSTORE && (hasAndroidGoogleServices || hasIosGooglePlist);
-  const PACKAGE_NAME = IS_PLAYSTORE ? 'vega.app' : 'com.vega';
-  const APP_SCHEME = IS_PLAYSTORE ? 'vegaapp' : 'com.vega';
+  const PACKAGE_NAME = IS_PLAYSTORE ? 'cinewave.app' : 'com.cinewave';
+  const APP_SCHEME = IS_PLAYSTORE ? 'cinewaveapp' : 'com.cinewave';
   const plugins = [
     './plugins/with-custom-native-modules.js',
     './plugins/with-ios-port.js',
@@ -148,13 +148,13 @@ module.exports = () => {
   return {
     expo: {
       name: 'CineWave',
-      scheme: [APP_SCHEME, 'vega-cast', 'vega'],
+      scheme: [APP_SCHEME, 'cinewave-cast', 'cinewave'],
       displayName: 'CineWave',
       jsEngine: 'hermes',
       newArchEnabled: true,
       autolinking: {exclude: ['expo-splash-screen']},
       plugins,
-      slug: 'vega',
+      slug: 'cinewave',
       version: process.env.VEGA_NIGHTLY_DATE
         ? `${appVersion}-nightly.${process.env.VEGA_NIGHTLY_DATE}`
         : appVersion,
@@ -224,7 +224,7 @@ module.exports = () => {
         supportsPictureInPicture: true,
       },
       ios: {
-        bundleIdentifier: process.env.IOS_BUNDLE_IDENTIFIER || 'org.vega.ios',
+        bundleIdentifier: process.env.IOS_BUNDLE_IDENTIFIER || 'com.cinewave',
         buildNumber: process.env.IOS_BUILD_NUMBER || '1',
         supportsTablet: true,
         icon: './assets/ios/icon.png',

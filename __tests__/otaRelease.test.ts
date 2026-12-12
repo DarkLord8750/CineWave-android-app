@@ -65,7 +65,7 @@ afterEach(() => {
   Updates.isEmbeddedLaunch = true;
   Updates.manifest = {};
   Constants.expoConfig = {version: '5.5.2', extra: {}};
-  Application.applicationId = 'com.vega';
+  Application.applicationId = 'com.cinewave';
   requireOptionalNativeModule.mockReset();
   requireOptionalNativeModule.mockReturnValue(null);
   useAppDialogStore.getState().dismissDialog();

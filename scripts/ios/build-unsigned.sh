@@ -69,7 +69,7 @@ mkdir -p "$package_dir/Payload"
 cp -R "$app" "$package_dir/Payload/"
 source_commit=$(git rev-parse HEAD)
 expected_version=$(node -p "require('./app.config.js')().expo.version")
-artifact_args=(--commit "$source_commit" --bundle-id "${IOS_BUNDLE_IDENTIFIER:-org.vega.ios}" --version "$expected_version")
+artifact_args=(--commit "$source_commit" --bundle-id "${IOS_BUNDLE_IDENTIFIER:-com.cinewave}" --version "$expected_version")
 python3 scripts/ios/verify-artifact.py stamp "$package_dir/Payload/$(basename "$app")" \
   "${artifact_args[@]}" --report artifacts/ios/artifact-preflight.json
 ditto -c -k --sequesterRsrc --keepParent "$package_dir/Payload" artifacts/ios/Vega-iOS-unsigned.ipa

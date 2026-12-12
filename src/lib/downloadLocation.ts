@@ -23,7 +23,7 @@ const DOWNLOAD_LOCATION_PREFIX = 'download-location:';
 
 export const getTVDefaultDownloadLocation = (): PathDownloadLocation => ({
   type: 'path',
-  path: `${RNFS.ExternalDirectoryPath || RNFS.DocumentDirectoryPath}/Vega Downloads`,
+  path: `${RNFS.ExternalDirectoryPath || RNFS.DocumentDirectoryPath}/CineWave Downloads`,
   label: 'CineWave app storage',
 });
 

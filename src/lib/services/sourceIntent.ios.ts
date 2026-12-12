@@ -1,6 +1,6 @@
 import {Linking} from 'react-native';
 
-// iOS repository links: vega://source?url=<encoded HTTP(S) URL>.
+// iOS repository links: cinewave://source?url=<encoded HTTP(S) URL>.
 // Private repository tokens are entered in-app, never embedded in URLs.
 export interface SourceIntentPayload {
   url: string;
@@ -22,7 +22,7 @@ const fromURL = (value: string | null): SourceIntentPayload | null => {
   if (!value) return null;
   try {
     const link = new URL(value);
-    if (!['vega:', 'com.vega:', 'vegaapp:'].includes(link.protocol) || link.hostname !== 'source') return null;
+    if (!['cinewave:', 'com.cinewave:', 'cinewaveapp:'].includes(link.protocol) || link.hostname !== 'source') return null;
     const url = link.searchParams.get('url');
     return url && /^https?:\/\//.test(url) ? toPayload({url}) : null;
   } catch { return null; }

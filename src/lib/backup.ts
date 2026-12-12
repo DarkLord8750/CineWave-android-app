@@ -124,7 +124,7 @@ type SettingValue = boolean | string | number | string[];
 
 export interface VegaBackup {
   library?: LibraryBackup;
-  app: 'vega';
+  app: 'cinewave' | 'vega';
   version: number;
   createdAt: string;
   settings?: Record<string, SettingValue>;
@@ -337,7 +337,7 @@ export function createBackup(selection: BackupSelection = ALL_SECTIONS): VegaBac
 
   return {
     ...(selection.library ? {library: createLibraryBackup()} : {}),
-    app: 'vega',
+    app: 'cinewave',
     version: BACKUP_VERSION,
     createdAt: new Date().toISOString(),
     ...(selection.settings ? {settings} : {}),
@@ -367,7 +367,7 @@ export const parseBackup = (text: string): VegaBackup => {
   } catch {
     throw new Error('This file is not a CineWave backup');
   }
-  if (data?.app !== 'vega' || typeof data.version !== 'number') {
+  if ((data?.app !== 'cinewave' && data?.app !== 'vega') || typeof data.version !== 'number') {
     throw new Error('This file is not a CineWave backup');
   }
   if (data.version > BACKUP_VERSION) {

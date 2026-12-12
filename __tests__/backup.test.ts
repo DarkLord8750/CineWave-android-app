@@ -163,7 +163,7 @@ describe('backup', () => {
 
     const backup = createBackup();
 
-    expect(backup.app).toBe('vega');
+    expect(backup.app).toBe('cinewave');
     expect(backup.version).toBe(BACKUP_VERSION);
     expect(backup.settings).toEqual({
       hapticFeedback: false,

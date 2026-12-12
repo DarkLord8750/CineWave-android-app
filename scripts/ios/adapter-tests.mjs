@@ -172,7 +172,7 @@ test('Synced videos are found under restored folder paths',async()=>{disk.set('/
 let incoming='';
 const linkMock={Linking:{getInitialURL:async()=>incoming,addEventListener:()=>({remove(){}})}};
 const source=await load('src/lib/services/sourceIntent.ios.ts',{'react-native':linkMock});
-test('Source deep links accept HTTP repositories and reject executable schemes',async()=>{incoming='vega://source?url='+encodeURIComponent('https://example.test/source.json');assert.equal((await source.getInitialSourceIntent()).url,'https://example.test/source.json');incoming='vega://source?url=javascript:alert(1)';assert.equal(await source.getInitialSourceIntent(),null);});
+test('Source deep links accept HTTP repositories and reject executable schemes',async()=>{incoming='cinewave://source?url='+encodeURIComponent('https://example.test/source.json');assert.equal((await source.getInitialSourceIntent()).url,'https://example.test/source.json');incoming='cinewave://source?url=javascript:alert(1)';assert.equal(await source.getInitialSourceIntent(),null);});
 
 const errors = await load('src/lib/player/playbackErrorRetry.ts');
 test('iOS format errors retain native code, domain and reason in copied diagnostics', async () => {

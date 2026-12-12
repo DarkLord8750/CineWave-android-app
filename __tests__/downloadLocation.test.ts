@@ -83,7 +83,7 @@ describe('Android SAF download location', () => {
     const location = parseDownloadLocation(null);
     expect(location).toEqual({
       type: 'path',
-      path: '/app-files/Vega Downloads',
+      path: '/app-files/CineWave Downloads',
       label: 'CineWave app storage',
     });
     expect(parseDownloadLocation('/old/phone/downloads')).toEqual(location);

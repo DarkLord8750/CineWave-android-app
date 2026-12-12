@@ -103,7 +103,7 @@ test('a missing build preserves the previous draft and assets', async () => {
   assert.deepEqual(f.calls, []);
 });
 
-for (const [kind, packageName] of [['apk', 'com.vega'], ['aab', 'vega.app']]) {
+for (const [kind, packageName] of [['apk', 'com.cinewave'], ['aab', 'cinewave.app']]) {
   for (const quote of ["'", '"']) {
     test(`collector accepts ${kind} with ${quote} quoted applicationId and rejects wrong package`, () => {
       const {spawnSync} = require('node:child_process');

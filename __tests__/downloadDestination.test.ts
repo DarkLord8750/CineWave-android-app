@@ -318,7 +318,7 @@ describe('download destination service', () => {
 
   it('moves a TV download into Vega app storage', async () => {
     (Platform as any).isTV = true;
-    expect(getTVDefaultDownloadLocation().path).toBe('/app-files/Vega Downloads');
+    expect(getTVDefaultDownloadLocation().path).toBe('/app-files/CineWave Downloads');
     const stagingDirectory = getDownloadStagingDirectory('movie');
     const stagingPath = `${stagingDirectory}/movie.mp4.part`;
     mockDirectories.add(stagingDirectory);
@@ -328,7 +328,7 @@ describe('download destination service', () => {
       downloadId: 'movie',
       location: {
         type: 'path',
-        path: '/app-files/Vega Downloads',
+        path: '/app-files/CineWave Downloads',
         label: 'CineWave app storage',
       },
       stagingPath,
@@ -338,7 +338,7 @@ describe('download destination service', () => {
     });
 
     expect(output).toEqual({
-      filePath: '/app-files/Vega Downloads/Example Show/Season 1/movie.mp4',
+      filePath: '/app-files/CineWave Downloads/Example Show/Season 1/movie.mp4',
       size: 2048,
     });
     expect(mockFiles.has(stagingPath)).toBe(false);
@@ -359,7 +359,7 @@ describe('download destination service', () => {
           downloadId: 'tv-mkdir-fail',
           location: {
             type: 'path',
-            path: '/app-files/Vega Downloads',
+            path: '/app-files/CineWave Downloads',
             label: 'CineWave app storage',
           },
           stagingPath,

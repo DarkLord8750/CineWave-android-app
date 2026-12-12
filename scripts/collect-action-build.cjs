@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const collectAndroidArtifact = (kind, destination) => {
-  const expectedPackage = kind === 'apk' ? 'com.vega' : 'vega.app';
+  const expectedPackage = kind === 'apk' ? 'com.cinewave' : 'cinewave.app';
   const gradle = fs.readFileSync('android/app/build.gradle', 'utf8');
   const packageMatch = gradle.match(/^\s*applicationId\s*(?:=\s*)?(["'])([^"']+)\1\s*;?\s*$/m);
   if (packageMatch?.[2] !== expectedPackage) {

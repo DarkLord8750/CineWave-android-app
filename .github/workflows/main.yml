@@ -104,13 +104,13 @@ jobs:
             exit 1
           fi
           if [ "${{ matrix.variant }}" = "playstore" ]; then
-            grep -q 'package="vega.app"' "$MANIFEST"
+            grep -q 'package="cinewave.app"' "$MANIFEST"
             if grep -q 'REQUEST_INSTALL_PACKAGES' "$MANIFEST"; then
               echo "Installer permission found in Play Store manifest"
               exit 1
             fi
           else
-            grep -q 'package="com.vega"' "$MANIFEST"
+            grep -q 'package="com.cinewave"' "$MANIFEST"
           fi
 
   build-android:
