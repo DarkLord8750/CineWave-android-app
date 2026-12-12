@@ -153,7 +153,11 @@ jobs:
             if [[ "$apk" == *unsigned* ]]; then continue; fi
             python3 scripts/check-ffmpeg-abis.py "$apk"
             base="$(basename "$apk")"
-            cp "$apk" "$RUNNER_TEMP/release-assets/CineWave-v${{ steps.meta.outputs.version }}-mobile-${base}"
+            if [ "${base}" = "app-release.apk" ] || [[ "${base}" == vega-* ]]; then
+              cp "$apk" "$RUNNER_TEMP/release-assets/CineWave-v${{ steps.meta.outputs.version }}-mobile.apk"
+            else
+              cp "$apk" "$RUNNER_TEMP/release-assets/CineWave-v${{ steps.meta.outputs.version }}-mobile-${base}"
+            fi
           done
           rm -rf android/app/build node_modules/*/{android/build,android/.cxx} || true
           df -h
@@ -181,7 +185,11 @@ jobs:
             if [[ "$apk" == *unsigned* ]]; then continue; fi
             python3 scripts/check-ffmpeg-abis.py "$apk"
             base="$(basename "$apk")"
-            cp "$apk" "$RUNNER_TEMP/release-assets/CineWave-v${{ steps.meta.outputs.version }}-tv-${base}"
+            if [ "${base}" = "app-release.apk" ] || [[ "${base}" == vega-* ]]; then
+              cp "$apk" "$RUNNER_TEMP/release-assets/CineWave-v${{ steps.meta.outputs.version }}-tv.apk"
+            else
+              cp "$apk" "$RUNNER_TEMP/release-assets/CineWave-v${{ steps.meta.outputs.version }}-tv-${base}"
+            fi
           done
           ls -la "$RUNNER_TEMP/release-assets"
 

@@ -22,13 +22,13 @@
 
 ## Releases (APK & IPA)
 
-Prebuilt release binaries are produced by the [CineWave Release Workflow](./.github/workflows/cinewave-release.yml) and published on the repository's [Releases page](https://github.com/DarkLord8750/CineWave-android-app/releases/latest):
+Prebuilt release binaries are produced by the [CineWave Release Workflow](./.github/workflows/cinewave-release.yml), published on the repository's [Releases page](https://github.com/DarkLord8750/CineWave-android-app/releases/latest), and mirrored in [`releases/`](./releases/):
 
 | Platform | Asset | Notes |
 | --- | --- | --- |
-| **Android Phone & Tablet** | `CineWave-v<version>-mobile-*.apk` | Universal / ARM64 / ARMv7 signed APK |
-| **Android TV** | `CineWave-v<version>-tv-*.apk` | TV launcher banner & 10-foot D-pad build |
-| **iOS 26+ (iPhone / iPad)** | `CineWave-v<version>-ios-unsigned.ipa` | Unsigned IPA — sign with AltStore, SideStore, Sideloadly, or Xcode before installing |
+| **Android Phone & Tablet** | `CineWave-v<version>-mobile.apk` | Universal / ARM64 / ARMv7 signed APK (`com.cinewave`) |
+| **Android TV** | `CineWave-v<version>-tv.apk` | TV launcher banner & 10-foot D-pad build (`com.cinewave`) |
+| **iOS 26+ (iPhone / iPad)** | `CineWave-v<version>-ios-unsigned.ipa` | Unsigned IPA (`com.cinewave`) — sign with AltStore, SideStore, Sideloadly, or Xcode before installing |
 
 ---
 
