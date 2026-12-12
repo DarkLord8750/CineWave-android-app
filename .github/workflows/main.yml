@@ -243,7 +243,7 @@ jobs:
 
           # Set the file paths with clean names
           if [ -f "$UNIVERSAL_APK" ]; then
-            UNIVERSAL_APK_NAME="Vega-nightly-v${VERSION}-universal-${BUILD_DATE}.apk"
+            UNIVERSAL_APK_NAME="CineWave-nightly-v${VERSION}-universal-${BUILD_DATE}.apk"
             cp "$UNIVERSAL_APK" "apks/${UNIVERSAL_APK_NAME}"
             echo "UNIVERSAL_APK_NAME=${UNIVERSAL_APK_NAME}" >> $GITHUB_ENV
             echo "UNIVERSAL_APK_FOUND=true" >> $GITHUB_ENV
@@ -254,7 +254,7 @@ jobs:
           fi
 
           if [ -f "$ARMV7_APK" ]; then
-            ARMV7_APK_NAME="Vega-nightly-v${VERSION}-armv7-${BUILD_DATE}.apk"
+            ARMV7_APK_NAME="CineWave-nightly-v${VERSION}-armv7-${BUILD_DATE}.apk"
             cp "$ARMV7_APK" "apks/${ARMV7_APK_NAME}"
             echo "ARMV7_APK_NAME=${ARMV7_APK_NAME}" >> $GITHUB_ENV
             echo "ARMV7_APK_FOUND=true" >> $GITHUB_ENV
@@ -265,7 +265,7 @@ jobs:
           fi
 
           if [ -f "$ARMV8_APK" ]; then
-            ARMV8_APK_NAME="Vega-nightly-v${VERSION}-armv8-${BUILD_DATE}.apk"
+            ARMV8_APK_NAME="CineWave-nightly-v${VERSION}-armv8-${BUILD_DATE}.apk"
             cp "$ARMV8_APK" "apks/${ARMV8_APK_NAME}"
             echo "ARMV8_APK_NAME=${ARMV8_APK_NAME}" >> $GITHUB_ENV
             echo "ARMV8_APK_FOUND=true" >> $GITHUB_ENV
@@ -344,7 +344,7 @@ jobs:
       - name: Upload APKs as GitHub artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Vega-Nightly-v${{ env.APP_VERSION }}-${{ env.BUILD_DATE }}
+          name: CineWave-Nightly-v${{ env.APP_VERSION }}-${{ env.BUILD_DATE }}
           path: apks/*.apk
           if-no-files-found: warn
 
@@ -411,8 +411,8 @@ jobs:
           {
             "embeds": [
               {
-                "title": "Vega pre-build Build v${APP_VERSION}",
-                "description": "A new pre-build of **Vega App** is ready for testing!",
+                "title": "CineWave Nightly Build v${APP_VERSION}",
+                "description": "A new pre-build of **CineWave** is ready for testing!",
                 "color": 3447003,
                 "fields": [
                   {

@@ -360,7 +360,7 @@ class VegaCastService {
         subtitles.push({...track,type:track.type||/\.(srt|vtt|ass|ssa|ttml)(?:[?#]|$)/i.exec(track.uri)?.[1],uri:sub.streamUrl});
       }
       if(generation!==this.generation)return;
-      await remoteDeliveryService.startForegroundService({title:media.title,subtitle:'Vega Cast · phone-assisted playback',isPlaying:true});
+      await remoteDeliveryService.startForegroundService({title:media.title,subtitle:'CineWave Cast · phone-assisted playback',isPlaying:true});
       const replacement:CastMedia={...media,source:{url:prepared.streamUrl,format:mode==='ffmpeg'?'mp4':media.source.format},subtitles,delivery:'phone-proxy',attempt:1,processing:mode==='ffmpeg'?'remuxed':'original'};
       replacement.proxy={source:replacement.source,subtitles};
       await this.prepareSecureDelivery(replacement);

@@ -1,5 +1,5 @@
 name: 🐞 Bug Report
-description: Report a bug or issue with the Vega app
+description: Report a bug or issue with CineWave
 labels: [bug]
 body:
 
@@ -26,9 +26,9 @@ body:
 
 
     - type: input
-      id: vega-version
+      id: cinewave-version
       attributes:
-          label: Vega version
+          label: CineWave version
           description: Specify the version of the app you are using.
           placeholder: |
               Example: "1.0"

@@ -443,7 +443,7 @@ export const restoreBackup = (backup: VegaBackup): void => {
 };
 
 const getBackupFileName = () =>
-  `vega-backup-${new Date().toISOString().slice(0, 10)}`;
+  `cinewave-backup-${new Date().toISOString().slice(0, 10)}`;
 
 /**
  * Saves a single backup document without requesting access to its whole folder.

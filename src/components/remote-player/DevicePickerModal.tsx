@@ -129,7 +129,7 @@ export const DevicePickerModal: React.FC<DevicePickerModalProps> = ({
     if(connectedDevice?.id===device.id&&connectedDevice.type==='vega-cast'){onClose();return;}
     setConnectingId(device.id);setConnectError(undefined);
     try{const receiverId=device.paired?device.id:await vegaCastService.pair(device);await remotePlaybackManager.connectVegaCast(receiverId);onClose();}
-    catch(error){if(error instanceof Error&&error.message==='Pairing canceled')return;setConnectError(error instanceof Error?error.message:'Unable to connect to Vega Cast');}
+    catch(error){if(error instanceof Error&&error.message==='Pairing canceled')return;setConnectError(error instanceof Error?error.message:'Unable to connect to CineWave Cast');}
     finally{setConnectingId(null);}
   };
   const handlePair=async(invitation:string)=>{
