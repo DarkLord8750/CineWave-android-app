@@ -1,4 +1,4 @@
-name: CineWave Android Release
+name: CineWave Mobile, TV & iOS Release
 
 on:
   push:
@@ -10,16 +10,26 @@ on:
         description: 'Release tag to build and publish (e.g. v5.7.0)'
         required: true
         default: 'v5.7.0'
+      platform:
+        description: 'Platforms to build and attach'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - android
+          - ios
 
 concurrency:
-  group: cinewave-release-${{ github.ref }}
+  group: cinewave-release-${{ github.ref }}-${{ github.event.inputs.platform || 'all' }}
   cancel-in-progress: true
 
 permissions:
   contents: write
 
 jobs:
-  build-and-release:
+  build-android-apk:
+    if: github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'android'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -31,6 +41,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
 
       - name: Resolve release metadata
@@ -167,7 +178,7 @@ jobs:
         shell: bash
         run: rm -f -- "${MYAPP_UPLOAD_STORE_FILE:-}"
 
-      - name: Publish GitHub Release with APKs
+      - name: Attach APKs to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
@@ -175,3 +186,70 @@ jobs:
           generate_release_notes: true
           make_latest: true
           files: ${{ runner.temp }}/release-assets/*.apk
+
+  build-ios-ipa:
+    if: github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'ios'
+    continue-on-error: true
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      IOS_BUNDLE_IDENTIFIER: 'org.vega.ios'
+      IOS_BUILD_NUMBER: ${{ github.run_number }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      PROXY_API_URL: ${{ secrets.PROXY_API_URL }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Resolve release metadata
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: 'url.https://github.com/.insteadOf'
+          GIT_CONFIG_VALUE_0: 'ssh://git@github.com/'
+        run: npm ci --no-audit --no-fund
+
+      - name: Run iOS checks & prebuild
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ios/build-unsigned.sh prepare
+
+      - name: Install iOS pods and link playback bridge
+        shell: bash
+        run: bash scripts/ios/build-unsigned.sh pods
+
+      - name: Archive & package unsigned iOS IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ios/build-unsigned.sh archive
+          test -s artifacts/ios/Vega-iOS-unsigned.ipa
+          mkdir -p "$RUNNER_TEMP/release-assets"
+          cp artifacts/ios/Vega-iOS-unsigned.ipa "$RUNNER_TEMP/release-assets/CineWave-v${{ steps.meta.outputs.version }}-ios-unsigned.ipa"
+
+      - name: Attach IPA to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "CineWave ${{ steps.meta.outputs.tag }}"
+          files: ${{ runner.temp }}/release-assets/*.ipa

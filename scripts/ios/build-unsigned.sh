@@ -31,7 +31,7 @@ if [[ "$stage" == all || "$stage" == archive ]]; then
 mkdir -p artifacts/ios
 workspace=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
 if [[ -z "$workspace" ]]; then echo 'The iOS workspace was not generated.' >&2; exit 1; fi
-scheme=${IOS_SCHEME:-Vega}
+scheme=${IOS_SCHEME:-$(basename "$workspace" .xcworkspace)}
 xcodebuild -workspace "$workspace" -scheme "$scheme" -configuration Release \
   -sdk iphoneos -destination 'generic/platform=iOS' \
   -archivePath "$PWD/artifacts/ios/Vega.xcarchive" \
