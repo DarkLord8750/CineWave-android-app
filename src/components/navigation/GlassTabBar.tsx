@@ -22,10 +22,8 @@ import {
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
-  GLASS_BAR_BOTTOM_MARGIN,
   GLASS_BAR_HEIGHT_COMPACT,
   GLASS_BAR_HEIGHT_WITH_LABELS,
-  GLASS_BAR_MIN_BOTTOM_INSET,
   GLASS_BAR_PADDING,
 } from './FloatingTabBarInsetContext';
 import {GlassTabBarItem, type GlassTabItem} from './GlassTabBarItem';
@@ -48,12 +46,12 @@ interface GlassTabBarProps {
 
 const SUBPAGE_TRANSITION_MS = 200;
 const DARK_GLASS_GRADIENT_COLORS = [
-  'rgba(32, 32, 36, 0.84)',
-  'rgba(14, 14, 16, 0.90)',
+  'rgba(12, 12, 15, 0.92)',
+  'rgba(6, 6, 8, 0.98)',
 ];
 const LIGHT_GLASS_GRADIENT_COLORS = [
-  'rgba(255, 255, 255, 0.92)',
-  'rgba(244, 244, 247, 0.88)',
+  'rgba(250, 250, 253, 0.94)',
+  'rgba(242, 242, 246, 0.98)',
 ];
 
 const GlassTabBarBackdrop = React.memo(function GlassTabBarBackdrop({
@@ -239,19 +237,10 @@ export const GlassTabBar = React.memo(function GlassTabBar({
   const pillHeight = showLabels
     ? GLASS_BAR_HEIGHT_WITH_LABELS
     : GLASS_BAR_HEIGHT_COMPACT;
-  const pillRadius = pillHeight / 2;
-  const selectionRadius = showLabels ? 28 : 22;
+  const selectionRadius = showLabels ? 14 : 12;
   const compactText = items.length >= 5 || windowWidth < 360;
-  const sidePadding = windowWidth >= 600 ? 24 : windowWidth < 360 ? 12 : 16;
-  const horizontalInset =
-    Math.max(insets.left, sidePadding) + Math.max(insets.right, sidePadding);
-  const availablePillWidth = Math.max(0, windowWidth - horizontalInset);
-  const perTabWidth = windowWidth >= 600 ? 86 : 68;
-  const idealPillWidth = items.length * perTabWidth + GLASS_BAR_PADDING * 2;
-  const pillWidth =
-    availablePillWidth > 0
-      ? Math.min(idealPillWidth, availablePillWidth)
-      : idealPillWidth;
+  const dockBottomPadding = Math.max(insets.bottom, 6);
+  const dockMaxWidth = windowWidth >= 600 ? 640 : undefined;
   const tabWidth =
     barWidth > 0
       ? Math.max(0, barWidth - GLASS_BAR_PADDING * 2) /
@@ -266,63 +255,61 @@ export const GlassTabBar = React.memo(function GlassTabBar({
       style={[
         styles.overlay,
         {
-          paddingBottom:
-            Math.max(insets.bottom, GLASS_BAR_MIN_BOTTOM_INSET) +
-            GLASS_BAR_BOTTOM_MARGIN,
-          paddingLeft: Math.max(insets.left, sidePadding),
-          paddingRight: Math.max(insets.right, sidePadding),
+          paddingBottom: 0,
+          paddingLeft: 0,
+          paddingRight: 0,
         },
         subpageStyle,
       ]}>
       <View
         style={[
-          styles.shadowShell,
-          isLight && styles.lightShadowShell,
+          styles.dockShell,
+          isLight && styles.lightDockShell,
           {
-            borderRadius: pillRadius,
-            width: pillWidth,
+            paddingBottom: dockBottomPadding,
+            backgroundColor: reduceTransparency
+              ? isLight
+                ? '#F2F2F7'
+                : '#09090B'
+              : useBlur && (Platform.OS === 'ios' || blurTarget)
+                ? 'transparent'
+                : isLight
+                  ? 'rgba(248, 248, 250, 0.96)'
+                  : 'rgba(9, 9, 11, 0.94)',
           },
         ]}>
+        <GlassTabBarBackdrop
+          blurStrength={blurStrength}
+          blurActive={useBlur && blurActive}
+          blurTarget={blurTarget}
+          isLight={isLight}
+        />
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: isLight
+              ? 'rgba(0, 0, 0, 0.10)'
+              : 'rgba(255, 255, 255, 0.12)',
+          }}
+        />
         <GestureDetector gesture={gesture}>
           <View
             onLayout={onBarLayout}
             style={[
               styles.glassBar,
-              isLight && styles.lightGlassBar,
               {
+                alignSelf: 'center',
                 height: pillHeight,
-                borderRadius: pillRadius,
+                maxWidth: dockMaxWidth,
                 paddingHorizontal: GLASS_BAR_PADDING,
-                backgroundColor: reduceTransparency
-                  ? isLight
-                    ? '#F2F2F7'
-                    : '#1C1C1E'
-                  : useBlur && (Platform.OS === 'ios' || blurTarget)
-                    ? 'transparent'
-                    : isLight
-                      ? 'rgba(248, 248, 250, 0.94)'
-                      : 'rgba(20, 20, 22, 0.92)',
+                width: '100%',
               },
             ]}>
-            <GlassTabBarBackdrop
-              blurStrength={blurStrength}
-                blurActive={useBlur && (blurActive)}
-              blurTarget={blurTarget}
-              isLight={isLight}
-            />
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 18,
-                right: 18,
-                height: StyleSheet.hairlineWidth,
-                backgroundColor: isLight
-                  ? 'rgba(255, 255, 255, 0.85)'
-                  : 'rgba(255, 255, 255, 0.28)',
-              }}
-            />
             <Animated.View
               pointerEvents="none"
               style={[
@@ -370,48 +357,43 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     zIndex: 20,
   },
-  shadowShell: {
-    maxWidth: '100%',
-    alignSelf: 'center',
+  dockShell: {
+    width: '100%',
+    overflow: 'hidden',
     shadowColor: '#000',
-    shadowOffset: {width: 0, height: 8},
-    shadowOpacity: 0.45,
-    shadowRadius: 18,
-    elevation: 14,
+    shadowOffset: {width: 0, height: -4},
+    shadowOpacity: 0.32,
+    shadowRadius: 12,
+    elevation: 12,
   },
-  lightShadowShell: {
-    shadowOpacity: 0.14,
+  lightDockShell: {
+    shadowOpacity: 0.08,
   },
   glassBar: {
     alignItems: 'center',
     flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
     overflow: 'hidden',
-  },
-  lightGlassBar: {
-    borderColor: 'rgba(20, 26, 40, 0.12)',
   },
   glassSelection: {
     position: 'absolute',
-    top: GLASS_BAR_PADDING,
-    bottom: GLASS_BAR_PADDING,
+    top: 6,
+    bottom: 6,
     start: GLASS_BAR_PADDING,
     borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    borderColor: 'rgba(255, 255, 255, 0.28)',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: 'rgba(255, 255, 255, 0.14)',
   },
   lightGlassSelection: {
-    backgroundColor: 'rgba(20, 20, 24, 0.08)',
-    borderColor: 'rgba(20, 20, 24, 0.06)',
+    backgroundColor: 'rgba(20, 20, 24, 0.06)',
+    borderColor: 'rgba(20, 20, 24, 0.08)',
   },
   glassSelectionHighlight: {
     borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255, 255, 255, 0.07)',
-    borderColor: 'rgba(255, 255, 255, 0.22)',
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
+    borderColor: 'rgba(255, 255, 255, 0.12)',
   },
   lightGlassSelectionHighlight: {
-    backgroundColor: 'rgba(255, 255, 255, 0.36)',
-    borderColor: 'rgba(20, 20, 24, 0.14)',
+    backgroundColor: 'rgba(255, 255, 255, 0.30)',
+    borderColor: 'rgba(20, 20, 24, 0.10)',
   },
 });

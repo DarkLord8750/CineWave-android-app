@@ -87,10 +87,10 @@ export const getResponsiveLayout = (
     : isCompactHeight
       ? Math.min(340, Math.max(250, Math.round(safeHeight * 0.72)))
       : isTablet
-        ? Math.min(580, Math.max(430, Math.round(safeHeight * 0.52)))
+        ? Math.min(620, Math.max(460, Math.round(safeHeight * 0.56)))
         : isSmallPhone
-          ? Math.min(420, Math.max(340, Math.round(safeHeight * 0.56)))
-          : Math.min(520, Math.max(420, Math.round(safeHeight * 0.56)));
+          ? Math.min(470, Math.max(380, Math.round(safeHeight * 0.60)))
+          : Math.min(580, Math.max(460, Math.round(safeHeight * 0.62)));
 
   const backdropHeight = isTV
     ? Math.min(420, Math.max(240, Math.round(safeHeight * 0.44)))

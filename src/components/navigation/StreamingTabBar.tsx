@@ -210,20 +210,20 @@ const StreamingTabButton = ({
         pointerEvents="none"
         style={{
           alignItems: 'center',
-          backgroundColor: isFocused ? colors.secondaryContainer : 'transparent',
+          backgroundColor: isFocused ? 'rgba(255, 255, 255, 0.10)' : 'transparent',
           borderRadius: 16,
-          height: 34,
+          height: 32,
           justifyContent: 'center',
           overflow: 'hidden',
-          width: 58,
+          width: 44,
         }}>
         <AnimatedTabIcon
           name={icon}
           active={isFocused}
           color={
-            isFocused ? colors.onSecondaryContainer : colors.onSurfaceVariant
+            isFocused ? colors.onSurface : colors.onSurfaceVariant
           }
-          size={24}
+          size={22}
         />
       </View>
       {showLabels ? (

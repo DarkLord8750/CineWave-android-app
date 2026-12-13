@@ -28,6 +28,7 @@ import Animated, {useAnimatedStyle, useSharedValue} from 'react-native-reanimate
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import HomeProviderSearch from '../../components/HomeProviderSearch';
 import HeroOptimized, {HeroSourcePill, HeroTopButton} from '../../components/Hero';
+import BrandLogo from '../../components/ui/BrandLogo';
 import useContentStore from '../../lib/zustand/contentStore';
 import useHeroStore from '../../lib/zustand/herostore';
 import {syncFromSharedFolder} from '../../lib/sync/syncService';
@@ -112,6 +113,7 @@ const Home = ({navigation}: Props) => {
   const [refreshCount, setRefreshCount] = useState(0);
   const [isAtTop, setIsAtTop] = useState(true);
   const [heroVisible, setHeroVisible] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState('all');
   const showContinueWatching = useNavigationPreferencesStore(
     state => state.showContinueWatching,
   );
@@ -255,7 +257,7 @@ const Home = ({navigation}: Props) => {
 
   // Rows of the vertical list. The list mounts only the rows near the screen,
   // so opening Home no longer builds every catalog row and its posters at once.
-  const rows = useMemo<HomeRow[]>(
+  const allRows = useMemo<HomeRow[]>(
     () =>
       isLoading
         ? skeletonCatalog.map((item, index) => ({
@@ -291,6 +293,35 @@ const Home = ({navigation}: Props) => {
       provider.source?.author,
     ],
   );
+
+  useEffect(() => {
+    setSelectedCategory('all');
+  }, [provider.value]);
+
+  const filterPills = useMemo(() => {
+    const seen = new Set<string>();
+    const options: Array<{key: string; label: string}> = [
+      {key: 'all', label: 'All Titles'},
+    ];
+    for (const row of allRows) {
+      const k = row.filter || row.title;
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        options.push({key: k, label: row.title});
+      }
+    }
+    return options;
+  }, [allRows]);
+
+  const rows = useMemo<HomeRow[]>(() => {
+    if (selectedCategory === 'all') {
+      return allRows;
+    }
+    const matched = allRows.filter(
+      row => (row.filter || row.title) === selectedCategory,
+    );
+    return matched.length > 0 ? matched : allRows;
+  }, [allRows, selectedCategory]);
 
   const staged = useStagedHomeRows(rows, JSON.stringify([
     provider.source?.author, provider.source?.url, provider.value, provider.version,
@@ -510,6 +541,73 @@ const Home = ({navigation}: Props) => {
                     onOpenDrawer={openDrawer}
                     onOpenSwitcher={openSwitcher}
                   />
+                  {!isTV && filterPills.length > 1 ? (
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={{
+                        flexDirection: 'row',
+                        gap: 8,
+                        paddingBottom: 4,
+                        paddingHorizontal: layout.horizontalPadding,
+                        paddingTop: 14,
+                      }}>
+                      {filterPills.map(option => {
+                        const active = selectedCategory === option.key;
+                        return (
+                          <Pressable
+                            key={option.key}
+                            accessibilityRole="button"
+                            accessibilityState={{selected: active}}
+                            onPress={() => setSelectedCategory(option.key)}>
+                            {({pressed}) => (
+                              <View
+                                style={{
+                                  alignItems: 'center',
+                                  backgroundColor: active
+                                    ? lightSurface
+                                      ? '#111113'
+                                      : '#FFFFFF'
+                                    : pressed
+                                      ? 'rgba(255, 255, 255, 0.14)'
+                                      : lightSurface
+                                        ? 'rgba(0, 0, 0, 0.06)'
+                                        : 'rgba(255, 255, 255, 0.06)',
+                                  borderColor: active
+                                    ? 'transparent'
+                                    : lightSurface
+                                      ? 'rgba(0, 0, 0, 0.08)'
+                                      : 'rgba(255, 255, 255, 0.10)',
+                                  borderCurve: 'continuous',
+                                  borderRadius: 999,
+                                  borderWidth: StyleSheet.hairlineWidth,
+                                  height: 36,
+                                  justifyContent: 'center',
+                                  paddingHorizontal: 16,
+                                }}>
+                                <AppText
+                                  role="labelMediumEmphasized"
+                                  numberOfLines={1}
+                                  style={{
+                                    color: active
+                                      ? lightSurface
+                                        ? '#FFFFFF'
+                                        : '#000000'
+                                      : lightSurface
+                                        ? colors.onSurfaceVariant
+                                        : '#D4D4D8',
+                                    fontWeight: active ? '700' : '500',
+                                    letterSpacing: -0.1,
+                                  }}>
+                                  {option.label}
+                                </AppText>
+                              </View>
+                            )}
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  ) : null}
                   {showContinueWatching && <ContinueWatching />}
                 </>
               }
@@ -534,9 +632,18 @@ const Home = ({navigation}: Props) => {
                     <SoftTopBlur solidHeight={top + 36} featherHeight={34} />
                   </Animated.View>
                 )}
-                <Animated.View pointerEvents="box-none" style={[{marginHorizontal: layout.horizontalPadding, flexDirection: 'row', justifyContent: showMenu && !disableDrawer ? 'space-between' : 'flex-end'}, controlStyle]}>
-                  {showMenu && !disableDrawer && <HeroSourcePill providerIcon={provider.icon} providerName={provider.display_name} onPress={openSwitcher} />}
-                  <HeroTopButton icon="magnify" iconColor={topIconColor} label={`Search in ${provider.display_name}`} onPress={() => setSearchOpen(true)} />
+                <Animated.View pointerEvents="box-none" style={[{alignItems: 'center', marginHorizontal: layout.horizontalPadding, flexDirection: 'row', justifyContent: showMenu && !disableDrawer ? 'space-between' : 'flex-end'}, controlStyle]}>
+                  {showMenu && !disableDrawer ? (
+                    <BrandLogo
+                      variant="symbol"
+                      tone={lightSurface && statusBarScrimVisible ? 'light' : 'dark'}
+                      height={24}
+                    />
+                  ) : null}
+                  <View style={{alignItems: 'center', flexDirection: 'row', gap: 10}}>
+                    <HeroTopButton icon="magnify" iconColor={topIconColor} label={`Search in ${provider.display_name}`} onPress={() => setSearchOpen(true)} />
+                    {showMenu && !disableDrawer && <HeroSourcePill providerIcon={provider.icon} providerName={provider.display_name} onPress={openSwitcher} />}
+                  </View>
                 </Animated.View>
                 {(manualRefreshing || pullSpinnerVisible) && (
                   <View

@@ -25,6 +25,7 @@ import {
   type ResolvedPostPreview,
 } from '../lib/providers/postPreview';
 import SkeletonLoader from './Skeleton';
+import {isLightHex} from '../theme/seeds';
 import MediaPosterCard, {
   getResponsiveCardWidth,
 } from './MediaPosterCard';
@@ -52,6 +53,8 @@ const SliderSeparator = () => <View style={{width: 14}} />;
 const SliderPosterItem = memo(
   ({
     item,
+    rank,
+    isLight,
     contentWidth,
     enableHoldPreview,
     onPressItem,
@@ -59,6 +62,8 @@ const SliderPosterItem = memo(
     onPreviewRelease,
   }: {
     item: Post;
+    rank?: number;
+    isLight: boolean;
     contentWidth: number;
     enableHoldPreview: boolean;
     onPressItem: (item: Post) => void;
@@ -101,7 +106,7 @@ const SliderPosterItem = memo(
       [onPressItem, item],
     );
 
-    return (
+    const card = (
       <MediaPosterCard
         title={item.title}
         poster={item.image}
@@ -113,6 +118,38 @@ const SliderPosterItem = memo(
         onLongPress={preview ? handleLongPress : undefined}
         onTouchRelease={preview ? handleTouchRelease : undefined}
       />
+    );
+
+    if (!rank) {
+      return card;
+    }
+
+    return (
+      <View
+        style={{
+          overflow: 'visible',
+          paddingLeft: rank >= 10 ? 34 : 26,
+          position: 'relative',
+        }}>
+        <AppText
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            bottom: 24,
+            color: isLight ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.16)',
+            fontSize: 84,
+            fontWeight: '900',
+            includeFontPadding: false,
+            left: 0,
+            letterSpacing: -4,
+            lineHeight: 84,
+            position: 'absolute',
+            zIndex: 0,
+          }}>
+          {rank}
+        </AppText>
+        <View style={{zIndex: 1}}>{card}</View>
+      </View>
     );
   },
 );
@@ -181,6 +218,8 @@ const Slider = ({
     pendingOffset.current = undefined;
   }, []);
   const uniquePosts = useMemo(() => deduplicatePosts(posts), [posts]);
+  const isLight = isLightHex(colors.background);
+  const isRankedRow = /trending|top\s*10|popular/i.test(title);
   const layout = useResponsiveLayout();
   const skeletonCardWidth = getResponsiveCardWidth(layout.contentWidth);
   const skeletonCardHeight = Math.round(skeletonCardWidth * 1.5);
@@ -248,9 +287,11 @@ const Slider = ({
   }, []);
 
   const renderItem = useCallback(
-    ({item}: {item: Post}) => (
+    ({item, index}: {item: Post; index: number}) => (
       <SliderPosterItem
         item={item}
+        rank={isRankedRow && index < 10 ? index + 1 : undefined}
+        isLight={isLight}
         contentWidth={layout.contentWidth}
         enableHoldPreview={holdPreviewEnabled}
         onPressItem={handleItemPress}
@@ -263,6 +304,8 @@ const Slider = ({
       handlePreviewRelease,
       handlePreviewStart,
       holdPreviewEnabled,
+      isLight,
+      isRankedRow,
       layout.contentWidth,
     ],
   );
@@ -343,7 +386,7 @@ const Slider = ({
                   color: isTV ? colors.onSurface : colors.onSurfaceVariant,
                   marginRight: 2,
                 }}>
-                See all
+                Explore All
               </AppText>
               <MaterialCommunityIcons
                 name="chevron-right"

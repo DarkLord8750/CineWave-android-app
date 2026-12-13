@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   },
   tabItemWithLabel: {
     paddingHorizontal: 6,
-    paddingBottom: 6,
+    paddingVertical: 4,
   },
   itemContent: {
     width: '100%',

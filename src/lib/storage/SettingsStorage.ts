@@ -282,7 +282,7 @@ export class SettingsStorage {
   }
 
   showHeroLibraryButton(): boolean {
-    return mainStorage.getBool(SettingsKeys.SHOW_HERO_LIBRARY_BUTTON, false);
+    return mainStorage.getBool(SettingsKeys.SHOW_HERO_LIBRARY_BUTTON, true);
   }
 
   hideAdultProviders(): boolean {
