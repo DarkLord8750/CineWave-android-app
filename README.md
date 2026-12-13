@@ -2,8 +2,6 @@
   <img src="./assets/CineWave-brand-assets/approved/desktop-logo-light.png" width="320" alt="CineWave" />
 </p>
 
-<h1 align="center">CineWave</h1>
-
 <p align="center">
   A responsive streaming, casting, and offline media app built for <strong>Android</strong>, <strong>Android TV</strong>, <strong>Tablets</strong>, and <strong>iOS 26+</strong>.
 </p>
