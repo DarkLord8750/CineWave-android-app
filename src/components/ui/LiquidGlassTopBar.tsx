@@ -16,24 +16,36 @@ import {isTV} from '../../lib/tv';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {isLightHex} from '../../theme/seeds';
 
-let optionalUseTVFocusBorderColor: (() => string) | null = null;
+const useFallbackTVFocusBorderColor = (): string => '#FFFFFF';
+
+let useOptionalTVFocusBorderColor: () => string = useFallbackTVFocusBorderColor;
 try {
-  optionalUseTVFocusBorderColor =
-    require('../../lib/tv/useTVFocusBorderColor').useTVFocusBorderColor ??
-    null;
+  const loadedFocusHook = require('../../lib/tv/useTVFocusBorderColor')
+    .useTVFocusBorderColor as (() => string) | undefined;
+  if (typeof loadedFocusHook === 'function') {
+    useOptionalTVFocusBorderColor = loadedFocusHook;
+  }
 } catch {
-  optionalUseTVFocusBorderColor = null;
+  useOptionalTVFocusBorderColor = useFallbackTVFocusBorderColor;
 }
 
+type ThemeBlurState = {blurEnabled?: boolean; blurStrength?: number};
 type ThemeStoreHook = <T>(
-  selector: (state: {blurEnabled?: boolean; blurStrength?: number} | undefined) => T,
+  selector: (state: ThemeBlurState | undefined) => T,
 ) => T;
 
-let optionalThemeStore: ThemeStoreHook | null = null;
+const useFallbackThemeStore: ThemeStoreHook = selector => selector(undefined);
+
+let useOptionalThemeStore: ThemeStoreHook = useFallbackThemeStore;
 try {
-  optionalThemeStore = require('../../lib/zustand/themeStore').default ?? null;
+  const loadedThemeStore = require('../../lib/zustand/themeStore').default as
+    | ThemeStoreHook
+    | undefined;
+  if (typeof loadedThemeStore === 'function') {
+    useOptionalThemeStore = loadedThemeStore;
+  }
 } catch {
-  optionalThemeStore = null;
+  useOptionalThemeStore = useFallbackThemeStore;
 }
 import {TVFocusable} from '../tv';
 import AppText from './Text';
@@ -124,15 +136,13 @@ const LiquidGlassTopBar = ({
       bottom: 0,
       left: 0,
     };
-  const focusBorderColor = optionalUseTVFocusBorderColor
-    ? optionalUseTVFocusBorderColor()
-    : '#FFFFFF';
-  const blurEnabled = optionalThemeStore
-    ? optionalThemeStore(state => state?.blurEnabled ?? true)
-    : true;
-  const blurStrength = optionalThemeStore
-    ? optionalThemeStore(state => state?.blurStrength ?? 72)
-    : 72;
+  const focusBorderColor = useOptionalTVFocusBorderColor();
+  const blurEnabled = useOptionalThemeStore(
+    state => state?.blurEnabled ?? true,
+  );
+  const blurStrength = useOptionalThemeStore(
+    state => state?.blurStrength ?? 72,
+  );
   const [reduceTransparency, setReduceTransparency] = useState(false);
 
   useEffect(() => {
@@ -222,12 +232,12 @@ const LiquidGlassTopBar = ({
         onLayout={onBackLayout}
         accessibilityRole="button"
         accessibilityLabel={backLabel}
-        hitSlop={6}
+        hitSlop={4}
         onPress={onBack}
         style={({pressed}) => ({
-          width: 40,
-          height: 40,
-          borderRadius: 20,
+          width: 44,
+          height: 44,
+          borderRadius: 22,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: pressed ? secondaryContainerColor : backButtonBg,

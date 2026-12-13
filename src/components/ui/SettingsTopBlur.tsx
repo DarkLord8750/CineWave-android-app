@@ -1,5 +1,12 @@
-import React, {createContext, useCallback, useContext, useState} from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 import {
+  AccessibilityInfo,
   StyleSheet,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -10,15 +17,23 @@ import {isTV} from '../../lib/tv';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {isLightHex} from '../../theme/seeds';
 
+type ThemeBlurState = {blurEnabled?: boolean; blurStrength?: number};
 type ThemeStoreHook = <T>(
-  selector: (state: {blurEnabled?: boolean; blurStrength?: number} | undefined) => T,
+  selector: (state: ThemeBlurState | undefined) => T,
 ) => T;
 
-let optionalThemeStore: ThemeStoreHook | null = null;
+const useFallbackThemeStore: ThemeStoreHook = selector => selector(undefined);
+
+let useOptionalThemeStore: ThemeStoreHook = useFallbackThemeStore;
 try {
-  optionalThemeStore = require('../../lib/zustand/themeStore').default ?? null;
+  const loadedThemeStore = require('../../lib/zustand/themeStore').default as
+    | ThemeStoreHook
+    | undefined;
+  if (typeof loadedThemeStore === 'function') {
+    useOptionalThemeStore = loadedThemeStore;
+  }
 } catch {
-  optionalThemeStore = null;
+  useOptionalThemeStore = useFallbackThemeStore;
 }
 
 const FallbackInsetsContext = createContext({top: 0, right: 0, bottom: 0, left: 0});
@@ -48,13 +63,33 @@ export function useSettingsTopBlur(
 ): SettingsTopBlurState {
   const insets = useContext(SafeAreaInsetsContext ?? FallbackInsetsContext);
   const colors = useM3Colors();
-  const blurEnabled = optionalThemeStore
-    ? optionalThemeStore(state => state?.blurEnabled ?? true)
-    : true;
-  const blurStrength = optionalThemeStore
-    ? optionalThemeStore(state => state?.blurStrength ?? 72)
-    : 72;
+  const blurEnabled = useOptionalThemeStore(
+    state => state?.blurEnabled ?? true,
+  );
+  const blurStrength = useOptionalThemeStore(
+    state => state?.blurStrength ?? 72,
+  );
   const [scrolled, setScrolled] = useState(false);
+  const [reduceTransparency, setReduceTransparency] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo?.isReduceTransparencyEnabled?.()
+      .then(enabled => {
+        if (active) {
+          setReduceTransparency(Boolean(enabled));
+        }
+      })
+      .catch(() => {});
+    const sub = AccessibilityInfo?.addEventListener?.(
+      'reduceTransparencyChanged',
+      enabled => setReduceTransparency(Boolean(enabled)),
+    );
+    return () => {
+      active = false;
+      sub?.remove?.();
+    };
+  }, []);
 
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -76,6 +111,11 @@ export function useSettingsTopBlur(
   }
 
   const isLight = isLightHex(colors?.background ?? '#05070D');
+  const useBlur =
+    Boolean(OptionalBlurView) &&
+    blurEnabled &&
+    blurStrength > 0 &&
+    !reduceTransparency;
   const blurElement = (
     <View
       pointerEvents="none"
@@ -91,7 +131,7 @@ export function useSettingsTopBlur(
           ? 'rgba(15, 23, 42, 0.12)'
           : 'rgba(255, 255, 255, 0.14)',
       }}>
-      {OptionalBlurView && blurEnabled && blurStrength > 0 ? (
+      {useBlur && OptionalBlurView ? (
         <OptionalBlurView
           tint={isLight ? 'light' : 'dark'}
           intensity={Math.max(24, Math.min(82, blurStrength))}
@@ -103,9 +143,11 @@ export function useSettingsTopBlur(
         style={[
           StyleSheet.absoluteFill,
           {
-            backgroundColor: isLight
-              ? 'rgba(246, 248, 252, 0.72)'
-              : 'rgba(7, 11, 20, 0.68)',
+            backgroundColor: useBlur
+              ? isLight
+                ? 'rgba(246, 248, 252, 0.72)'
+                : 'rgba(7, 11, 20, 0.68)'
+              : (colors?.background ?? (isLight ? '#F6F8FC' : '#05070D')),
           },
         ]}
       />
