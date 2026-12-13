@@ -6,7 +6,6 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   BackHandler,
-  Platform,
   FlatList,
   findNodeHandle,
   View,
@@ -16,6 +15,7 @@ import ReactNativeHapticFeedback, {
 } from 'react-native-haptic-feedback';
 import type {DownloadsStackParamList} from '../../App';
 import MediaPosterCard from '../../components/MediaPosterCard';
+import LiquidGlassTopBar from '../../components/ui/LiquidGlassTopBar';
 import AppText from '../../components/ui/Text';
 import {TVFocusable, TVFocusGuide} from '../../components/tv';
 import {isTV} from '../../lib/tv';
@@ -333,7 +333,7 @@ const Downloads = () => {
       destinations={currentDownloads.length > 0
         ? [currentDownloadActionRef]
         : hasCards ? [firstCardRef] : [exploreButtonRef]}
-      style={{flex: 1, backgroundColor: colors.background, paddingTop: isTV || (Platform.OS === 'ios' && !isSelectionMode) ? 0 : insets.top}}>
+      style={{flex: 1, backgroundColor: colors.background, paddingTop: isSelectionMode && !isTV ? insets.top : 0}}>
       <ThemeBackdrop />
       {screenFocused && <StatusBar style={statusBarStyle} />}
 
@@ -345,7 +345,57 @@ const Downloads = () => {
           onInvertSelection={handleInvertSelection}
           onToggleSelectAll={handleToggleSelectAll}
         />
-      ) : null}
+      ) : (
+        <LiquidGlassTopBar
+          floating={false}
+          title="Downloads"
+          subtitle="Offline media & transfers"
+          badge={allCardIds.length > 0 ? allCardIds.length : undefined}
+          rightAccessory={
+            hasCards ? (
+              <TVFocusable
+                ref={selectButtonRef}
+                onLayout={updateSelectButtonNode}
+                accessibilityRole="button"
+                accessibilityLabel="Select items"
+                nextFocusRight={selectButtonNode ?? undefined}
+                nextFocusUp={selectButtonNode ?? undefined}
+                nextFocusDown={firstCardNode ?? undefined}
+                nextFocusLeft={firstCardNode ?? undefined}
+                onPress={() => {
+                  triggerHaptic(HapticFeedbackTypes.effectClick);
+                  setIsSelectionModeActive(true);
+                }}
+                borderRadius={999}
+                focusScale={1.08}
+                focusBorderColor={focusBorderColor}
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: colors.surfaceContainerHigh,
+                  borderColor: colors.outlineVariant,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  flexDirection: 'row',
+                  gap: 5,
+                  justifyContent: 'center',
+                  minHeight: 36,
+                  paddingHorizontal: 12,
+                }}>
+                <MaterialCommunityIcons
+                  name="checkbox-multiple-marked-outline"
+                  size={17}
+                  color={colors.primary}
+                />
+                <AppText
+                  role="labelLargeEmphasized"
+                  style={{color: colors.primary}}>
+                  Select
+                </AppText>
+              </TVFocusable>
+            ) : undefined
+          }
+        />
+      )}
 
       <FlatList
         data={groups}
@@ -355,69 +405,12 @@ const Downloads = () => {
         columnWrapperStyle={{gap: itemSpacing, justifyContent: 'flex-start'}}
         contentContainerStyle={{
           paddingHorizontal: containerPadding,
-          paddingTop: isSelectionMode ? 14 : Platform.OS === 'ios' && !isTV ? insets.top : 0,
+          paddingTop: isSelectionMode ? 14 : 8,
           paddingBottom: (isSelectionMode ? 120 : 80) + floatingTabBarInset,
         }}
         ListHeaderComponent={
           !isSelectionMode ? (
             <View>
-              <View
-                style={{
-                  alignItems: 'center',
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  marginBottom: 16,
-                  marginTop: isTV ? 16 : 8,
-                  paddingLeft: isTV ? 12 : 6,
-                  paddingRight: isTV ? 48 : 6,
-                }}>
-                <AppText
-                  role="headlineLargeEmphasized"
-                  className="text-m3-on-background">
-                  Downloads
-                </AppText>
-                {hasCards ? (
-                  <TVFocusable
-                    ref={selectButtonRef}
-                    onLayout={updateSelectButtonNode}
-                    accessibilityRole="button"
-                    accessibilityLabel="Select items"
-                    nextFocusRight={selectButtonNode ?? undefined}
-                    nextFocusUp={selectButtonNode ?? undefined}
-                    nextFocusDown={firstCardNode ?? undefined}
-                    nextFocusLeft={firstCardNode ?? undefined}
-                    onPress={() => {
-                      triggerHaptic(HapticFeedbackTypes.effectClick);
-                      setIsSelectionModeActive(true);
-                    }}
-                    borderRadius={999}
-                    focusScale={1.08}
-                    focusBorderColor={focusBorderColor}
-                    style={{
-                      alignItems: 'center',
-                      backgroundColor: colors.surfaceContainerHigh,
-                      borderColor: colors.outlineVariant,
-                      borderRadius: 999,
-                      borderWidth: 1,
-                      flexDirection: 'row',
-                      gap: 6,
-                      justifyContent: 'center',
-                      minHeight: 38,
-                      paddingHorizontal: 14,
-                    }}>
-                    <MaterialCommunityIcons
-                      name="checkbox-multiple-marked-outline"
-                      size={18}
-                      color={colors.primary}
-                    />
-                    <AppText
-                      role="labelLargeEmphasized"
-                      style={{color: colors.primary}}>
-                      Select
-                    </AppText>
-                  </TVFocusable>
-                ) : null}
-              </View>
               <CurrentDownloadsSection
                 primary={colors.primary}
                 firstActionRef={currentDownloadActionRef}

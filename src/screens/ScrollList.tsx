@@ -1,3 +1,5 @@
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../components/ui/LiquidGlassTopBar';
 import ScreenSafeArea from '../components/ui/ScreenSafeArea';
 import { View, Pressable } from 'react-native';
 import React, { useEffect, useState, useRef, useMemo, useCallback, memo } from 'react';
@@ -219,8 +221,10 @@ const ScrollListCard = memo(({
 });
 
 const ScrollList = ({ route }: Props): React.ReactElement => {
+  const insets = useSafeAreaInsets();
   const floatingTabBarInset = useFloatingTabBarInset();
   const layout = useResponsiveLayout();
+  const headerClearance = getLiquidGlassHeaderHeight(insets.top);
   const navigation =
     useNavigation<NativeStackNavigationProp<SearchStackParamList>>();
   const [posts, setPosts] = useState<Post[]>([]);
@@ -387,36 +391,13 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
 
   return (
     <ScreenSafeArea
+      edges={['left', 'right']}
       className="h-full w-full bg-m3-background"
-      style={{paddingHorizontal: screenPadding, paddingTop: 16}}>
-      <View className="w-full px-2 font-semibold my-5 flex-row justify-between items-center">
-        <View style={{flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1}}>
-          <IconButton
-            icon="arrow-left"
-            label="Back"
-            onPress={() => navigation.goBack()}
-          />
-          <AppText
-            role="headlineLargeEmphasized"
-            numberOfLines={1}
-            className="flex-1 text-m3-on-background">
-            {route.params.title}
-          </AppText>
-        </View>
-        <IconButton
-          icon={viewType === 1 ? 'view-grid-outline' : 'view-list-outline'}
-          label={viewType === 1 ? 'Switch to list view' : 'Switch to grid view'}
-          onPress={() => {
-            const newViewType = viewType === 1 ? 2 : 1;
-            setViewType(newViewType);
-            settingsStorage.setListViewType(newViewType);
-          }}
-        />
-      </View>
+      style={{paddingHorizontal: screenPadding}}>
       <View className="flex-1 w-full">
         <FlashList
           ListFooterComponent={
-            <View className={posts.length > 0 && isLoading ? 'mb-16' : ''}>
+            <View className="mb-4">
               {posts.length > 0 && isLoading
                 ? renderLoadingMoreSkeletons()
                 : null}
@@ -426,7 +407,10 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
           data={listData}
           numColumns={numColumns}
           key={`view-type-${viewType}-${numColumns}-${Math.round(dominantRatio * 100)}`}
-          contentContainerStyle={{ paddingBottom: 80 + floatingTabBarInset }}
+          contentContainerStyle={{
+            paddingTop: headerClearance + 4,
+            paddingBottom: 80 + floatingTabBarInset,
+          }}
           keyExtractor={(item, i) =>
             'isSkeleton' in item ? item.id : `${item.title}-${i}`
           }
@@ -466,6 +450,23 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
           </View>
         ) : null}
       </View>
+      <LiquidGlassTopBar
+        title={route.params.title || 'Catalog'}
+        badge={posts.length > 0 ? posts.length : undefined}
+        subtitle={viewType === 1 ? 'Grid view' : 'List view'}
+        onBack={() => navigation.goBack()}
+        rightAccessory={
+          <IconButton
+            icon={viewType === 1 ? 'view-grid-outline' : 'view-list-outline'}
+            label={viewType === 1 ? 'Switch to list view' : 'Switch to grid view'}
+            onPress={() => {
+              const newViewType = viewType === 1 ? 2 : 1;
+              setViewType(newViewType);
+              settingsStorage.setListViewType(newViewType);
+            }}
+          />
+        }
+      />
     </ScreenSafeArea>
   );
 };

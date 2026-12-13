@@ -13,11 +13,13 @@ import {
   Modal,
   Platform,
   ScrollView,
+  StyleSheet,
   View,
 } from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {WatchListStackParamList} from '../App';
+import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../components/ui/LiquidGlassTopBar';
 import AppText from '../components/ui/Text';
 import {TVFocusable, TVFocusGuide} from '../components/tv';
 import {isTV} from '../lib/tv/constants';
@@ -418,38 +420,30 @@ export default function LocalContent({
       style={{
         flex: 1,
         backgroundColor: colors.background,
-        paddingTop: insets.top + 16,
-        paddingHorizontal: 20,
         paddingBottom: insets.bottom + 20,
-        gap: 24,
       }}>
       {review.length === 0 && (
-        <TVFocusGuide autoFocus trapFocusRight style={{flex: 1, gap: 24}}>
-          <View style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
-            <ImportAction
-              preferredFocus
-              label="Back"
-              onPress={() => navigation.goBack()}
-            />
-            <AppText
-              role="headlineSmall"
-              style={{color: colors.onSurface, flex: 1}}>
-              Import local content
-            </AppText>
-          </View>
+        <TVFocusGuide autoFocus trapFocusRight style={{flex: 1}}>
           <ScrollView
             focusable={false}
             accessible={false}
             style={{flex: 1}}
-            contentContainerStyle={{gap: 24, paddingBottom: 12}}>
+            contentContainerStyle={{
+              gap: 20,
+              paddingTop: getLiquidGlassHeaderHeight(insets.top) + 10,
+              paddingHorizontal: 20,
+              paddingBottom: 24,
+            }}>
             <AppText style={{color: colors.onSurfaceVariant}}>
               Add your movies and series to Library. Choose their artwork and a
               library category after selecting the folder.
             </AppText>
             <View
               style={{
-                backgroundColor: colors.surfaceContainer,
-                borderRadius: 24,
+                backgroundColor: colors.surfaceContainerLow,
+                borderColor: colors.outlineVariant,
+                borderWidth: StyleSheet.hairlineWidth,
+                borderRadius: 20,
                 padding: 20,
                 gap: 12,
               }}>
@@ -460,6 +454,7 @@ export default function LocalContent({
                 Select its folder. Subfolders become seasons.
               </AppText>
               <ImportAction
+                preferredFocus
                 label="Import folder"
                 primary
                 disabled={!!busy}
@@ -470,8 +465,10 @@ export default function LocalContent({
             </View>
             <View
               style={{
-                backgroundColor: colors.surfaceContainer,
-                borderRadius: 24,
+                backgroundColor: colors.surfaceContainerLow,
+                borderColor: colors.outlineVariant,
+                borderWidth: StyleSheet.hairlineWidth,
+                borderRadius: 20,
                 padding: 20,
                 gap: 12,
               }}>
@@ -546,6 +543,12 @@ export default function LocalContent({
               </AppText>
             )}
           </ScrollView>
+          <LiquidGlassTopBar
+            title="Import local content"
+            subtitle="Add local movies and series folders"
+            hasTVPreferredFocus={false}
+            onBack={() => navigation.goBack()}
+          />
         </TVFocusGuide>
       )}
       <Modal

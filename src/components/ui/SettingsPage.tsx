@@ -1,15 +1,19 @@
-import React from 'react';
+import React, {createContext, useContext} from 'react';
 import {FlatList, View} from 'react-native';
+import {SafeAreaInsetsContext} from 'react-native-safe-area-context';
 import {useResponsiveLayout} from '../../lib/layout/responsive';
 import {isTV} from '../../lib/tv';
 import {SettingsSearchScrollView, useSettingsSearchTarget} from './SettingsSearchTarget';
 import SettingsSection from './SettingsSection';
 import {useSettingsTopBlur} from './SettingsTopBlur';
+import {getLiquidGlassHeaderHeight} from './LiquidGlassTopBar';
 import Surface from './Surface';
 import AppText from './Text';
 import {scheduleDeferredRender} from '../../lib/performance/idleWork';
 import {useFloatingTabBarInset} from '../navigation/FloatingTabBarInsetContext';
 import {useThemeBackdrop} from '../../theme/ThemeBackdropContext';
+
+const FallbackInsetsContext = createContext({top: 0, right: 0, bottom: 0, left: 0});
 
 // React.Children does not descend into fragments: flatten them explicitly so
 // platform/conditional groups do not mount a whole section as one list row.
@@ -22,16 +26,27 @@ export const flattenSettingsChildren = (children: React.ReactNode): React.ReactN
 
 // Row and section windowing keeps native controls outside the initial viewport
 // out of the cold mount. TV retains a continuous tree for directional focus.
-const SettingsPage = ({children, searchFallback}: {
+const SettingsPage = ({children, searchFallback, header}: {
   children: React.ReactNode;
   searchFallback?: Readonly<Record<string, string>>;
+  header?: React.ReactNode;
 }) => {
   const ThemeBackdrop = useThemeBackdrop();
   const layout = useResponsiveLayout();
+  const insets =
+    useContext(SafeAreaInsetsContext ?? FallbackInsetsContext) ?? {
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+    };
   const searchTarget = useSettingsSearchTarget();
   const floatingTabBarInset = useFloatingTabBarInset();
   const {topInset, onScroll: handleTopBlurScroll, blurElement} = useSettingsTopBlur();
   const [ready, setReady] = React.useState(isTV);
+  const contentTopPadding = header
+    ? getLiquidGlassHeaderHeight(insets.top) + 10
+    : 20 + topInset;
   const listHorizontalPadding = isTV
     ? layout.horizontalPadding
     : layout.contentWidth > layout.readableMaxWidth
@@ -55,7 +70,7 @@ const SettingsPage = ({children, searchFallback}: {
           showsVerticalScrollIndicator={false}
           onScroll={handleTopBlurScroll}
           scrollEventThrottle={16}
-          contentContainerStyle={{paddingBottom: 40 + floatingTabBarInset, paddingTop: 20 + topInset}}>
+          contentContainerStyle={{paddingBottom: 40 + floatingTabBarInset, paddingTop: contentTopPadding}}>
           <View
             style={{
               paddingHorizontal: layout.horizontalPadding,
@@ -66,7 +81,7 @@ const SettingsPage = ({children, searchFallback}: {
             {items}
           </View>
         </SettingsSearchScrollView>
-        {blurElement}
+        {header ?? blurElement}
       </View>
     );
   }
@@ -74,15 +89,23 @@ const SettingsPage = ({children, searchFallback}: {
     if (!React.isValidElement<{title: string; children: React.ReactNode}>(item) || item.type !== SettingsSection) return [item];
     const sectionRows = flattenSettingsChildren(item.props.children);
     return [
-      <AppText key={String(item.key) + ':title'} role="labelLarge" className="mb-3 text-m3-on-surface-variant">{item.props.title}</AppText>,
+      <AppText
+        key={String(item.key) + ':title'}
+        role="labelMedium"
+        className="mb-2.5 px-1.5 text-m3-on-surface-variant"
+        style={{fontSize: 12, fontWeight: '700', letterSpacing: 0.75, textTransform: 'uppercase'}}>
+        {item.props.title}
+      </AppText>,
       ...sectionRows.map((child, index) => (
         <Surface key={String(item.key) + ':row:' + index} level="low"
           style={{
             overflow: 'hidden',
-            borderTopLeftRadius: index === 0 ? 24 : 0,
-            borderTopRightRadius: index === 0 ? 24 : 0,
-            borderBottomLeftRadius: index === sectionRows.length - 1 ? 24 : 0,
-            borderBottomRightRadius: index === sectionRows.length - 1 ? 24 : 0,
+            borderTopLeftRadius: index === 0 ? 20 : 0,
+            borderTopRightRadius: index === 0 ? 20 : 0,
+            borderBottomLeftRadius: index === sectionRows.length - 1 ? 20 : 0,
+            borderBottomRightRadius: index === sectionRows.length - 1 ? 20 : 0,
+            borderBottomWidth: index === sectionRows.length - 1 ? undefined : 0,
+            borderTopWidth: index === 0 ? undefined : 0,
             marginBottom: index === sectionRows.length - 1 ? 24 : 0,
           }}>{child}</Surface>
       )),
@@ -109,10 +132,10 @@ const SettingsPage = ({children, searchFallback}: {
         contentContainerStyle={{
           paddingHorizontal: listHorizontalPadding,
           paddingBottom: 40 + floatingTabBarInset,
-          paddingTop: 20 + topInset,
+          paddingTop: contentTopPadding,
         }}
       />
-      {blurElement}
+      {header ?? blurElement}
     </View>
   );
 };

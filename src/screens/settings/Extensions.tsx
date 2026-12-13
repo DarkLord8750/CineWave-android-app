@@ -11,7 +11,7 @@ import {
 import {useIsFocused} from '@react-navigation/native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {SettingsStackParamList} from '../../App';
-import {MaterialCommunityIcons, FontAwesome6} from '@expo/vector-icons';
+import {MaterialCommunityIcons} from '@expo/vector-icons';
 import useContentStore from '../../lib/zustand/contentStore';
 import {
   extensionStorage,
@@ -44,6 +44,7 @@ import ProviderTestProgressDialog, {
 } from '../../components/ProviderTestProgressDialog';
 import ProviderSettingsModal from './components/ProviderSettingsModal';
 import type {ProviderDiagnosticProgress} from '../../lib/services/providerDiagnostics';
+import LiquidGlassTopBar from '../../components/ui/LiquidGlassTopBar';
 import {useSettingsTopBlur} from '../../components/ui/SettingsTopBlur';
 import AppText from '../../components/ui/Text';
 import {useM3Colors} from '../../theme/M3PaletteContext';
@@ -108,7 +109,7 @@ const Extensions = ({navigation, route}: Props) => {
   }, [registerBackFocus]);
   const colors = useM3Colors();
   const floatingTabBarInset = useFloatingTabBarInset();
-  const {topInset} = useSettingsTopBlur();
+  useSettingsTopBlur();
   const primary = colors.primary;
   const activeExtensionProvider = useContentStore(state => state.provider);
   const setActiveExtensionProvider = useContentStore(
@@ -666,60 +667,39 @@ const Extensions = ({navigation, route}: Props) => {
 
   return (
     <TVFocusGuide autoFocus={true} trapFocusRight={true} trapFocusDown={true} style={{flex: 1}}>
-      <View style={{flex: 1, height: '100%', width: '100%', backgroundColor: colors.background, paddingTop: isTV ? 40 : 20 + topInset}}>
-
-        <View className="flex-row items-center justify-between px-4 pb-4 pt-2">
-          <TVFocusable
-            ref={backButtonRef}
-            onLayout={registerBackFocus}
-            onFocus={registerBackFocus}
-            hasTVPreferredFocus={isTV}
-            accessibilityRole="button"
-            accessibilityLabel="Back to settings"
-            onPress={goBackToSettings}
-            borderRadius={16}
-            focusScale={1.12}
-            style={{
-              height: 48,
-              width: 48,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: colors.surfaceContainerHigh,
-              borderRadius: 16,
-            }}>
-            <FontAwesome6 name="arrow-left" size={20} color={colors.onSurface} />
-          </TVFocusable>
-          <View className="mx-4 flex-1">
-            <AppText
-              role="headlineSmallEmphasized"
-            className="text-m3-on-background">
-            Providers
-          </AppText>
-          <AppText role="bodySmall" className="text-m3-on-surface-variant">
-            Install and test streaming sources
-          </AppText>
-        </View>
-        <TVFocusable
-          accessibilityRole="button"
-          accessibilityLabel="Refresh providers"
-          onPress={handleRefresh}
-          borderRadius={16}
-          focusScale={1.12}
-          style={{
-            height: 48,
-            width: 48,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.surfaceContainerHigh,
-            borderRadius: 16,
-          }}>
-          <MaterialCommunityIcons
-            name="refresh"
-            size={22}
-            color={colors.primary}
-          />
-        </TVFocusable>
-      </View>
+      <View style={{flex: 1, height: '100%', width: '100%', backgroundColor: colors.background}}>
+        <LiquidGlassTopBar
+          floating={false}
+          title="Providers"
+          subtitle="Install and test streaming sources"
+          badge={installedProviders.length > 0 ? `${installedProviders.length} active` : undefined}
+          backRef={backButtonRef}
+          onBackLayout={registerBackFocus}
+          hasTVPreferredFocus={isTV}
+          onBack={goBackToSettings}
+          rightAccessory={
+            <TVFocusable
+              accessibilityRole="button"
+              accessibilityLabel="Refresh providers"
+              onPress={handleRefresh}
+              borderRadius={18}
+              focusScale={1.08}
+              style={{
+                height: 40,
+                width: 40,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.surfaceContainerHigh,
+                borderRadius: 18,
+              }}>
+              <MaterialCommunityIcons
+                name="refresh"
+                size={20}
+                color={colors.primary}
+              />
+            </TVFocusable>
+          }
+        />
       <ProviderSourceManager
         visible
         primary={primary}

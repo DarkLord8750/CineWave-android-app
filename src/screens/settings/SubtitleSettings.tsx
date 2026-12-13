@@ -7,6 +7,8 @@ import {
   BackHandler,
 } from 'react-native';
 import React, {useState, useCallback} from 'react';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../../components/ui/LiquidGlassTopBar';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
@@ -78,8 +80,9 @@ const EDGE_COLOR_OPTIONS = [
 ] as const;
 
 const SubtitlePreference = ({navigation}: any) => {
+  const insets = useSafeAreaInsets();
   const colors = useM3Colors();
-  const {topInset, onScroll: handleTopBlurScroll, blurElement} = useSettingsTopBlur();
+  const {onScroll: handleTopBlurScroll} = useSettingsTopBlur();
 
   const [fontSize, setFontSize] = useState(
     settingsStorage.getSubtitleFontSize(),
@@ -263,39 +266,11 @@ const SubtitlePreference = ({navigation}: any) => {
         showsVerticalScrollIndicator={false}
         onScroll={handleTopBlurScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={{paddingBottom: 40, paddingTop: 20 + topInset}}>
+        contentContainerStyle={{
+          paddingBottom: 40,
+          paddingTop: getLiquidGlassHeaderHeight(insets.top) + 10,
+        }}>
         <View className="px-5">
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              marginBottom: 12,
-            }}>
-            <TVFocusable
-              hasTVPreferredFocus={isTV}
-              accessibilityLabel="Go back"
-              accessibilityRole="button"
-              onPress={() => navigation.goBack()}
-              borderRadius={22}
-              style={{
-                alignItems: 'center',
-                height: 44,
-                justifyContent: 'center',
-                marginRight: 10,
-                width: 44,
-              }}>
-              <MaterialCommunityIcons
-                name="arrow-left"
-                size={28}
-                color={colors.onBackground}
-              />
-            </TVFocusable>
-            <AppText
-              role="headlineLargeEmphasized"
-              className="text-m3-on-background">
-              Subtitle Preferences
-            </AppText>
-          </View>
           <AppText
             role="bodyLarge"
             className="mb-5 mt-1 text-m3-on-surface-variant">
@@ -920,7 +895,12 @@ const SubtitlePreference = ({navigation}: any) => {
           </Pressable>
         </Modal>
       </SettingsSearchScrollView>
-      {blurElement}
+      <LiquidGlassTopBar
+        title="Subtitle preferences"
+        subtitle="Typography, edge effects & placement"
+        hasTVPreferredFocus={isTV}
+        onBack={() => navigation.goBack()}
+      />
     </TVFocusGuide>
   );
 };

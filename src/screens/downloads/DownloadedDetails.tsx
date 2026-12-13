@@ -306,11 +306,29 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
             />
           )}
 
-          <Text
-            className="mb-3 mt-7 text-xl font-bold"
-            style={{color: colors.onBackground}}>
-            Ready to watch
-          </Text>
+          <View className="mb-3 mt-7 flex-row items-center justify-between">
+            <Text
+              className="text-xl font-bold"
+              style={{color: colors.onBackground}}>
+              Ready to watch
+            </Text>
+            <View
+              style={{
+                backgroundColor: colors.secondaryContainer,
+                borderRadius: 999,
+                paddingHorizontal: 10,
+                paddingVertical: 3,
+              }}>
+              <Text
+                style={{
+                  color: colors.onSecondaryContainer,
+                  fontSize: 12,
+                  fontWeight: '700',
+                }}>
+                {items.length}
+              </Text>
+            </View>
+          </View>
           {!isValidating && items.length === 0 && searchText ? (
             <Text
               className="my-4 text-center text-sm"

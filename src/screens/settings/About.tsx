@@ -4,7 +4,7 @@ import {useFocusEffect} from '@react-navigation/native';
 import {View, Linking, BackHandler, findNodeHandle} from 'react-native';
 import {Toast} from '../../platform/feedback';
 // import pkg from '../../../package.json';
-import React, {useState, useEffect, useRef, useCallback} from 'react';
+import React, {useState, useRef, useCallback} from 'react';
 import {settingsStorage} from '../../lib/storage';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 import * as Application from 'expo-application';
@@ -14,17 +14,17 @@ import SettingsChoiceDialog from '../../components/ui/SettingsChoiceDialog';
 import SettingsRow from '../../components/ui/SettingsRow';
 import SettingsSection from '../../components/ui/SettingsSection';
 import SettingsSwitchRow from '../../components/ui/SettingsSwitchRow';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../../components/ui/LiquidGlassTopBar';
 import {useSettingsTopBlur} from '../../components/ui/SettingsTopBlur';
-import AppText from '../../components/ui/Text';
 import LoadingIndicator from '../../components/ui/LoadingIndicator';
 import useAppDialogStore, {
   showAppDialog,
   type GlobalAppDialog,
 } from '../../lib/zustand/appDialogStore';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import {useM3Colors} from '../../theme/M3PaletteContext';
-import {TVFocusable, TVFocusGuide} from '../../components/tv';
+import {TVFocusGuide} from '../../components/tv';
 import {isTV} from '../../lib/tv';
+import {useM3Colors} from '../../theme/M3PaletteContext';
 import {
   isDetailedLoggingEnabled,
   setDetailedLogging,
@@ -327,12 +327,13 @@ const getChannelLabel = (channel: string): string => {
 
 const About = ({navigation}: any) => {
   const isPlayStore = Platform.OS === 'ios' || isPlayStoreBuild();
+  const insets = useSafeAreaInsets();
   const colors = useM3Colors();
-  const {topInset, onScroll: handleTopBlurScroll, blurElement} = useSettingsTopBlur();
+  const {onScroll: handleTopBlurScroll} = useSettingsTopBlur();
   const backRef = useRef<View>(null);
   const autoDownloadRef = useRef<View>(null);
   const [backHandle, setBackHandle] = useState<number | null>(null);
-  const [autoDownloadHandle, setAutoDownloadHandle] = useState<number | null>(null);
+  const [autoDownloadHandle] = useState<number | null>(null);
   const [updateLoading, setUpdateLoading] = useState(false);
   const [otaLoading, setOtaLoading] = useState(false);
   const [otaEnabled, setOtaEnabled] = useState<boolean>(
@@ -445,42 +446,12 @@ const About = ({navigation}: any) => {
         style={{flex: 1, backgroundColor: colors.background}}
         onScroll={handleTopBlurScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={{paddingHorizontal: 20, paddingTop: 20 + topInset, paddingBottom: 40}}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: getLiquidGlassHeaderHeight(insets.top) + 10,
+          paddingBottom: 40,
+        }}
         showsVerticalScrollIndicator={false}>
-        <View className="mb-7">
-          <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 12}}>
-            <TVFocusable
-              ref={backRef}
-              onLayout={() => setBackHandle(findNodeHandle(backRef.current))}
-              nextFocusDown={autoDownloadHandle}
-              hasTVPreferredFocus={isTV}
-              accessibilityLabel="Go back"
-              accessibilityRole="button"
-              onPress={() => navigation.goBack()}
-              borderRadius={22}
-              style={{
-                alignItems: 'center',
-                height: 44,
-                justifyContent: 'center',
-                marginRight: 10,
-                width: 44,
-              }}>
-              <MaterialCommunityIcons
-                name="arrow-left"
-                size={28}
-                color={colors.onBackground}
-              />
-            </TVFocusable>
-            <AppText
-              role="headlineLargeEmphasized"
-              className="text-m3-on-background">
-              {isPlayStore ? 'About CineWave' : 'About & updates'}
-            </AppText>
-          </View>
-          <AppText role="bodyLarge" className="mt-1 text-m3-on-surface-variant">
-            {isPlayStore ? 'App information' : 'App information and updates'}
-          </AppText>
-        </View>
 
         <SettingsSection title="App">
           {Platform.OS === 'ios' && <SettingsRow title="Playback components"
@@ -616,7 +587,15 @@ const About = ({navigation}: any) => {
           </SettingsSection>
         )}
       </SettingsSearchScrollView>
-      {blurElement}
+      <LiquidGlassTopBar
+        title={isPlayStore ? 'About CineWave' : 'About & updates'}
+        subtitle={isPlayStore ? 'App information' : 'App information & updates'}
+        backRef={backRef}
+        onBackLayout={() => setBackHandle(findNodeHandle(backRef.current))}
+        nextFocusDown={autoDownloadHandle}
+        hasTVPreferredFocus={isTV}
+        onBack={() => navigation.goBack()}
+      />
       {(!isPlayStore || internalUnlocked) && channelChooserOpen && (
         <SettingsChoiceDialog
           title="Update channel"

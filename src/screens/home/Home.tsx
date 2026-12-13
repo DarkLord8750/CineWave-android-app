@@ -416,6 +416,13 @@ const Home = ({}: Props) => {
             }>
             {isFocused && <StatusBar style={lightSurface && statusBarScrimVisible ? 'dark' : 'light'} />}
 
+            {!pinned && !isTV && statusBarScrimVisible && (
+              <Animated.View
+                pointerEvents="none"
+                style={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 25}}>
+                <SoftTopBlur solidHeight={top + 8} featherHeight={12} />
+              </Animated.View>
+            )}
             {pinned && (
               <Animated.View
                 pointerEvents="none"
@@ -493,6 +500,13 @@ const Home = ({}: Props) => {
                 </View>
               }
             />
+            {!pinned && !isTV && statusBarScrimVisible && (
+              <Animated.View
+                pointerEvents="none"
+                style={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 25}}>
+                <SoftTopBlur solidHeight={top + 8} featherHeight={12} />
+              </Animated.View>
+            )}
             {pinned && (
               <View pointerEvents="box-none" style={{position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top + 6, paddingBottom: 10}}>
                 {statusBarScrimVisible && (

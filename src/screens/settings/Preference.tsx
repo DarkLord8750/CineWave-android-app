@@ -19,12 +19,12 @@ import VerificationWindowPreference from './components/VerificationWindowPrefere
 import TmdbApiKeyPreference from './components/TmdbApiKeyPreference';
 import AppText from '../../components/ui/Text';
 import SettingsSection from '../../components/ui/SettingsSection';
+import LiquidGlassTopBar from '../../components/ui/LiquidGlassTopBar';
 import SettingsPage from '../../components/ui/SettingsPage';
 import SettingsSwitchRow from '../../components/ui/SettingsSwitchRow';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {TVFocusable, TVFocusGuide} from '../../components/tv';
 import {isTV} from '../../lib/tv';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import {
   getAnalytics,
   getCrashlytics,
@@ -136,43 +136,15 @@ const Preferences = ({navigation}: any) => {
       trapFocusRight={true}
       trapFocusDown={true}
       style={{flex: 1}}>
-      <SettingsPage>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              marginBottom: 12,
-            }}>
-            <TVFocusable
-              hasTVPreferredFocus={isTV}
-              accessibilityLabel="Go back"
-              accessibilityRole="button"
-              onPress={() => navigation.goBack()}
-              borderRadius={22}
-              style={{
-                alignItems: 'center',
-                height: 44,
-                justifyContent: 'center',
-                marginRight: 10,
-                width: 44,
-              }}>
-              <MaterialCommunityIcons
-                name="arrow-left"
-                size={28}
-                color={colors.onBackground}
-              />
-            </TVFocusable>
-            <AppText
-              role="headlineLargeEmphasized"
-              className="text-m3-on-background">
-              Preferences
-            </AppText>
-          </View>
-          <AppText
-            role="bodyLarge"
-            className="mb-7 mt-1 text-m3-on-surface-variant">
-            Manage app behavior, privacy, and downloads
-          </AppText>
+      <SettingsPage
+        header={
+          <LiquidGlassTopBar
+            title="Preferences"
+            subtitle="Manage app behavior, privacy, and downloads"
+            hasTVPreferredFocus={isTV}
+            onBack={() => navigation.goBack()}
+          />
+        }>
 
           <SettingsSection title="Providers">
             <SettingsSwitchRow

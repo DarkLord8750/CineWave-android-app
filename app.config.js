@@ -232,7 +232,12 @@ module.exports = () => {
           ? {googleServicesFile: iosGoogleServicesFile}
           : {}),
       },
-      platforms: ['ios', 'android'],
+      platforms: ['ios', 'android', 'web'],
+      web: {
+        bundler: 'metro',
+        output: 'single',
+        favicon: './assets/ios/icon.png',
+      },
       extra: {
         vegaCastServiceUrl:
           process.env.VEGA_CAST_SERVICE_URL ||

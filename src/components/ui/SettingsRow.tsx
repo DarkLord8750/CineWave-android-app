@@ -1,7 +1,7 @@
 import {SettingsSearchAnchor} from './SettingsSearchTarget';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import React, {ReactNode} from 'react';
-import {findNodeHandle, Platform, Pressable, View} from 'react-native';
+import {findNodeHandle, Platform, Pressable, StyleSheet, View} from 'react-native';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {isTV} from '../../lib/tv';
 import {TVFocusable} from '../tv';
@@ -51,17 +51,22 @@ const SettingsRowContent = ({
           ? colors.surfaceContainerHighest
           : 'transparent',
         borderRadius: isFocused ? 12 : 0,
-        borderBottomColor: divider ? colors.outlineVariant : 'transparent',
-        borderBottomWidth: divider ? 1 : 0,
+        borderBottomColor: divider ? (colors.outlineVariant ?? 'rgba(255,255,255,0.08)') : 'transparent',
+        borderBottomWidth: divider ? StyleSheet.hairlineWidth : 0,
       }}>
       {icon ? (
         <View
-          className="mr-4 h-10 w-10 items-center justify-center rounded-full"
-          style={{backgroundColor: colors.secondaryContainer}}>
+          className="mr-3.5 h-9 w-9 items-center justify-center"
+          style={{
+            backgroundColor: colors.secondaryContainer,
+            borderRadius: 10,
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: colors.outlineVariant ?? 'rgba(255,255,255,0.10)',
+          }}>
           <MaterialCommunityIcons
             name={icon}
-            size={21}
-            color={colors.onSecondaryContainer}
+            size={19}
+            color={colors.primary ?? colors.onSecondaryContainer}
             pointerEvents="none"
           />
         </View>

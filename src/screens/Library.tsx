@@ -23,6 +23,7 @@ import MediaPosterCard from '../components/MediaPosterCard';
 import LibraryCollectionDialog from '../components/library/LibraryCollectionDialog';
 import LibraryIcon from '../components/library/LibraryIcon';
 import SettingsChoiceDialog from '../components/ui/SettingsChoiceDialog';
+import LiquidGlassTopBar from '../components/ui/LiquidGlassTopBar';
 import AppText from '../components/ui/Text';
 import {
   getItemCollectionIds,
@@ -541,7 +542,7 @@ const Library = () => {
       style={{
         flex: 1,
         backgroundColor: colors.background,
-        paddingTop: isTV ? 0 : insets.top,
+        paddingTop: isSelectionMode && !isTV ? insets.top : 0,
       }}>
       <ThemeBackdrop />
       {isFocused && <StatusBar style={statusBarStyle} />}
@@ -617,11 +618,105 @@ const Library = () => {
           </View>
         </View>
       ) : (
-        <View
-          className="w-full"
-          style={{
-            paddingTop: Platform.OS === 'android' ? (isTV ? 4 : 15) : 0,
-          }}
+        <LiquidGlassTopBar
+          floating={false}
+          title="Library"
+          subtitle={activeCollection ? activeCollection.name : 'Saved shows & collections'}
+          badge={visibleItems.length > 0 ? visibleItems.length : undefined}
+          rightAccessory={
+            <View style={{alignItems: 'center', flexDirection: 'row', gap: 6}}>
+              <TVFocusable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  'Sort titles, ' +
+                  librarySortChoices.find(choice => choice.value === sort)?.label
+                }
+                onPress={() => setSortPickerVisible(true)}
+                borderRadius={18}
+                focusBorderColor={focusBorderColor}
+                style={{
+                  padding: 8,
+                  borderRadius: 18,
+                  backgroundColor: colors.surfaceContainerHigh,
+                }}>
+                <MaterialCommunityIcons name="sort" size={20} color={colors.primary} />
+              </TVFocusable>
+              <TVFocusable
+                accessibilityRole="button"
+                accessibilityLabel="Local content"
+                onPress={() => navigation.navigate('LocalContent', {collectionId: activeCollection?.id})}
+                borderRadius={18}
+                focusBorderColor={focusBorderColor}
+                style={{padding: 8, borderRadius: 18, backgroundColor: colors.surfaceContainerHigh}}>
+                <MaterialCommunityIcons name="folder-play-outline" size={20} color={colors.primary} />
+              </TVFocusable>
+              {editableCollection ? (
+                <TVFocusable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit ${editableCollection.name}`}
+                  onPress={() =>
+                    setEditor({visible: true, collection: editableCollection})
+                  }
+                  borderRadius={18}
+                  focusScale={1.08}
+                  focusBorderColor={focusBorderColor}
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: colors.surfaceContainerHigh,
+                    borderRadius: 18,
+                    height: 36,
+                    justifyContent: 'center',
+                    width: 36,
+                  }}>
+                  <MaterialCommunityIcons
+                    name="pencil-outline"
+                    size={18}
+                    color={colors.primary}
+                  />
+                </TVFocusable>
+              ) : null}
+              {visibleItems.length > 0 ? (
+                <TVFocusable
+                  ref={selectButtonRef}
+                  onLayout={isTV ? updateSelectButtonNode : undefined}
+                  accessibilityRole="button"
+                  accessibilityLabel="Select items"
+                  nextFocusRight={selectButtonNode ?? undefined}
+                  nextFocusUp={selectButtonNode ?? undefined}
+                  nextFocusDown={activeChipNode ?? undefined}
+                  onPress={() => {
+                    triggerHaptic(HapticFeedbackTypes.effectClick);
+                    setIsSelectionModeActive(true);
+                  }}
+                  borderRadius={18}
+                  focusScale={1.08}
+                  focusBorderColor={focusBorderColor}
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: colors.surfaceContainerHigh,
+                    borderColor: colors.outlineVariant,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    flexDirection: 'row',
+                    gap: 5,
+                    justifyContent: 'center',
+                    minHeight: 36,
+                    paddingHorizontal: 12,
+                  }}>
+                  <MaterialCommunityIcons
+                    name="checkbox-multiple-marked-outline"
+                    size={17}
+                    color={colors.primary}
+                  />
+                  <AppText
+                    role="labelLargeEmphasized"
+                    style={{color: colors.primary}}>
+                    Select
+                  </AppText>
+                </TVFocusable>
+              ) : null}
+            </View>
+          }
         />
       )}
 
@@ -630,118 +725,7 @@ const Library = () => {
         if (width > 0) setContainerWidth(previous => previous === width ? previous : width);
       }}>
         {!isSelectionMode ? (
-          <>
-            <View
-              style={{
-                alignItems: 'center',
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                marginBottom: 12,
-                marginTop: isTV ? 16 : 8,
-                paddingLeft: isTV ? 12 : 6,
-                paddingRight: isTV ? 48 : 6,
-              }}>
-              <AppText
-                role="headlineLargeEmphasized"
-                className="text-m3-on-background">
-                Library
-              </AppText>
-              <View
-                style={{alignItems: 'center', flexDirection: 'row', gap: 8}}>
-                <TVFocusable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    'Sort titles, ' +
-                    librarySortChoices.find(choice => choice.value === sort)?.label
-                  }
-                  onPress={() => setSortPickerVisible(true)}
-                  borderRadius={18}
-                  focusBorderColor={focusBorderColor}
-                  style={{
-                    padding: 8,
-                    borderRadius: 18,
-                    backgroundColor: colors.surfaceContainerHigh,
-                  }}>
-                  <MaterialCommunityIcons name="sort" size={22} color={colors.primary} />
-                </TVFocusable>
-                <TVFocusable
-                  accessibilityRole="button"
-                  accessibilityLabel="Local content"
-                  onPress={() => navigation.navigate('LocalContent', {collectionId: activeCollection?.id})}
-                  borderRadius={18}
-                  focusBorderColor={focusBorderColor}
-                  style={{padding: 8, borderRadius: 18, backgroundColor: colors.surfaceContainerHigh}}>
-                  <MaterialCommunityIcons name="folder-play-outline" size={22} color={colors.primary} />
-                </TVFocusable>
-                {editableCollection ? (
-                  <TVFocusable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Edit ${editableCollection.name}`}
-                    onPress={() =>
-                      setEditor({visible: true, collection: editableCollection})
-                    }
-                    borderRadius={18}
-                    focusScale={1.08}
-                    focusBorderColor={focusBorderColor}
-                    style={{
-                      alignItems: 'center',
-                      backgroundColor: colors.surfaceContainerHigh,
-                      borderRadius: 18,
-                      height: 36,
-                      justifyContent: 'center',
-                      width: 36,
-                    }}>
-                    <MaterialCommunityIcons
-                      name="pencil-outline"
-                      size={18}
-                      color={colors.primary}
-                    />
-                  </TVFocusable>
-                ) : null}
-                {visibleItems.length > 0 ? (
-                  <TVFocusable
-                    ref={selectButtonRef}
-                    onLayout={isTV ? updateSelectButtonNode : undefined}
-                    accessibilityRole="button"
-                    accessibilityLabel="Select items"
-                    nextFocusRight={selectButtonNode ?? undefined}
-                    nextFocusUp={selectButtonNode ?? undefined}
-                    nextFocusDown={activeChipNode ?? undefined}
-                    onPress={() => {
-                      triggerHaptic(HapticFeedbackTypes.effectClick);
-                      setIsSelectionModeActive(true);
-                    }}
-                    borderRadius={18}
-                    focusScale={1.08}
-                    focusBorderColor={focusBorderColor}
-                    style={{
-                      alignItems: 'center',
-                      backgroundColor: colors.surfaceContainerHigh,
-                      borderColor: colors.outlineVariant,
-                      borderRadius: 999,
-                      borderWidth: 1,
-                      flexDirection: 'row',
-                      gap: 6,
-                      justifyContent: 'center',
-                      minHeight: 38,
-                      paddingHorizontal: 14,
-                    }}>
-                    <MaterialCommunityIcons
-                      name="checkbox-multiple-marked-outline"
-                      size={18}
-                      color={colors.primary}
-                    />
-                    <AppText
-                      role="labelLargeEmphasized"
-                      style={{color: colors.primary}}>
-                      Select
-                    </AppText>
-                  </TVFocusable>
-                ) : null}
-              </View>
-            </View>
-            {renderChips()}
-          </>
+          renderChips()
         ) : null}
 
         {visibleItems.length > 0 ? (isTV ? (

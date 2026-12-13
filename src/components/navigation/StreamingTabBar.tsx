@@ -1,6 +1,7 @@
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import React, {useState} from 'react';
 import {
+  Platform,
   TouchableOpacity,
   StyleSheet,
   useWindowDimensions,
@@ -19,6 +20,24 @@ import {isTabRouteOnSubpage, TAB_ROOT_SCREENS} from './FloatingTabBarInsetContex
 import {GlassTabBar, type GlassTabItem} from './GlassTabBar';
 import {isTV} from '../../lib/tv/constants';
 import {useTVFocusBorderColor} from '../../lib/tv/useTVFocusBorderColor';
+import {isLightHex} from '../../theme/seeds';
+
+type OptionalBlurViewType = React.ComponentType<{
+  blurMethod?: string;
+  intensity?: number;
+  style?: any;
+  tint?: 'dark' | 'light' | 'default';
+}>;
+
+let RailBlurView: OptionalBlurViewType | null = null;
+if (!isTV) {
+  try {
+    const blurModule = require('expo-blur');
+    RailBlurView = blurModule?.BlurView ?? blurModule?.default ?? null;
+  } catch {
+    RailBlurView = null;
+  }
+}
 
 const TAB_ICONS: Record<string, AnimatedTabIconName> = {
   HomeStack: 'home',
@@ -369,6 +388,72 @@ const StreamingTabBar = ({
       />
     );
   });
+
+  const isGlassRail = isNavigationRail && !isTV && glassEnabled;
+  const isLightSurface = isLightHex((colors as {background?: string}).background ?? '#05070D');
+
+  if (isGlassRail) {
+    return (
+      <View
+        style={{
+          backgroundColor: 'transparent',
+          height: '100%',
+          justifyContent: 'center',
+          paddingLeft: Math.max(insets.left, 8) + 8,
+          paddingRight: 4,
+          paddingVertical: Math.max(insets.top, 12),
+        }}>
+        <View
+          style={{
+            backgroundColor: isLightSurface
+              ? 'rgba(248, 250, 255, 0.80)'
+              : 'rgba(12, 18, 32, 0.78)',
+            borderColor: isLightSurface
+              ? 'rgba(15, 23, 42, 0.10)'
+              : 'rgba(255, 255, 255, 0.16)',
+            borderRadius: 28,
+            borderWidth: 1,
+            flex: 1,
+            justifyContent: 'center',
+            alignItems: 'center',
+            overflow: 'hidden',
+            paddingHorizontal: 6,
+            paddingVertical: 14,
+            shadowColor: '#000',
+            shadowOffset: {width: 0, height: 10},
+            shadowOpacity: isLightSurface ? 0.10 : 0.38,
+            shadowRadius: 18,
+            elevation: 10,
+            width: 84,
+          }}>
+          {RailBlurView ? (
+            <RailBlurView
+              tint={isLightSurface ? 'light' : 'dark'}
+              intensity={68}
+              blurMethod={
+                Platform.OS === 'android' ? 'dimezisBlurViewSdk31Plus' : undefined
+              }
+              style={StyleSheet.absoluteFill}
+            />
+          ) : null}
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 14,
+              right: 14,
+              height: StyleSheet.hairlineWidth,
+              backgroundColor: isLightSurface
+                ? 'rgba(255, 255, 255, 0.8)'
+                : 'rgba(255, 255, 255, 0.25)',
+            }}
+          />
+          {tabs}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View

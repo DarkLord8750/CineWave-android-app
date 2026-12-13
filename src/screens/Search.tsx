@@ -12,6 +12,7 @@ import {searchOMDB} from '../lib/services/omdb';
 import {OMDBResult} from '../types/omdb';
 import {fetchIMDbSuggestions, type IMDbSuggestion} from '../lib/services/imdbSuggestions';
 import {sanitizeSearchQuery} from '../lib/utils/helpers';
+import LiquidGlassTopBar from '../components/ui/LiquidGlassTopBar';
 import SearchSuggestions from '../components/search/SearchSuggestions';
 import SearchHistory from '../components/search/SearchHistory';
 import IconButton from '../components/ui/IconButton';
@@ -343,28 +344,24 @@ const Search = () => {
   };
 
   return (
-    <ScreenSafeArea className="flex-1 bg-m3-background">
-      {/* Title Section */}
+    <ScreenSafeArea edges={['left', 'right']} className="flex-1 bg-m3-background">
+      <LiquidGlassTopBar
+        floating={false}
+        title="Search"
+        subtitle="Movies, shows, and anime across all providers"
+        maxWidth={isTV ? 960 : layout.readableMaxWidth}
+      />
+      {/* Search Bar Section */}
       <HeaderContainer
         {...(!isTV ? {entering: FadeInDown.duration(300)} : {})}
         style={[
           contentContainerMaxStyle,
-          {paddingHorizontal: layout.horizontalPadding, paddingTop: isTV ? 28 : 16},
+          {paddingHorizontal: layout.horizontalPadding, paddingTop: 6},
         ]}>
-        <AppText
-          role="headlineLargeEmphasized"
-          style={{color: colors.onBackground, marginBottom: 4}}>
-          Search
-        </AppText>
-        <AppText
-          role="bodyMedium"
-          style={{color: colors.onSurfaceVariant, marginBottom: 16}}>
-          Movies, shows, and anime across all installed providers
-        </AppText>
         <View
           className="flex-row items-center space-x-3 mb-3"
           style={{
-            backgroundColor: colors.surfaceContainerLow,
+            backgroundColor: colors.surfaceContainerHigh,
             borderColor: colors.outlineVariant,
             borderRadius: 20,
             borderWidth: 1,

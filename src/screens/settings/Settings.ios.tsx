@@ -3,7 +3,6 @@ import {
   Keyboard,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -18,6 +17,7 @@ import Button from '../../components/ui/Button';
 import SearchField, {type SearchFieldRef} from '../../components/ui/SearchField';
 import SettingsRow from '../../components/ui/SettingsRow';
 import SettingsSection from '../../components/ui/SettingsSection';
+import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../../components/ui/LiquidGlassTopBar';
 import {useSettingsTopBlur} from '../../components/ui/SettingsTopBlur';
 import AppText from '../../components/ui/Text';
 import {useFloatingTabBarInset} from '../../components/navigation/FloatingTabBarInsetContext';
@@ -57,7 +57,7 @@ const Settings = ({navigation}: Props) => {
 
   const colors = useM3Colors();
   const {top} = useSafeAreaInsets();
-  const {onScroll: handleTopBlurScroll, blurElement} = useSettingsTopBlur();
+  const {onScroll: handleTopBlurScroll} = useSettingsTopBlur();
   const floatingTabBarInset = useFloatingTabBarInset();
   const layout = useResponsiveLayout();
   const tabNavigation =
@@ -124,7 +124,7 @@ const Settings = ({navigation}: Props) => {
         onScroll={handleTopBlurScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{
-          paddingTop: 12 + top,
+          paddingTop: getLiquidGlassHeaderHeight(top) + 6,
           paddingBottom: 24 + floatingTabBarInset,
           flexGrow: 1,
         }}>
@@ -136,12 +136,6 @@ const Settings = ({navigation}: Props) => {
             paddingTop: 4,
             width: '100%',
           }}>
-          <AppText
-            role="headlineLargeEmphasized"
-            style={{color: colors.onBackground, marginBottom: 14}}>
-            Settings
-          </AppText>
-
           <View style={{marginBottom: 18}}>
             <SearchField
               ref={searchFieldRef}
@@ -426,7 +420,11 @@ const Settings = ({navigation}: Props) => {
           )}
         </View>
       </ScrollView>
-      {blurElement}
+      <LiquidGlassTopBar
+        title="Settings"
+        subtitle="CineWave preferences & sources"
+        maxWidth={layout.readableMaxWidth}
+      />
     </ScreenSafeArea>
   );
 };

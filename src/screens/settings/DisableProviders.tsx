@@ -1,9 +1,10 @@
 import {useFocusEffect} from '@react-navigation/native';
 import {View, ScrollView, BackHandler} from 'react-native';
-import React, {useState, useEffect, useCallback} from 'react';
+import React, {useState, useCallback} from 'react';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../../components/ui/LiquidGlassTopBar';
 import {extensionStorage, providersStorage} from '../../lib/storage';
 import {SvgUri} from 'react-native-svg';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import AppText from '../../components/ui/Text';
 import SettingsSwitchRow from '../../components/ui/SettingsSwitchRow';
 import Surface from '../../components/ui/Surface';
@@ -12,6 +13,7 @@ import {TVFocusable, TVFocusGuide} from '../../components/tv';
 import {isTV} from '../../lib/tv';
 
 const DisableProviders = ({navigation}: any) => {
+  const insets = useSafeAreaInsets();
   const colors = useM3Colors();
   const providersList = extensionStorage.getInstalledProviders();
   const [disabledProviders, setDisabledProviders] = useState<string[]>(
@@ -53,57 +55,11 @@ const DisableProviders = ({navigation}: any) => {
         accessible={false}
         className="h-full w-full bg-m3-background"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{paddingBottom: 40, paddingTop: 20}}>
+        contentContainerStyle={{
+          paddingBottom: 40,
+          paddingTop: getLiquidGlassHeaderHeight(insets.top) + 10,
+        }}>
         <View className="px-5">
-          <View className="mb-2 flex-row items-center justify-between">
-            <View style={{flexDirection: 'row', alignItems: 'center'}}>
-              {navigation?.canGoBack?.() ? (
-                <TVFocusable
-                  hasTVPreferredFocus={isTV}
-                  accessibilityLabel="Go back"
-                  accessibilityRole="button"
-                  onPress={() => navigation.goBack()}
-                  borderRadius={22}
-                  style={{
-                    alignItems: 'center',
-                    height: 44,
-                    justifyContent: 'center',
-                    marginRight: 10,
-                    width: 44,
-                  }}>
-                  <MaterialCommunityIcons
-                    name="arrow-left"
-                    size={28}
-                    color={colors.onBackground}
-                  />
-                </TVFocusable>
-              ) : null}
-              <AppText
-                role="headlineLargeEmphasized"
-                className="text-m3-on-background">
-                Disable Providers
-              </AppText>
-            </View>
-            <TVFocusable
-              onPress={enableAll}
-              borderRadius={16}
-              focusScale={1.05}
-              accessibilityRole="button"
-              accessibilityLabel="Enable all providers"
-              style={{
-                backgroundColor: colors.surfaceContainerHigh,
-                borderRadius: 16,
-                paddingHorizontal: 16,
-                paddingVertical: 10,
-              }}>
-              <AppText
-                role="labelLargeEmphasized"
-                style={{color: colors.onSurface}}>
-                Enable all
-              </AppText>
-            </TVFocusable>
-          </View>
-
           <AppText role="bodyLarge" className="mb-6 text-m3-on-surface-variant">
             Choose which built-in sources can appear in discovery results
           </AppText>
@@ -144,6 +100,34 @@ const DisableProviders = ({navigation}: any) => {
         </AppText>
       </View>
     </ScrollView>
+    <LiquidGlassTopBar
+      title="Disable Providers"
+      subtitle="Control active discovery sources"
+      hasTVPreferredFocus={isTV}
+      onBack={navigation?.canGoBack?.() ? () => navigation.goBack() : undefined}
+      rightAccessory={
+        <TVFocusable
+          onPress={enableAll}
+          borderRadius={999}
+          focusScale={1.05}
+          accessibilityRole="button"
+          accessibilityLabel="Enable all providers"
+          style={{
+            backgroundColor: colors.surfaceContainerHigh,
+            borderColor: colors.outlineVariant,
+            borderRadius: 999,
+            borderWidth: 1,
+            paddingHorizontal: 14,
+            paddingVertical: 8,
+          }}>
+          <AppText
+            role="labelLargeEmphasized"
+            style={{color: colors.primary}}>
+            Enable all
+          </AppText>
+        </TVFocusable>
+      }
+    />
   </TVFocusGuide>
   );
 };

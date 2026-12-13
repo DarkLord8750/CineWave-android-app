@@ -79,8 +79,10 @@ export default function DetailsHero({
             <View
               style={{
                 aspectRatio: 2 / 3,
-                borderRadius: 12,
-                elevation: 12,
+                borderColor: 'rgba(255, 255, 255, 0.22)',
+                borderRadius: 16,
+                borderWidth: 1,
+                elevation: 14,
                 height: '100%',
                 overflow: 'hidden',
               }}>
@@ -103,19 +105,19 @@ export default function DetailsHero({
           onPress={onBack}
           style={{
             alignItems: 'center',
-            backgroundColor: 'rgba(0, 0, 0, 0.45)',
-            borderColor: 'rgba(255, 255, 255, 0.16)',
-            borderRadius: 18,
+            backgroundColor: 'rgba(11, 17, 30, 0.62)',
+            borderColor: 'rgba(255, 255, 255, 0.22)',
+            borderRadius: 22,
             borderWidth: 1,
-            height: 48,
+            height: 44,
             justifyContent: 'center',
-            marginLeft: isTV ? 24 : 20,
-            marginTop: isTV ? 24 : insets.top + 12,
-            width: 48,
+            marginLeft: isTV ? 24 : 18,
+            marginTop: isTV ? 24 : insets.top + 10,
+            width: 44,
           }}>
           <MaterialCommunityIcons
             name="arrow-left"
-            size={26}
+            size={22}
             color="#FFFFFF"
           />
         </TVFocusable>

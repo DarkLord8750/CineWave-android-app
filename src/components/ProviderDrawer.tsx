@@ -90,6 +90,8 @@ const ProviderDrawer = ({
       trapFocusUp={true}
       trapFocusDown={true}
       style={{
+        borderRightColor: 'rgba(255, 255, 255, 0.14)',
+        borderRightWidth: 1,
         flex: 1,
         backgroundColor: drawerBlur
           ? `${colors.surfaceContainerLow}${Math.round(255 * (0.9 - blurStrength / 250)).toString(16).padStart(2, '0')}`
@@ -106,25 +108,36 @@ const ProviderDrawer = ({
       ) : null}
       <View
         style={{
-          borderBottomColor: colors.outlineVariant,
-          borderBottomWidth: 1,
+          borderBottomColor: 'rgba(255, 255, 255, 0.10)',
+          borderBottomWidth: DrawerStyleSheet.hairlineWidth,
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'center',
           paddingBottom: 16,
           paddingHorizontal: 16,
-          paddingTop: isTV ? 28 : insets.top + 12,
+          paddingTop: isTV ? 28 : insets.top + 14,
         }}>
-        <View>
+        <View style={{flex: 1, paddingRight: 8}}>
           <Text
-            className="text-2xl font-bold"
-            style={{color: colors.onSurface}}>
-            Select Provider
+            style={{
+              color: primary,
+              fontSize: 11,
+              fontWeight: '700',
+              letterSpacing: 1.1,
+              textTransform: 'uppercase',
+              marginBottom: 4,
+            }}>
+            CineWave
           </Text>
           <Text
-            className="mt-1 text-sm"
+            className="text-2xl font-bold"
+            style={{color: colors.onSurface, letterSpacing: -0.4}}>
+            Providers
+          </Text>
+          <Text
+            className="mt-0.5 text-xs"
             style={{color: colors.onSurfaceVariant}}>
-            Content source
+            Switch catalog source
           </Text>
         </View>
         {isTV ? (

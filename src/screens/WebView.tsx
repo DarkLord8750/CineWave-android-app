@@ -1,5 +1,6 @@
 import {BackHandler, View, Linking} from 'react-native';
 import {Toast} from '../platform/feedback';
+import LiquidGlassTopBar from '../components/ui/LiquidGlassTopBar';
 import ScreenSafeArea from '../components/ui/ScreenSafeArea';
 import React, {useEffect, useRef, useState} from 'react';
 import {WebView} from 'react-native-webview';
@@ -74,79 +75,91 @@ const Webview = ({route, navigation}: Props) => {
   }
 
   return (
-    <ScreenSafeArea className="h-full w-full bg-m3-background">
-      <View className="mt-6 h-16 w-full flex-row items-center justify-between bg-m3-surface-container px-4">
-        <AppText role="titleLargeEmphasized" className="text-m3-on-surface">
-          Web
-        </AppText>
-        <TVFocusGuide trapFocusUp={isTV} trapFocusRight={isTV} style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-          {isTV && (
-            <>
-              <IconButton
-                ref={cursorButtonRef}
-                icon="cursor-default"
-                label={cursorMode ? 'Exit cursor mode' : 'Enable cursor mode'}
-                selected={cursorMode}
-                onPress={() => setCursorMode(v => !v)}
-              />
-              <IconButton
-                icon="chevron-left"
-                label="Previous link"
-                onPress={() => webViewRef.current?.injectJavaScript(buildWebViewStepLinkJs(-1))}
-              />
-              <IconButton
-                icon="chevron-right"
-                label="Next link"
-                onPress={() => webViewRef.current?.injectJavaScript(buildWebViewStepLinkJs(1))}
-              />
-              <IconButton
-                icon="gesture-tap"
-                label="Open focused link"
-                onPress={() => webViewRef.current?.injectJavaScript(WEBVIEW_ACTIVATE_FOCUSED_JS)}
-              />
-              <IconButton
-                icon="chevron-up"
-                label="Scroll page up"
-                onPress={() => webViewRef.current?.injectJavaScript(buildWebViewScrollJs(-280))}
-              />
-              <IconButton
-                icon="chevron-down"
-                label="Scroll page down"
-                onPress={() => webViewRef.current?.injectJavaScript(buildWebViewScrollJs(280))}
-              />
-              <IconButton
-                icon="refresh"
-                label="Reload page"
-                onPress={() => webViewRef.current?.reload()}
-              />
-            </>
-          )}
-          <IconButton
-            disabled={!canGoBack}
-            icon="arrow-left"
-            label="Go back"
-            onPress={() => webViewRef.current?.goBack()}
-          />
-          <IconButton
-            disabled={!canGoForward}
-            icon="arrow-right"
-            label="Go forward"
-            onPress={() => webViewRef.current?.goForward()}
-          />
-          <IconButton
-            icon="open-in-new"
-            label="Open in browser"
-            onPress={openExternally}
-          />
-          <IconButton
-            icon="close"
-            label="Close web view"
-            onPress={() => {
-              navigation.goBack();
-            }}
-          />
-        </TVFocusGuide>
-      </View>
+    <ScreenSafeArea
+      edges={['left', 'right', 'bottom']}
+      className="h-full w-full bg-m3-background">
+      <LiquidGlassTopBar
+        floating={false}
+        title="Browser"
+        subtitle={currentUrl || link || 'Web view'}
+        onBack={() => navigation.goBack()}
+        backLabel="Close web view"
+        rightAccessory={
+          <TVFocusGuide
+            trapFocusUp={isTV}
+            trapFocusRight={isTV}
+            style={{flexDirection: 'row', alignItems: 'center', gap: 4}}>
+            {isTV && (
+              <>
+                <IconButton
+                  ref={cursorButtonRef}
+                  icon="cursor-default"
+                  label={cursorMode ? 'Exit cursor mode' : 'Enable cursor mode'}
+                  selected={cursorMode}
+                  onPress={() => setCursorMode(v => !v)}
+                />
+                <IconButton
+                  icon="chevron-left"
+                  label="Previous link"
+                  onPress={() =>
+                    webViewRef.current?.injectJavaScript(buildWebViewStepLinkJs(-1))
+                  }
+                />
+                <IconButton
+                  icon="chevron-right"
+                  label="Next link"
+                  onPress={() =>
+                    webViewRef.current?.injectJavaScript(buildWebViewStepLinkJs(1))
+                  }
+                />
+                <IconButton
+                  icon="gesture-tap"
+                  label="Open focused link"
+                  onPress={() =>
+                    webViewRef.current?.injectJavaScript(WEBVIEW_ACTIVATE_FOCUSED_JS)
+                  }
+                />
+                <IconButton
+                  icon="chevron-up"
+                  label="Scroll page up"
+                  onPress={() =>
+                    webViewRef.current?.injectJavaScript(buildWebViewScrollJs(-280))
+                  }
+                />
+                <IconButton
+                  icon="chevron-down"
+                  label="Scroll page down"
+                  onPress={() =>
+                    webViewRef.current?.injectJavaScript(buildWebViewScrollJs(280))
+                  }
+                />
+                <IconButton
+                  icon="refresh"
+                  label="Reload page"
+                  onPress={() => webViewRef.current?.reload()}
+                />
+              </>
+            )}
+            <IconButton
+              disabled={!canGoBack}
+              icon="arrow-left"
+              label="Go back"
+              onPress={() => webViewRef.current?.goBack()}
+            />
+            <IconButton
+              disabled={!canGoForward}
+              icon="arrow-right"
+              label="Go forward"
+              onPress={() => webViewRef.current?.goForward()}
+            />
+            <IconButton
+              icon="open-in-new"
+              label="Open in browser"
+              onPress={openExternally}
+            />
+          </TVFocusGuide>
+        }
+      />
       {link ? (
         <WebViewCursorOverlay
           active={cursorMode}

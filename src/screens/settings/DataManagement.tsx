@@ -1,15 +1,14 @@
 import React, {useCallback, useState} from 'react';
-import {BackHandler, DevSettings, View} from 'react-native';
+import {BackHandler, DevSettings} from 'react-native';
 import {Toast} from '../../platform/feedback';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import {useFocusEffect} from '@react-navigation/native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import * as Updates from 'expo-updates';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import type {SettingsStackParamList} from '../../App';
 import BackupExportDialog from '../../components/BackupExportDialog';
-import {TVFocusable, TVFocusGuide} from '../../components/tv';
-import AppText from '../../components/ui/Text';
+import {TVFocusGuide} from '../../components/tv';
+import LiquidGlassTopBar from '../../components/ui/LiquidGlassTopBar';
 import SettingsPage from '../../components/ui/SettingsPage';
 import SettingsRow from '../../components/ui/SettingsRow';
 import SettingsSection from '../../components/ui/SettingsSection';
@@ -27,12 +26,10 @@ import {
 } from '../../lib/sync/syncService';
 import {isTV} from '../../lib/tv';
 import {showAppDialog} from '../../lib/zustand/appDialogStore';
-import {useM3Colors} from '../../theme/M3PaletteContext';
 
 type Props = NativeStackScreenProps<SettingsStackParamList, 'DataManagement'>;
 
 export default function DataManagement({navigation}: Props) {
-  const colors = useM3Colors();
   const [backupOptionsVisible, setBackupOptionsVisible] = useState(false);
   const [syncEnabled, setSyncEnabled] = useState(() => settingsStorage.isSyncEnabled());
 
@@ -204,43 +201,15 @@ export default function DataManagement({navigation}: Props) {
       trapFocusRight={true}
       trapFocusDown={true}
       style={{flex: 1}}>
-      <SettingsPage>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            marginBottom: 12,
-          }}>
-          <TVFocusable
+      <SettingsPage
+        header={
+          <LiquidGlassTopBar
+            title="Data management"
+            subtitle="Backups, cache, watch progress, and sync"
             hasTVPreferredFocus={isTV}
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-            onPress={() => navigation.goBack()}
-            borderRadius={22}
-            style={{
-              alignItems: 'center',
-              height: 44,
-              justifyContent: 'center',
-              marginRight: 10,
-              width: 44,
-            }}>
-            <MaterialCommunityIcons
-              name="arrow-left"
-              size={28}
-              color={colors.onBackground}
-            />
-          </TVFocusable>
-          <AppText
-            role="headlineLargeEmphasized"
-            className="text-m3-on-background">
-            Data management
-          </AppText>
-        </View>
-        <AppText
-          role="bodyLarge"
-          className="mb-7 mt-1 text-m3-on-surface-variant">
-          Backups, cache, watch progress, and sync
-        </AppText>
+            onBack={() => navigation.goBack()}
+          />
+        }>
 
         <SettingsSection title="Sync">
           <SettingsSwitchRow

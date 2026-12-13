@@ -132,7 +132,7 @@ import {
 enableScreens(true);
 // Freezing blurred React trees races with rapid iOS tab switching and can leave
 // nested stacks (such as Settings) blank until re-navigated.
-enableFreeze(Platform.OS !== 'ios');
+enableFreeze(Platform.OS === 'android');
 
 const NAVIGATION_PREF_KEYS = new Set<string>([
   SettingsKeys.GLASS_TAB_BAR,
@@ -394,9 +394,10 @@ const openAddSourceScreen = (payload: SourceIntentPayload): void => {
 
 const stackScreenOptions = {
   headerShown: false,
-  animation: 'ios_from_right',
-  animationDuration: 200,
-  freezeOnBlur: Platform.OS !== 'ios',
+  animation: isTV ? ('fade' as const) : ('ios_from_right' as const),
+  animationDuration: 240,
+  fullScreenGestureEnabled: !isTV,
+  freezeOnBlur: Platform.OS === 'android',
 } as const;
 
 // Keep the top edge clear at y=0 so SoftTopBlur only appears when scrolling up.
@@ -680,7 +681,7 @@ function TabStack() {
       popToTopOnBlur: isTV ? true : false,
       tabBarPosition: isLargeScreen ? ('left' as const) : ('bottom' as const),
       headerShown: false,
-      freezeOnBlur: Platform.OS !== 'ios',
+      freezeOnBlur: Platform.OS === 'android',
       tabBarHideOnKeyboard: true,
     }),
     [isLargeScreen],

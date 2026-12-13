@@ -184,6 +184,7 @@ import Button from '../../components/ui/Button';
 import SearchField, {type SearchFieldRef} from '../../components/ui/SearchField';
 import SettingsRow from '../../components/ui/SettingsRow';
 import SettingsSection from '../../components/ui/SettingsSection';
+import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../../components/ui/LiquidGlassTopBar';
 import {useSettingsTopBlur} from '../../components/ui/SettingsTopBlur';
 import AppText from '../../components/ui/Text';
 import {useM3Colors} from '../../theme/M3PaletteContext';
@@ -232,7 +233,7 @@ const Settings = ({navigation}: Props) => {
     useNavigation<NativeStackNavigationProp<TabStackParamList>>();
   const colors = useM3Colors();
   const {top} = useSafeAreaInsets();
-  const {onScroll: handleTopBlurScroll, blurElement} = useSettingsTopBlur();
+  const {onScroll: handleTopBlurScroll} = useSettingsTopBlur();
   const floatingTabBarInset = useFloatingTabBarInset();
   const layout = useResponsiveLayout();
   const provider = useBrowsingProvider();
@@ -324,7 +325,7 @@ const Settings = ({navigation}: Props) => {
   );
 
   return (
-    <ScreenSafeArea className="bg-m3-background" {...(Platform.OS === 'ios' && !isTV ? {edges: ['left', 'right'] as const} : {})}>
+    <ScreenSafeArea className="bg-m3-background" edges={['left', 'right']}>
       <TVFocusGuide
         autoFocus={true}
         trapFocusRight={true}
@@ -342,7 +343,7 @@ const Settings = ({navigation}: Props) => {
           onScroll={handleTopBlurScroll}
           scrollEventThrottle={16}
           contentContainerStyle={{
-            paddingTop: 15 + (Platform.OS === 'ios' && !isTV ? top : 0),
+            paddingTop: getLiquidGlassHeaderHeight(top) + 6,
             paddingBottom: 24 + floatingTabBarInset,
             flexGrow: 1,
           }}>
@@ -351,14 +352,10 @@ const Settings = ({navigation}: Props) => {
               alignSelf: 'center',
               maxWidth: isTV ? layout.tvContentMaxWidth : layout.readableMaxWidth,
               paddingHorizontal: layout.horizontalPadding,
-              paddingVertical: isTV ? 28 : 20,
+              paddingBottom: 20,
+              paddingTop: 6,
               width: '100%',
             }}>
-            <AppText
-              role="headlineLargeEmphasized"
-              className="mb-6 text-m3-on-background">
-              Settings
-            </AppText>
 
             {isTV ? (
               <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 20}}>
@@ -592,7 +589,11 @@ const Settings = ({navigation}: Props) => {
             )}
           </View>
         </ScrollView>
-        {blurElement}
+        <LiquidGlassTopBar
+          title="Settings"
+          subtitle="CineWave preferences & sources"
+          maxWidth={isTV ? layout.tvContentMaxWidth : layout.readableMaxWidth}
+        />
       </TVFocusGuide>
     </ScreenSafeArea>
   );

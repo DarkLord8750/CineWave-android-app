@@ -80,21 +80,21 @@ describe('theme store', () => {
     expect(next.useThemeStore.getState().source).toBe('custom');
   });
 
-  it('defaults theme mode to dark and background style to default', () => {
+  it('defaults theme mode to dark and background style to dusk', () => {
     const store = loadStores();
 
     expect(store.useThemeStore.getState().mode).toBe('dark');
-    expect(store.useThemeStore.getState().backgroundStyle).toBe('default');
+    expect(store.useThemeStore.getState().backgroundStyle).toBe('dusk');
   });
 
   it('persists theme mode and background style changes across reloads', () => {
     const first = loadStores();
     first.useThemeStore.getState().setMode('system');
-    first.useThemeStore.getState().setBackgroundStyle('dusk');
+    first.useThemeStore.getState().setBackgroundStyle('default');
 
     const next = loadStores();
     expect(next.useThemeStore.getState().mode).toBe('system');
-    expect(next.useThemeStore.getState().backgroundStyle).toBe('dusk');
+    expect(next.useThemeStore.getState().backgroundStyle).toBe('default');
 
     next.useThemeStore.getState().setMode('light');
     next.useThemeStore.getState().setBackgroundStyle('slate');

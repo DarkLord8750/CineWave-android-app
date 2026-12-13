@@ -6,15 +6,15 @@ import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import React, {useState, useCallback} from 'react';
 import {View, BackHandler, Platform} from 'react-native';
 import {Toast} from '../../platform/feedback';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type {SettingsStackParamList} from '../../App';
 import {settingsStorage, PLAYER_RESIZE_MODES, SEEK_INTERVAL_OPTIONS, PLAYBACK_SPEED_MIN, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_STEP} from '../../lib/storage';
 import {setVideoIntentsEnabled, supportsVideoIntents} from '../../lib/services/videoIntent';
 import {useM3Colors} from '../../theme/M3PaletteContext';
-import {TVFocusable, TVFocusGuide} from '../../components/tv';
+import {TVFocusGuide} from '../../components/tv';
 import {isTV} from '../../lib/tv';
 import AppText from '../../components/ui/Text';
 import SettingsSection from '../../components/ui/SettingsSection';
+import LiquidGlassTopBar from '../../components/ui/LiquidGlassTopBar';
 import SettingsPage from '../../components/ui/SettingsPage';
 import SettingsSwitchRow from '../../components/ui/SettingsSwitchRow';
 import SettingsSliderRow from '../../components/ui/SettingsSliderRow';
@@ -105,47 +105,20 @@ export default function PlayerSettings({navigation}: Props) {
       trapFocusRight={true}
       trapFocusDown={true}
       style={{flex: 1}}>
-      <SettingsPage searchFallback={ambientVideo ? undefined : {
+      <SettingsPage
+        header={
+          <LiquidGlassTopBar
+            title="Player settings"
+            subtitle="Playback, controls, appearance, and subtitles"
+            hasTVPreferredFocus={isTV}
+            onBack={() => navigation.goBack()}
+          />
+        }
+        searchFallback={ambientVideo ? undefined : {
         'Ambient intensity': 'Ambient lighting',
         'Ambient spread': 'Ambient lighting',
         'Ambient responsiveness': 'Ambient lighting',
       }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              marginBottom: 12,
-            }}>
-            <TVFocusable
-              hasTVPreferredFocus={isTV}
-              accessibilityLabel="Go back"
-              accessibilityRole="button"
-              onPress={() => navigation.goBack()}
-              borderRadius={22}
-              style={{
-                alignItems: 'center',
-                height: 44,
-                justifyContent: 'center',
-                marginRight: 10,
-                width: 44,
-              }}>
-              <MaterialCommunityIcons
-                name="arrow-left"
-                size={28}
-                color={colors.onBackground}
-              />
-            </TVFocusable>
-            <AppText
-              role="headlineLargeEmphasized"
-              className="text-m3-on-background">
-              Player settings
-            </AppText>
-          </View>
-          <AppText
-            role="bodyLarge"
-            className="mb-7 mt-1 text-m3-on-surface-variant">
-            Playback, controls, appearance, and subtitles
-          </AppText>
 
           <SettingsSection title="Customize player">
             <SettingsRow title="Control layout" description="Arrange, move, and hide controls"
