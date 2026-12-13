@@ -5,6 +5,7 @@ import {
   readLocalBundledModules,
 } from './localProviderBundle';
 import axios from 'axios';
+import {Platform} from 'react-native';
 import {
   extensionStorage,
   ProviderExtension,
@@ -55,6 +56,22 @@ export const throwIfRateLimited = (error: unknown): void => {
       'GitHub API rate limit exceeded. Please wait a few minutes before trying again.',
     );
   }
+};
+
+const getNoCacheRequestHeaders = (
+  authHeaders: Record<string, string>,
+): Record<string, string> => {
+  // Browsers abort cross-origin raw.githubusercontent.com requests with Network Error
+  // when Cache-Control/Pragma/Expires trigger rejected CORS preflights; ?t= busts cache.
+  if (Platform.OS === 'web') {
+    return authHeaders;
+  }
+  return {
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0',
+    ...authHeaders,
+  };
 };
 /**
  * Extension manager service for handling dynamic provider loading
@@ -202,12 +219,7 @@ export class ExtensionManager {
       const response = await axios.get(manifestUrl, {
         timeout: 10000,
         headers: shouldForce
-          ? {
-              'Cache-Control': 'no-cache, no-store, must-revalidate',
-              Pragma: 'no-cache',
-              Expires: '0',
-              ...authHeaders,
-            }
+          ? getNoCacheRequestHeaders(authHeaders)
           : authHeaders,
       });
 
@@ -304,12 +316,9 @@ export class ExtensionManager {
 
               const response = await axios.get(url, {
                 timeout: 15000,
-                headers: {
-                  'Cache-Control': 'no-cache, no-store, must-revalidate',
-                  Pragma: 'no-cache',
-                  Expires: '0',
-                  ...getSourceAuthHeaders(sourceAuthor, url),
-                },
+                headers: getNoCacheRequestHeaders(
+                  getSourceAuthHeaders(sourceAuthor, url),
+                ),
               });
 
               if (typeof response.data !== 'string' || !response.data.trim()) {

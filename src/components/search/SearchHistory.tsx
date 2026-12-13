@@ -120,20 +120,24 @@ const HistoryRow = memo(
               onPress={handleRemove}
               hitSlop={12}
               accessibilityRole="button"
-              accessibilityLabel={`Remove ${search} from recent searches`}
-              style={({pressed}) => ({
-                marginLeft: 8,
-                padding: 4,
-                borderRadius: 16,
-                backgroundColor: pressed
-                  ? colors.surfaceContainerHighest
-                  : 'transparent',
-              })}>
-              <MaterialCommunityIcons
-                name="close"
-                size={20}
-                color={colors.onSurfaceVariant}
-              />
+              accessibilityLabel={`Remove ${search} from recent searches`}>
+              {({pressed}) => (
+                <View
+                  style={{
+                    marginLeft: 8,
+                    padding: 4,
+                    borderRadius: 16,
+                    backgroundColor: pressed
+                      ? colors.surfaceContainerHighest
+                      : 'transparent',
+                  }}>
+                  <MaterialCommunityIcons
+                    name="close"
+                    size={20}
+                    color={colors.onSurfaceVariant}
+                  />
+                </View>
+              )}
             </Pressable>
           )}
         </Pressable>

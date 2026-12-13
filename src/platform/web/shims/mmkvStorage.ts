@@ -193,6 +193,10 @@ export class MMKVLoader {
     return this;
   }
 
+  withEncryption(): this {
+    return this;
+  }
+
   initialize(): WebMMKVInstance {
     return new WebMMKVInstance(this.instanceId);
   }

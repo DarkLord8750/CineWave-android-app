@@ -233,23 +233,28 @@ const LiquidGlassTopBar = ({
         accessibilityRole="button"
         accessibilityLabel={backLabel}
         hitSlop={4}
-        onPress={onBack}
-        style={({pressed}) => ({
-          width: 44,
-          height: 44,
-          borderRadius: 22,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: pressed ? secondaryContainerColor : backButtonBg,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor,
-          transform: [{scale: pressed ? 0.94 : 1}],
-        })}>
-        <MaterialCommunityIcons
-          name={Platform.OS === 'ios' ? 'chevron-left' : 'arrow-left'}
-          size={Platform.OS === 'ios' ? 26 : 21}
-          color={onSurfaceColor}
-        />
+        onPress={onBack}>
+        {({pressed}) => (
+          <View
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              borderCurve: 'continuous',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: pressed ? secondaryContainerColor : backButtonBg,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor,
+              transform: [{scale: pressed ? 0.94 : 1}],
+            }}>
+            <MaterialCommunityIcons
+              name={Platform.OS === 'ios' ? 'chevron-left' : 'arrow-left'}
+              size={Platform.OS === 'ios' ? 26 : 21}
+              color={onSurfaceColor}
+            />
+          </View>
+        )}
       </Pressable>
     );
   };

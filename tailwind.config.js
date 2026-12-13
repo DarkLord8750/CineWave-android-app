@@ -62,6 +62,7 @@ const m3Colors = Object.fromEntries(
 );
 
 module.exports = {
+  darkMode: 'class',
   content: ['./src/**/*.{html,js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {

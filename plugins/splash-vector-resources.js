@@ -64,12 +64,12 @@ function createSplashVectorResources(svg, variants) {
     files[`drawable/bootsplash_animated_${id}.xml`] = drawableXml;
   }
 
-  // Android 13+ monochrome adaptive icon foreground (108dp canvas, 60dp safe symbol).
+  // Android 13+ monochrome adaptive icon foreground (108dp canvas, safe zoomed-out symbol).
   files['drawable/ic_launcher_monochrome.xml'] = `${XML}<vector xmlns:android="${ANDROID}"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="1000" android:viewportHeight="1000">
-  <group android:translateX="130" android:translateY="130"
-      android:scaleX="0.74" android:scaleY="0.74">
+  <group android:translateX="240" android:translateY="240"
+      android:scaleX="0.52" android:scaleY="0.52">
 ${paths
   .map(
     (p, idx) =>

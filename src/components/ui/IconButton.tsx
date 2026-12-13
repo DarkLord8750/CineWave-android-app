@@ -125,31 +125,37 @@ const IconButton = React.forwardRef<View, IconButtonProps>(({
         borderless: !buttonWidth,
         color: colors.onSurfaceVariant,
         radius: Math.max(touchWidth, touchHeight) / 2,
-      }}
-      style={({pressed}) => ({
-        alignItems: 'center',
-        backgroundColor: hasContainer
-          ? containerColor || colors.secondaryContainer
-          : isTV && isFocused
-            ? colors.surfaceContainerHighest
-            : pressed
-              ? colors.surfaceContainerHigh
-              : 'transparent',
-        borderColor: isTV && isFocused ? focusBorderColor : 'transparent',
-        borderWidth: isTV && isFocused ? 2 : 0,
-        borderRadius: buttonWidth ? buttonSize / 2.8 : touchHeight / 2,
-        height: touchHeight,
-        justifyContent: 'center',
-        opacity: disabled ? 0.38 : pressed ? 0.8 : 1,
-        ...(isTV ? {transform: [{scale: isFocused ? 1.15 : pressed ? 0.9 : 1}]} : {}),
-        width: touchWidth,
-      })}>
-      <MaterialCommunityIcons
-        name={icon}
-        size={size}
-        color={resolvedContentColor}
-        pointerEvents="none"
-      />
+      }}>
+      {({pressed}) => (
+        <View
+          style={{
+            alignItems: 'center',
+            backgroundColor: hasContainer
+              ? containerColor || colors.secondaryContainer
+              : isTV && isFocused
+                ? colors.surfaceContainerHighest
+                : pressed
+                  ? colors.surfaceContainerHigh
+                  : 'transparent',
+            borderColor: isTV && isFocused ? focusBorderColor : 'transparent',
+            borderWidth: isTV && isFocused ? 2 : 0,
+            borderRadius: buttonWidth ? buttonSize / 2.8 : touchHeight / 2,
+            height: touchHeight,
+            justifyContent: 'center',
+            opacity: disabled ? 0.38 : pressed ? 0.8 : 1,
+            ...(isTV
+              ? {transform: [{scale: isFocused ? 1.15 : pressed ? 0.9 : 1}]}
+              : {}),
+            width: touchWidth,
+          }}>
+          <MaterialCommunityIcons
+            name={icon}
+            size={size}
+            color={resolvedContentColor}
+            pointerEvents="none"
+          />
+        </View>
+      )}
     </Pressable>
   );
 });

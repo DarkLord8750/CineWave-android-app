@@ -159,23 +159,27 @@ const ProviderSwitcherSheet = ({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Close sources list"
-              onPress={onClose}
-              style={({pressed}) => ({
-                alignItems: 'center',
-                backgroundColor: pressed ? activeCardSurface : cardSurface,
-                borderColor: borderHairline,
-                borderCurve: 'continuous',
-                borderRadius: 22,
-                borderWidth: 1,
-                height: 44,
-                justifyContent: 'center',
-                width: 44,
-              })}>
-              <MaterialCommunityIcons
-                name="close"
-                size={20}
-                color={colors.onSurface}
-              />
+              onPress={onClose}>
+              {({pressed}) => (
+                <View
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: pressed ? activeCardSurface : cardSurface,
+                    borderColor: borderHairline,
+                    borderCurve: 'continuous',
+                    borderRadius: 22,
+                    borderWidth: 1,
+                    height: 44,
+                    justifyContent: 'center',
+                    width: 44,
+                  }}>
+                  <MaterialCommunityIcons
+                    name="close"
+                    size={20}
+                    color={colors.onSurface}
+                  />
+                </View>
+              )}
             </Pressable>
           </View>
 
@@ -192,112 +196,118 @@ const ProviderSwitcherSheet = ({
                   accessibilityRole="button"
                   accessibilityLabel={`Switch source to ${item.display_name}`}
                   accessibilityState={{selected: isActive}}
-                  onPress={() => handleSelect(item)}
-                  style={({pressed}) => ({
-                    alignItems: 'center',
-                    backgroundColor: isActive
-                      ? activeCardSurface
-                      : pressed
-                        ? activeCardSurface
-                        : cardSurface,
-                    borderColor: isActive ? activeBorder : borderHairline,
-                    borderCurve: 'continuous',
-                    borderRadius: 14,
-                    borderWidth: 1,
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    minHeight: 58,
-                    paddingHorizontal: 14,
-                    paddingVertical: 10,
-                  })}>
-                  <View
-                    style={{
-                      alignItems: 'center',
-                      flex: 1,
-                      flexDirection: 'row',
-                      gap: 12,
-                      minWidth: 0,
-                    }}>
-                    <ProviderIcon
-                      uri={item.icon}
-                      name={item.display_name}
-                      size={28}
-                      background={colors.surfaceContainerHighest}
-                      color={isActive ? colors.primary : colors.onSurfaceVariant}
-                    />
-                    <View style={{flex: 1, minWidth: 0}}>
-                      <View
-                        style={{
-                          alignItems: 'center',
-                          flexDirection: 'row',
-                          gap: 6,
-                        }}>
-                        <AppText
-                          role="bodyLarge"
-                          numberOfLines={1}
-                          style={{
-                            color: colors.onSurface,
-                            flexShrink: 1,
-                            fontWeight: isActive ? '700' : '600',
-                            letterSpacing: -0.1,
-                          }}>
-                          {item.display_name}
-                        </AppText>
-                        {item.adult === true && <ProviderAdultBadge />}
-                      </View>
-                      {item.source?.author ? (
-                        <AppText
-                          role="labelSmall"
-                          numberOfLines={1}
-                          style={{
-                            color: colors.onSurfaceVariant,
-                            marginTop: 1,
-                          }}>
-                          {`by ${item.source.author}`}
-                        </AppText>
-                      ) : null}
-                    </View>
-                  </View>
-
-                  {isActive ? (
+                  onPress={() => handleSelect(item)}>
+                  {({pressed}) => (
                     <View
                       style={{
                         alignItems: 'center',
-                        backgroundColor: isLight ? '#111113' : '#000000',
-                        borderColor: activeBorder,
+                        backgroundColor: isActive
+                          ? activeCardSurface
+                          : pressed
+                            ? activeCardSurface
+                            : cardSurface,
+                        borderColor: isActive ? activeBorder : borderHairline,
                         borderCurve: 'continuous',
-                        borderRadius: 999,
+                        borderRadius: 14,
                         borderWidth: 1,
                         flexDirection: 'row',
-                        gap: 4,
-                        marginLeft: 10,
-                        paddingHorizontal: 9,
-                        paddingVertical: 4,
+                        justifyContent: 'space-between',
+                        minHeight: 60,
+                        paddingHorizontal: 14,
+                        paddingVertical: 10,
                       }}>
-                      <MaterialCommunityIcons
-                        name="check"
-                        size={13}
-                        color="#FFFFFF"
-                      />
-                      <AppText
-                        role="labelSmallEmphasized"
-                        style={{color: '#FFFFFF', fontSize: 11}}>
-                        Active
-                      </AppText>
+                      <View
+                        style={{
+                          alignItems: 'center',
+                          flex: 1,
+                          flexDirection: 'row',
+                          gap: 12,
+                          minWidth: 0,
+                        }}>
+                        <ProviderIcon
+                          uri={item.icon}
+                          name={item.display_name}
+                          size={30}
+                          background={colors.surfaceContainerHighest}
+                          color={
+                            isActive ? colors.primary : colors.onSurfaceVariant
+                          }
+                        />
+                        <View style={{flex: 1, minWidth: 0}}>
+                          <View
+                            style={{
+                              alignItems: 'center',
+                              flexDirection: 'row',
+                              gap: 6,
+                            }}>
+                            <AppText
+                              role="bodyLarge"
+                              numberOfLines={1}
+                              style={{
+                                color: colors.onSurface,
+                                flexShrink: 1,
+                                fontWeight: isActive ? '700' : '600',
+                                letterSpacing: -0.1,
+                              }}>
+                              {item.display_name}
+                            </AppText>
+                            {item.adult === true && <ProviderAdultBadge />}
+                          </View>
+                          {item.source?.author ? (
+                            <AppText
+                              role="labelSmall"
+                              numberOfLines={1}
+                              style={{
+                                color: colors.onSurfaceVariant,
+                                marginTop: 1,
+                              }}>
+                              {`by ${item.source.author}`}
+                            </AppText>
+                          ) : null}
+                        </View>
+                      </View>
+
+                      {isActive ? (
+                        <View
+                          style={{
+                            alignItems: 'center',
+                            backgroundColor: isLight ? '#111113' : '#000000',
+                            borderColor: activeBorder,
+                            borderCurve: 'continuous',
+                            borderRadius: 999,
+                            borderWidth: 1,
+                            flexDirection: 'row',
+                            gap: 4,
+                            marginLeft: 10,
+                            paddingHorizontal: 10,
+                            paddingVertical: 5,
+                          }}>
+                          <MaterialCommunityIcons
+                            name="check"
+                            size={13}
+                            color="#FFFFFF"
+                          />
+                          <AppText
+                            role="labelSmallEmphasized"
+                            style={{color: '#FFFFFF', fontSize: 11}}>
+                            Active
+                          </AppText>
+                        </View>
+                      ) : (
+                        <View
+                          style={{
+                            borderColor: isLight
+                              ? 'rgba(0, 0, 0, 0.24)'
+                              : 'rgba(255, 255, 255, 0.24)',
+                            borderRadius: 9,
+                            borderWidth: 1.5,
+                            height: 18,
+                            marginLeft: 10,
+                            width: 18,
+                          }}
+                        />
+                      )}
                     </View>
-                  ) : (
-                    <View
-                      style={{
-                        borderColor: isLight
-                          ? 'rgba(0, 0, 0, 0.24)'
-                          : 'rgba(255, 255, 255, 0.24)',
-                        borderRadius: 8,
-                        borderWidth: 1.5,
-                        height: 15,
-                        marginLeft: 10,
-                        width: 15,
-                      }}
-                    />
                   )}
                 </Pressable>
               );
@@ -309,36 +319,40 @@ const ProviderSwitcherSheet = ({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Manage Sources and Extensions"
-              onPress={onManageExtensions}
-              style={({pressed}) => ({
-                alignItems: 'center',
-                backgroundColor: pressed ? activeCardSurface : cardSurface,
-                borderColor: borderHairline,
-                borderCurve: 'continuous',
-                borderRadius: 14,
-                borderWidth: 1,
-                flexDirection: 'row',
-                gap: 8,
-                justifyContent: 'center',
-                marginTop: 14,
-                minHeight: 48,
-                paddingHorizontal: 16,
-              })}>
-              <MaterialCommunityIcons
-                name="puzzle-outline"
-                size={18}
-                color={colors.onSurface}
-              />
-              <AppText
-                role="labelLargeEmphasized"
-                style={{color: colors.onSurface}}>
-                Manage Sources & Extensions
-              </AppText>
-              <MaterialCommunityIcons
-                name="chevron-right"
-                size={17}
-                color={colors.onSurfaceVariant}
-              />
+              onPress={onManageExtensions}>
+              {({pressed}) => (
+                <View
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: pressed ? activeCardSurface : cardSurface,
+                    borderColor: borderHairline,
+                    borderCurve: 'continuous',
+                    borderRadius: 14,
+                    borderWidth: 1,
+                    flexDirection: 'row',
+                    gap: 8,
+                    justifyContent: 'center',
+                    marginTop: 14,
+                    minHeight: 48,
+                    paddingHorizontal: 16,
+                  }}>
+                  <MaterialCommunityIcons
+                    name="puzzle-outline"
+                    size={18}
+                    color={colors.onSurface}
+                  />
+                  <AppText
+                    role="labelLargeEmphasized"
+                    style={{color: colors.onSurface}}>
+                    Manage Sources & Extensions
+                  </AppText>
+                  <MaterialCommunityIcons
+                    name="chevron-right"
+                    size={17}
+                    color={colors.onSurfaceVariant}
+                  />
+                </View>
+              )}
             </Pressable>
           ) : null}
         </View>

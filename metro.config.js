@@ -43,6 +43,7 @@ const WEB_SHIMS = {
   'expo-updates': 'src/platform/web/shims/expoUpdates.ts',
   'expo-application': 'src/platform/web/shims/expoApplication.ts',
   'lottie-react-native': 'src/platform/web/shims/lottie.tsx',
+  'react-native-haptic-feedback': 'src/platform/web/shims/hapticFeedback.ts',
 };
 
 windConfig.resolver = {

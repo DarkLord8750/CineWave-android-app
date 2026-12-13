@@ -207,32 +207,35 @@ export const HeroTopButton = React.forwardRef<
         accessibilityLabel={label}
         accessibilityRole="button"
         disabled={disabled}
-        onPress={onPress}
-        android_ripple={{color: filled ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.18)', borderless: false}}
-        style={({pressed}) => ({
-          backgroundColor: filled
-            ? pressed
-              ? 'rgba(54, 54, 58, 0.94)'
-              : 'rgba(32, 32, 36, 0.82)'
-            : pressed
-              ? 'rgba(255, 255, 255, 0.18)'
-              : 'rgba(18, 18, 20, 0.72)',
-          borderRadius: 22,
-          borderCurve: 'continuous',
-          borderColor: 'rgba(255, 255, 255, 0.18)',
-          borderWidth: StyleSheet.hairlineWidth,
-          alignItems: 'center',
-          height: 44,
-          justifyContent: 'center',
-          opacity: disabled ? 0 : 1,
-          overflow: 'hidden',
-          width: 44,
-        })}>
-        <MaterialCommunityIcons
-          name={icon}
-          size={filled ? 22 : 24}
-          color={filled ? '#FFFFFF' : iconColor}
-        />
+        onPress={onPress}>
+        {({pressed}) => (
+          <View
+            style={{
+              backgroundColor: filled
+                ? pressed
+                  ? 'rgba(54, 54, 58, 0.94)'
+                  : 'rgba(28, 28, 32, 0.84)'
+                : pressed
+                  ? 'rgba(255, 255, 255, 0.18)'
+                  : 'rgba(18, 18, 20, 0.78)',
+              borderRadius: 22,
+              borderCurve: 'continuous',
+              borderColor: 'rgba(255, 255, 255, 0.18)',
+              borderWidth: StyleSheet.hairlineWidth,
+              alignItems: 'center',
+              height: 44,
+              justifyContent: 'center',
+              opacity: disabled ? 0 : 1,
+              overflow: 'hidden',
+              width: 44,
+            }}>
+            <MaterialCommunityIcons
+              name={icon}
+              size={filled ? 22 : 24}
+              color={filled ? '#FFFFFF' : iconColor}
+            />
+          </View>
+        )}
       </Pressable>
     );
   },
@@ -257,51 +260,55 @@ export const HeroSourcePill = React.forwardRef<
       accessibilityRole="button"
       accessibilityLabel="Open provider drawer"
       disabled={disabled}
-      onPress={onPress}
-      style={({pressed}) => ({
-        alignItems: 'center',
-        backgroundColor: pressed
-          ? 'rgba(42, 42, 46, 0.88)'
-          : 'rgba(18, 18, 20, 0.74)',
-        borderColor: 'rgba(255, 255, 255, 0.18)',
-        borderCurve: 'continuous',
-        borderRadius: 999,
-        borderWidth: StyleSheet.hairlineWidth,
-        flexDirection: 'row',
-        gap: 8,
-        height: 44,
-        maxWidth: 210,
-        paddingHorizontal: 12,
-      })}>
-      {providerIcon ? (
-        <ProviderIcon
-          uri={providerIcon}
-          name={providerName || 'S'}
-          size={19}
-          background="rgba(255, 255, 255, 0.12)"
-          color="#FFFFFF"
-        />
-      ) : (
+      onPress={onPress}>
+      {({pressed}) => (
         <View
           style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 3.5,
-            height: 6,
-            width: 6,
-          }}
-        />
+            alignItems: 'center',
+            backgroundColor: pressed
+              ? 'rgba(42, 42, 46, 0.88)'
+              : 'rgba(18, 18, 20, 0.78)',
+            borderColor: 'rgba(255, 255, 255, 0.18)',
+            borderCurve: 'continuous',
+            borderRadius: 999,
+            borderWidth: StyleSheet.hairlineWidth,
+            flexDirection: 'row',
+            gap: 8,
+            height: 44,
+            maxWidth: 200,
+            paddingHorizontal: 12,
+          }}>
+          {providerIcon ? (
+            <ProviderIcon
+              uri={providerIcon}
+              name={providerName || 'S'}
+              size={19}
+              background="rgba(255, 255, 255, 0.12)"
+              color="#FFFFFF"
+            />
+          ) : (
+            <View
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderRadius: 3.5,
+                height: 6,
+                width: 6,
+              }}
+            />
+          )}
+          <AppText
+            role="labelMediumEmphasized"
+            numberOfLines={1}
+            style={{color: '#F5F5F7', letterSpacing: -0.1, flexShrink: 1}}>
+            {providerName || 'Sources'}
+          </AppText>
+          <MaterialCommunityIcons
+            name="chevron-down"
+            size={16}
+            color="rgba(245, 245, 247, 0.72)"
+          />
+        </View>
       )}
-      <AppText
-        role="labelMediumEmphasized"
-        numberOfLines={1}
-        style={{color: '#F5F5F7', letterSpacing: -0.1, flexShrink: 1}}>
-        {providerName || 'Sources'}
-      </AppText>
-      <MaterialCommunityIcons
-        name="chevron-down"
-        size={16}
-        color="rgba(245, 245, 247, 0.72)"
-      />
     </Pressable>
   </View>
 ));
@@ -500,8 +507,8 @@ const Hero = memo(
     // The poster fills the space between the top buttons and the title block.
     // It is left out when that space is too small to show it well.
     const [contentHeight, setContentHeight] = useState(0);
-    // Poster mode also uses a smaller logo and title to leave it more room.
-    const posterTop = (isTV ? 24 : insets.top) + 8;
+    // Leave vertical clearance below the 44dp top bar so posters never collide with HeroSourcePill.
+    const posterTop = (isTV ? 24 : insets.top) + 64;
     const posterBottom = heroContentBottom + contentHeight + 10;
     const posterMaxWidth = Math.max(120, layout.contentWidth - layout.horizontalPadding * 2);
     const posterSize = fitArtworkSize(
@@ -928,13 +935,48 @@ const Hero = memo(
                 </TVFocusable>
               )}
               {!isTV && hero?.link ? (
-                <HeroTopButton
-                  filled
-                  icon="information-outline"
-                  iconColor="#FFFFFF"
-                  label="More info"
-                  onPress={openDetails}
-                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="More info"
+                  onPress={openDetails}>
+                  {({pressed}) => (
+                    <View
+                      style={{
+                        height: 46,
+                        borderRadius: 999,
+                        borderCurve: 'continuous',
+                        paddingHorizontal: 18,
+                        backgroundColor: pressed
+                          ? 'rgba(48, 48, 54, 0.92)'
+                          : isLight
+                            ? 'rgba(0, 0, 0, 0.08)'
+                            : 'rgba(28, 28, 32, 0.84)',
+                        borderColor: isLight
+                          ? 'rgba(0, 0, 0, 0.16)'
+                          : 'rgba(255, 255, 255, 0.18)',
+                        borderWidth: StyleSheet.hairlineWidth,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 7,
+                      }}>
+                      <MaterialCommunityIcons
+                        name="information-outline"
+                        size={19}
+                        color={isLight ? '#111113' : '#FFFFFF'}
+                      />
+                      <AppText
+                        role="labelLargeEmphasized"
+                        style={{
+                          color: isLight ? '#111113' : '#FFFFFF',
+                          fontWeight: '600',
+                          letterSpacing: -0.1,
+                        }}>
+                        More Info
+                      </AppText>
+                    </View>
+                  )}
+                </Pressable>
               ) : null}
               {showHeroLibraryButton && (
                 <HeroTopButton

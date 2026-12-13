@@ -23,6 +23,7 @@ jest.mock('../src/lib/storage/extensionStorage', () => ({
 }));
 
 import axios from 'axios';
+import {Platform} from 'react-native';
 import {extensionManager} from '../src/lib/services/ExtensionManager';
 
 const mockGet = axios.get as unknown as jest.Mock<any>;
@@ -73,5 +74,27 @@ describe('fetchManifest provider path', () => {
     expect('path' in byValue.nullPath).toBe(false);
     expect('path' in byValue.emptyPath).toBe(false);
     expect(byValue.nested.path).toBe('providers/nested');
+  });
+
+  it('omits forbidden CORS preflight cache headers on web while keeping native no-cache headers', async () => {
+    const originalOS = Platform.OS;
+    try {
+      (Platform as {OS: string}).OS = 'android';
+      mockGet.mockResolvedValueOnce({data: [entry('alpha')]});
+      await extensionManager.fetchManifest(source, true);
+      expect(mockGet.mock.calls[0]?.[1]?.headers).toEqual({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        Pragma: 'no-cache',
+        Expires: '0',
+      });
+
+      (Platform as {OS: string}).OS = 'web';
+      mockGet.mockResolvedValueOnce({data: [entry('beta')]});
+      await extensionManager.fetchManifest(source, true);
+      expect(mockGet.mock.calls[1]?.[0]).toContain('?t=');
+      expect(mockGet.mock.calls[1]?.[1]?.headers).toEqual({});
+    } finally {
+      (Platform as {OS: string}).OS = originalOS;
+    }
   });
 });

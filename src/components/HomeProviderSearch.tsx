@@ -164,19 +164,23 @@ export default function HomeProviderSearch({searchActive, setSearchActive}: {sea
                 setSearchActive(false);
                 setSearchText('');
                 setSuggestions([]);
-              }}
-              style={({pressed}) => ({
-                alignItems: 'center',
-                height: 48,
-                justifyContent: 'center',
-                opacity: pressed ? 0.62 : 1,
-                width: 44,
-              })}>
-              <MaterialCommunityIcons
-                name="arrow-left"
-                size={26}
-                color={colors.onSurface}
-              />
+              }}>
+              {({pressed}) => (
+                <View
+                  style={{
+                    alignItems: 'center',
+                    height: 48,
+                    justifyContent: 'center',
+                    opacity: pressed ? 0.62 : 1,
+                    width: 44,
+                  }}>
+                  <MaterialCommunityIcons
+                    name="arrow-left"
+                    size={26}
+                    color={colors.onSurface}
+                  />
+                </View>
+              )}
             </Pressable>
           )}
 
