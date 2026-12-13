@@ -18,6 +18,7 @@ import SearchField, {type SearchFieldRef} from '../../components/ui/SearchField'
 import SettingsRow from '../../components/ui/SettingsRow';
 import SettingsSection from '../../components/ui/SettingsSection';
 import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../../components/ui/LiquidGlassTopBar';
+import BrandLogo from '../../components/ui/BrandLogo';
 import {useSettingsTopBlur} from '../../components/ui/SettingsTopBlur';
 import AppText from '../../components/ui/Text';
 import {useFloatingTabBarInset} from '../../components/navigation/FloatingTabBarInsetContext';
@@ -424,6 +425,7 @@ const Settings = ({navigation}: Props) => {
         title="Settings"
         subtitle="CineWave preferences & sources"
         maxWidth={layout.readableMaxWidth}
+        rightAccessory={<BrandLogo variant="symbol" size={22} />}
       />
     </ScreenSafeArea>
   );

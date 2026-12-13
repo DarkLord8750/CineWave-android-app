@@ -13,6 +13,7 @@ module.exports = {
     '^expo-modules-core$': '<rootDir>/__mocks__/expo-modules-core.js',
     '^expo-constants$': '<rootDir>/__mocks__/expo-constants.js',
     '^expo-application$': '<rootDir>/__mocks__/expo-application.js',
+    '^lottie-react-native$': '<rootDir>/__mocks__/lottie-react-native.js',
     '^@expo/ui/jetpack-compose$':
       '<rootDir>/__mocks__/expo-ui-jetpack-compose.js',
     '^@expo/ui/jetpack-compose/modifiers$':

@@ -42,6 +42,7 @@ const WEB_SHIMS = {
   'expo-document-picker': 'src/platform/web/shims/expoDocumentPicker.ts',
   'expo-updates': 'src/platform/web/shims/expoUpdates.ts',
   'expo-application': 'src/platform/web/shims/expoApplication.ts',
+  'lottie-react-native': 'src/platform/web/shims/lottie.tsx',
 };
 
 windConfig.resolver = {

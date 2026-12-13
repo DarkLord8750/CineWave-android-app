@@ -41,10 +41,10 @@ import com.zoontek.rnbootsplash.R as BootSplashR
  * hide request have completed.
  */
 internal object AnimatedSplashHandoff {
-    private const val DRAW_DURATION_MS = 1100L
-    private const val ENTER_ANIMATION_FALLBACK_MS = 650L
-    private const val ANIMATION_END_BUFFER_MS = 300L
-    private const val FADE_OUT_DURATION_MS = 200L
+    private const val DRAW_DURATION_MS = 0L
+    private const val ENTER_ANIMATION_FALLBACK_MS = 150L
+    private const val ANIMATION_END_BUFFER_MS = 0L
+    private const val FADE_OUT_DURATION_MS = 160L
     private const val HARD_CAP_MS = 3500L
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -55,7 +55,7 @@ internal object AnimatedSplashHandoff {
     private var lifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
     private var dialog: AnimatedSplashDialog? = null
     private var container: FrameLayout? = null
-    private var animatedDrawable: AnimatedVectorDrawable? = null
+    private var animatedDrawable: Drawable? = null
     private var animationCallback: Animatable2.AnimationCallback? = null
 
     private var dialogShown = false
@@ -101,7 +101,8 @@ internal object AnimatedSplashHandoff {
         dialogShown = false
         enterAnimationCompleted = false
         animationStarted = false
-        animationFinished = false
+        // Hand off immediately when JS mounts the Lottie launch screen.
+        animationFinished = true
         hideRequested = false
         hideFade = true
         hiding = false
@@ -195,7 +196,7 @@ internal object AnimatedSplashHandoff {
     private fun loadAnimatedDrawable(
         activity: Activity,
         @StyleRes bootTheme: Int,
-    ): AnimatedVectorDrawable? {
+    ): Drawable? {
         val drawableRes = when (bootTheme) {
             R.style.BootTheme_Tomato -> R.drawable.bootsplash_animated_tomato
             R.style.BootTheme_Gray -> R.drawable.bootsplash_animated_gray
@@ -203,16 +204,16 @@ internal object AnimatedSplashHandoff {
             R.style.BootTheme_Lavender -> R.drawable.bootsplash_animated_lavender
             else -> R.drawable.bootsplash_animated_white
         }
-        return ContextCompat.getDrawable(activity, drawableRes)?.mutate() as? AnimatedVectorDrawable
+        return ContextCompat.getDrawable(activity, drawableRes)?.mutate()
     }
 
     private fun createSplashContainer(
         activity: Activity,
         backgroundColor: Int,
-        avd: AnimatedVectorDrawable,
+        drawable: Drawable,
     ): FrameLayout {
         val imageView = ImageView(activity).apply {
-            setImageDrawable(avd)
+            setImageDrawable(drawable)
             scaleType = ImageView.ScaleType.CENTER
         }
         val logoParams = FrameLayout.LayoutParams(
@@ -259,22 +260,27 @@ internal object AnimatedSplashHandoff {
 
     private fun startAnimationIfReady() {
         if (!active || !dialogShown || animationStarted) return
-        val avd = animatedDrawable ?: run {
+        val drawable = animatedDrawable ?: run {
             onAnimationFinished()
             return
         }
         animationStarted = true
         mainHandler.removeCallbacks(enterFallbackRunnable)
 
-        val callback = object : Animatable2.AnimationCallback() {
-            override fun onAnimationEnd(drawable: Drawable?) {
-                mainHandler.post { onAnimationFinished() }
+        val avd = drawable as? AnimatedVectorDrawable
+        if (avd != null) {
+            val callback = object : Animatable2.AnimationCallback() {
+                override fun onAnimationEnd(d: Drawable?) {
+                    mainHandler.post { onAnimationFinished() }
+                }
             }
+            animationCallback = callback
+            avd.registerAnimationCallback(callback)
+            mainHandler.postDelayed(animationEndFallbackRunnable, DRAW_DURATION_MS + ANIMATION_END_BUFFER_MS)
+            avd.start()
+        } else {
+            onAnimationFinished()
         }
-        animationCallback = callback
-        avd.registerAnimationCallback(callback)
-        mainHandler.postDelayed(animationEndFallbackRunnable, DRAW_DURATION_MS + ANIMATION_END_BUFFER_MS)
-        avd.start()
     }
 
     private fun onAnimationFinished() {
@@ -309,7 +315,7 @@ internal object AnimatedSplashHandoff {
         mainHandler.removeCallbacks(animationEndFallbackRunnable)
         mainHandler.removeCallbacks(hardCapRunnable)
 
-        animatedDrawable?.let { avd ->
+        (animatedDrawable as? AnimatedVectorDrawable)?.let { avd ->
             animationCallback?.let { avd.unregisterAnimationCallback(it) }
             if (avd.isRunning) {
                 avd.stop()

@@ -16,6 +16,7 @@ import {getEmbeddedAppExtra} from '../lib/appBuildConfig';
 import {showAppDialog} from '../lib/zustand/appDialogStore';
 import {getCrashlytics, isFirebaseNativeReady} from '../lib/utils/firebaseSafe';
 import {hideBootSplash} from '../lib/utils/bootSplash';
+import BrandLogo from './ui/BrandLogo';
 
 interface GlobalErrorBoundaryProps {
   children: React.ReactNode;
@@ -401,7 +402,16 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
           </View>
         </View>
 
-        <View style={{marginTop: 28, paddingTop: 18, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)'}}>
+        <View
+          style={{
+            alignItems: 'center',
+            marginTop: 28,
+            paddingTop: 18,
+            borderTopWidth: 1,
+            borderTopColor: 'rgba(255,255,255,0.08)',
+            gap: 10,
+          }}>
+          <BrandLogo variant="horizontal" height={20} tone="dark" />
           <Text style={{color: '#64748B', fontSize: 12, textAlign: 'center'}}>
             CineWave {Application.nativeApplicationVersion} ({Application.nativeBuildVersion})
           </Text>

@@ -1,0 +1,1 @@
+Use approved/ as visual source and animation/CineWave-smooth.json for the candidate launch animation. Archive is reference only. PNGs are generated artwork, not verified production-ready icons: inspect, crop padding, normalize geometry, and derive native assets as required. Test animation compatibility before shipping. Do not use concept boards as actual logos.

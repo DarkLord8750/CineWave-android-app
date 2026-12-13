@@ -185,6 +185,7 @@ import SearchField, {type SearchFieldRef} from '../../components/ui/SearchField'
 import SettingsRow from '../../components/ui/SettingsRow';
 import SettingsSection from '../../components/ui/SettingsSection';
 import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../../components/ui/LiquidGlassTopBar';
+import BrandLogo from '../../components/ui/BrandLogo';
 import {useSettingsTopBlur} from '../../components/ui/SettingsTopBlur';
 import AppText from '../../components/ui/Text';
 import {useM3Colors} from '../../theme/M3PaletteContext';
@@ -593,6 +594,7 @@ const Settings = ({navigation}: Props) => {
           title="Settings"
           subtitle="CineWave preferences & sources"
           maxWidth={isTV ? layout.tvContentMaxWidth : layout.readableMaxWidth}
+          rightAccessory={<BrandLogo variant="symbol" size={22} />}
         />
       </TVFocusGuide>
     </ScreenSafeArea>

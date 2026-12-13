@@ -214,22 +214,37 @@ const writeLauncherResources = resRoot => {
   fs.mkdirSync(drawableV26, {recursive: true});
   for (const variant of variants) {
     const id = variant.id.toLowerCase();
+    const tintAttrs =
+      id === 'white'
+        ? ''
+        : `\n        android:tint="${variant.color}"\n        android:tintMode="src_in"`;
     fs.writeFileSync(
       path.join(drawable, `ic_launcher_foreground_${id}.xml`),
       `<inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:inset="3%">
     <bitmap
         android:gravity="fill"
-        android:src="@mipmap/ic_launcher_foreground"
-        android:tint="${variant.color}"
-        android:tintMode="src_in" />
+        android:src="@mipmap/ic_launcher_foreground"${tintAttrs} />
 </inset>\n`,
     );
     fs.writeFileSync(
       path.join(drawableV26, `ic_launcher_${id}.xml`),
       `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/iconBackground" />
+    <background android:drawable="@mipmap/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground_${id}" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>\n`,
+    );
+  }
+  const anydpiV26 = path.join(resRoot, 'mipmap-anydpi-v26');
+  fs.mkdirSync(anydpiV26, {recursive: true});
+  for (const fileName of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
+    fs.writeFileSync(
+      path.join(anydpiV26, fileName),
+      `<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
 </adaptive-icon>\n`,
     );
   }
@@ -244,6 +259,24 @@ const copyTvBannerResources = (projectRoot, resRoot) => {
       path.join(projectRoot, 'assets', 'tv-banners', filename),
       path.join(targetDir, filename),
     );
+  }
+};
+
+const copyBootSplashBitmaps = (projectRoot, resRoot) => {
+  for (const density of ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+    const src = path.join(
+      projectRoot,
+      'assets',
+      'bootsplash',
+      'android',
+      `drawable-${density}`,
+      'bootsplash_logo.png',
+    );
+    if (!fs.existsSync(src)) continue;
+    const dstDir = path.join(resRoot, `drawable-${density}`);
+    fs.mkdirSync(dstDir, {recursive: true});
+    fs.copyFileSync(src, path.join(dstDir, 'bootsplash_logo.png'));
+    fs.copyFileSync(src, path.join(dstDir, 'splashscreen_logo.png'));
   }
 };
 
@@ -279,6 +312,7 @@ const withLauncherResources = config =>
       );
       writeLauncherResources(resRoot);
       copyTvBannerResources(projectRoot, resRoot);
+      copyBootSplashBitmaps(projectRoot, resRoot);
       writeSplashVectorResources(projectRoot, resRoot, variants);
       patchGeneratedBootSplashFiles(
         projectRoot,

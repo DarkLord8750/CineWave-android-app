@@ -155,10 +155,11 @@ module.exports = () => {
       autolinking: {exclude: ['expo-splash-screen']},
       plugins,
       slug: 'cinewave',
+      icon: './assets/cinewave-app-icon.png',
       version: process.env.VEGA_NIGHTLY_DATE
         ? `${appVersion}-nightly.${process.env.VEGA_NIGHTLY_DATE}`
         : appVersion,
-      runtimeVersion: '5.6.1-native.1',
+      runtimeVersion: '5.7.0-native.1',
       updates: {
         enabled: true,
         url: process.env.EXPO_PUBLIC_OTA_URL || 'https://ota.vega-app.in/api/ota/manifest',
@@ -218,7 +219,9 @@ module.exports = () => {
         allowBackup: true,
         adaptiveIcon: {
           foregroundImage: './assets/adaptive_icon.png',
-          backgroundColor: '#000000',
+          backgroundImage: './assets/adaptive_icon_background.png',
+          monochromeImage: './assets/adaptive_icon.png',
+          backgroundColor: '#0A0A0A',
         },
         launchMode: 'singleTask',
         supportsPictureInPicture: true,
@@ -236,7 +239,7 @@ module.exports = () => {
       web: {
         bundler: 'metro',
         output: 'single',
-        favicon: './assets/ios/icon.png',
+        favicon: './assets/favicon.png',
       },
       extra: {
         vegaCastServiceUrl:

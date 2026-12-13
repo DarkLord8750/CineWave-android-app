@@ -20,6 +20,7 @@ import {useM3Colors} from '../../../theme/M3PaletteContext';
 import {isLightHex, M3_SEEDS, readableOnColor} from '../../../theme/seeds';
 import BackgroundStylePicker from './BackgroundStylePicker';
 import ThemeModeSelector from './ThemeModeSelector';
+import BrandLogo from '../../../components/ui/BrandLogo';
 
 const HEX6_REGEX = /^#[0-9a-f]{6}$/i;
 
@@ -354,11 +355,19 @@ const AppearancePreference = () => {
                         borderWidth: isSelected ? 2.5 : 1,
                       },
                     ]}>
-                    <MaterialCommunityIcons
-                      name={isSelected ? 'check' : 'movie-open-outline'}
-                      size={20}
-                      color={contrastColor}
-                    />
+                    {isSelected ? (
+                      <MaterialCommunityIcons
+                        name="check"
+                        size={20}
+                        color={contrastColor}
+                      />
+                    ) : (
+                      <BrandLogo
+                        variant="symbol"
+                        size={18}
+                        tone={contrastColor === '#FFFFFF' ? 'dark' : 'light'}
+                      />
+                    )}
                   </View>
                 );
 

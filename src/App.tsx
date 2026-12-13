@@ -120,6 +120,7 @@ import {
   isTabRouteOnSubpage,
 } from './components/navigation/FloatingTabBarInsetContext';
 import AppDialogHost from './components/AppDialogHost';
+import LaunchSplashScreen from './components/LaunchSplashScreen';
 import TitlePreviewHost from './components/TitlePreviewHost';
 import {RemoteVolumeToast} from './components/remote-player/RemoteVolumeToast';
 import useTitlePreviewStore from './lib/zustand/titlePreviewStore';
@@ -775,9 +776,11 @@ function TabStack() {
 }
 
 function ThemedAppShell({
+  isAppReady,
   onReady,
   onStateChange,
 }: {
+  isAppReady: boolean;
   onReady: () => void;
   onStateChange: () => void;
 }) {
@@ -836,6 +839,7 @@ function ThemedAppShell({
               mounted for the app lifetime: every provider call is dispatched
               into it. */}
             <ProviderSandboxHost />
+            <LaunchSplashScreen isAppReady={isAppReady} />
           </GestureHandlerRootView>
         </QueryClientProvider>
       </GlobalErrorBoundary>
@@ -844,6 +848,7 @@ function ThemedAppShell({
 }
 
 const App = () => {
+  const [isAppReady, setIsAppReady] = useState(false);
   useEffect(()=>{
     void Linking.getInitialURL().then(url=>{if(url)vegaCastService.handleInvitation(url);});
     const subscription=Linking.addEventListener('url',event=>{vegaCastService.handleInvitation(event.url);});
@@ -1118,8 +1123,7 @@ const App = () => {
     if (pendingInfoNavigation) {
       openInfoScreen(pendingInfoNavigation);
     }
-    // Hide bootsplash
-    await hideBootSplash({fade: true});
+    setIsAppReady(true);
     const initialSource = pendingAddSource ?? (await getInitialSourceIntent());
     if (initialSource) {
       openAddSourceScreen(initialSource);
@@ -1148,6 +1152,7 @@ const App = () => {
     <SafeAreaProvider>
       <M3ThemeProvider>
         <ThemedAppShell
+          isAppReady={isAppReady}
           onReady={handleNavigationReady}
           onStateChange={handleNavigationStateChange}
         />

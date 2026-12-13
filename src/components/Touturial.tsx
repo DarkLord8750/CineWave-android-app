@@ -1,4 +1,4 @@
-import {View, Text, TouchableOpacity, UIManager, findNodeHandle} from 'react-native';
+import {View, Text, UIManager, findNodeHandle} from 'react-native';
 import React from 'react';
 import {useState} from 'react';
 import useContentStore from '../lib/zustand/contentStore';
@@ -16,6 +16,7 @@ import {useM3Colors} from '../theme/M3PaletteContext';
 import * as DocumentPicker from 'expo-document-picker';
 import {TVFocusable} from './tv';
 import {isTV} from '../lib/tv/constants';
+import BrandLogo from './ui/BrandLogo';
 
 const Tutorial = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
@@ -126,11 +127,10 @@ const Tutorial = () => {
       <Animated.View
         entering={FadeInRight.duration(500)}
         className="rounded-2xl p-6 w-full max-w-sm items-center">
-        <MaterialCommunityIcons
-          name="package-variant-closed"
+        <BrandLogo
+          variant="symbol"
           size={64}
-          color={colors.onSurfaceVariant}
-          style={{marginBottom: 16}}
+          style={{marginBottom: 18}}
         />
         <Text
           style={{

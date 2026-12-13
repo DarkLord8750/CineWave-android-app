@@ -19,6 +19,7 @@ import {StyleSheet as DrawerStyleSheet} from 'react-native';
 import useThemeStore from '../lib/zustand/themeStore';
 import useNavigationPreferencesStore from '../lib/zustand/navigationPreferencesStore';
 import {isLightHex} from '../theme/seeds';
+import BrandLogo from './ui/BrandLogo';
 
 interface ProviderDrawerProps {
   onClose: () => void;
@@ -118,17 +119,11 @@ const ProviderDrawer = ({
           paddingTop: isTV ? 28 : insets.top + 14,
         }}>
         <View style={{flex: 1, paddingRight: 8}}>
-          <Text
-            style={{
-              color: primary,
-              fontSize: 11,
-              fontWeight: '700',
-              letterSpacing: 1.1,
-              textTransform: 'uppercase',
-              marginBottom: 4,
-            }}>
-            CineWave
-          </Text>
+          <BrandLogo
+            variant="horizontal"
+            height={18}
+            style={{marginBottom: 8}}
+          />
           <Text
             className="text-2xl font-bold"
             style={{color: colors.onSurface, letterSpacing: -0.4}}>

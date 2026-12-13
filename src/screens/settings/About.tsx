@@ -1,7 +1,7 @@
 import {Platform} from 'react-native';
 import {SettingsSearchScrollView} from '../../components/ui/SettingsSearchTarget';
 import {useFocusEffect} from '@react-navigation/native';
-import {View, Linking, BackHandler, findNodeHandle} from 'react-native';
+import {View, Linking, BackHandler, StyleSheet, findNodeHandle} from 'react-native';
 import {Toast} from '../../platform/feedback';
 // import pkg from '../../../package.json';
 import React, {useState, useRef, useCallback} from 'react';
@@ -16,6 +16,7 @@ import SettingsSection from '../../components/ui/SettingsSection';
 import SettingsSwitchRow from '../../components/ui/SettingsSwitchRow';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../../components/ui/LiquidGlassTopBar';
+import BrandLogo from '../../components/ui/BrandLogo';
 import {useSettingsTopBlur} from '../../components/ui/SettingsTopBlur';
 import LoadingIndicator from '../../components/ui/LoadingIndicator';
 import useAppDialogStore, {
@@ -452,6 +453,20 @@ const About = ({navigation}: any) => {
           paddingBottom: 40,
         }}
         showsVerticalScrollIndicator={false}>
+
+        <View
+          style={{
+            alignItems: 'center',
+            backgroundColor: colors.surfaceContainerLow,
+            borderColor: colors.outlineVariant,
+            borderRadius: 20,
+            borderWidth: StyleSheet.hairlineWidth,
+            marginBottom: 20,
+            paddingHorizontal: 20,
+            paddingVertical: 22,
+          }}>
+          <BrandLogo variant="horizontal" height={28} />
+        </View>
 
         <SettingsSection title="App">
           {Platform.OS === 'ios' && <SettingsRow title="Playback components"
