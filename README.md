@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/tv-banner.png" width="320" alt="CineWave" />
+  <img src="./assets/CineWave-brand-assets/approved/desktop-logo-light.png" width="320" alt="CineWave" />
 </p>
 
 <h1 align="center">CineWave</h1>
