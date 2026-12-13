@@ -4,7 +4,6 @@ import {
   getResponsiveLayout,
   getTargetGridCardWidth,
   getWindowSizeClass,
-  NAV_RAIL_MOBILE_WIDTH,
   NAV_RAIL_TV_WIDTH,
 } from '../src/lib/layout/responsive';
 
@@ -28,7 +27,7 @@ describe('responsive layout utility', () => {
     expect(layout.isTablet).toBe(false);
     expect(layout.isRail).toBe(false);
     expect(layout.horizontalPadding).toBe(18);
-    expect(layout.heroHeight).toBe(473);
+    expect(layout.heroHeight).toBe(523);
     expect(layout.backdropHeight).toBe(370);
     expect(layout.cardScale).toBe(1);
   });

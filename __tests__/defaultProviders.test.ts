@@ -99,12 +99,12 @@ describe('preinstalled Zenda-Cross repository and plugins', () => {
 
       const state = useContentStore.getState();
       expect(state.installedProviders).toHaveLength(7);
-      expect(state.provider.value).toBe('castle');
+      expect(state.provider.value).toBe('movieBoxWeb');
 
-      extensionStorage.uninstallProvider('castle', 'Zenda-Cross');
+      extensionStorage.uninstallProvider('movieBoxWeb', 'Zenda-Cross');
       expect(seedDefaultProviders()).toBe(false);
       expect(
-        extensionStorage.getInstalledProviders().some(p => p.value === 'castle'),
+        extensionStorage.getInstalledProviders().some(p => p.value === 'movieBoxWeb'),
       ).toBe(false);
     });
   });

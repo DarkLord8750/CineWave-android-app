@@ -237,7 +237,7 @@ export const GlassTabBar = React.memo(function GlassTabBar({
   const pillHeight = showLabels
     ? GLASS_BAR_HEIGHT_WITH_LABELS
     : GLASS_BAR_HEIGHT_COMPACT;
-  const selectionRadius = showLabels ? 14 : 12;
+  const selectionRadius = 999;
   const compactText = items.length >= 5 || windowWidth < 360;
   const dockBottomPadding = Math.max(insets.bottom, 6);
   const dockMaxWidth = windowWidth >= 600 ? 640 : undefined;
@@ -318,6 +318,57 @@ export const GlassTabBar = React.memo(function GlassTabBar({
                 {width: tabWidth, borderRadius: selectionRadius},
                 lens,
               ]}>
+              {!reduceTransparency && (
+                <>
+                  <LinearGradient
+                    colors={
+                      isLight
+                        ? [
+                            'rgba(255, 255, 255, 0.88)',
+                            'rgba(255, 255, 255, 0.34)',
+                            'rgba(210, 212, 218, 0.16)',
+                            'rgba(255, 255, 255, 0.60)',
+                          ]
+                        : [
+                            'rgba(255, 255, 255, 0.24)',
+                            'rgba(255, 255, 255, 0.08)',
+                            'rgba(255, 255, 255, 0.02)',
+                            'rgba(255, 255, 255, 0.14)',
+                          ]
+                    }
+                    locations={[0, 0.34, 0.7, 1]}
+                    start={{x: 0.15, y: 0}}
+                    end={{x: 0.85, y: 1}}
+                    style={[StyleSheet.absoluteFill, {borderRadius: selectionRadius}]}
+                  />
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 1,
+                      left: 10,
+                      right: 10,
+                      height: 1.5,
+                      borderRadius: 999,
+                      backgroundColor: isLight
+                        ? 'rgba(255, 255, 255, 0.95)'
+                        : 'rgba(255, 255, 255, 0.56)',
+                    }}
+                  />
+                  <View
+                    style={{
+                      position: 'absolute',
+                      bottom: 1.5,
+                      left: 14,
+                      right: 14,
+                      height: 1,
+                      borderRadius: 999,
+                      backgroundColor: isLight
+                        ? 'rgba(255, 255, 255, 0.55)'
+                        : 'rgba(255, 255, 255, 0.22)',
+                    }}
+                  />
+                </>
+              )}
               <Animated.View
                 pointerEvents="none"
                 style={[
@@ -376,21 +427,28 @@ const styles = StyleSheet.create({
   },
   glassSelection: {
     position: 'absolute',
-    top: 6,
-    bottom: 6,
+    top: 5,
+    bottom: 5,
     start: GLASS_BAR_PADDING,
-    borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderColor: 'rgba(255, 255, 255, 0.14)',
+    overflow: 'hidden',
+    borderWidth: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: 'rgba(255, 255, 255, 0.34)',
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 4},
+    shadowOpacity: 0.42,
+    shadowRadius: 8,
+    elevation: 4,
   },
   lightGlassSelection: {
-    backgroundColor: 'rgba(20, 20, 24, 0.06)',
-    borderColor: 'rgba(20, 20, 24, 0.08)',
+    backgroundColor: 'rgba(255, 255, 255, 0.42)',
+    borderColor: 'rgba(255, 255, 255, 0.86)',
+    shadowOpacity: 0.14,
   },
   glassSelectionHighlight: {
     borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: 'rgba(255, 255, 255, 0.45)',
   },
   lightGlassSelectionHighlight: {
     backgroundColor: 'rgba(255, 255, 255, 0.30)',

@@ -49,7 +49,6 @@ import {settingsStorage} from '../src/lib/storage/SettingsStorage';
 import {
   isWarpSupported,
   startWarp,
-  stopWarp,
   toggleWarp,
   syncWarpSettings,
 } from '../src/lib/services/warpService';
@@ -60,7 +59,9 @@ describe('WARP service & storage', () => {
     jest.clearAllMocks();
   });
 
-  it('defaults warp to disabled', () => {
+  it('defaults warp to enabled while keeping explicit opt-out respected', () => {
+    expect(settingsStorage.isWarpEnabled()).toBe(true);
+    settingsStorage.setWarpEnabled(false);
     expect(settingsStorage.isWarpEnabled()).toBe(false);
   });
 
@@ -103,10 +104,13 @@ describe('WARP service & storage', () => {
     expect(status).toEqual({running: true, port: 8086});
   });
 
-  it('syncs warp settings on startup when enabled', async () => {
+  it('syncs warp settings on startup when enabled and ignores native startup failures safely', async () => {
     settingsStorage.setWarpEnabled(true);
     mockStartWarp.mockResolvedValueOnce({running: true, port: 8086});
     await syncWarpSettings();
     expect(mockStartWarp).toHaveBeenCalledTimes(1);
+
+    mockStartWarp.mockRejectedValueOnce(new Error('Permission denied'));
+    await expect(syncWarpSettings()).resolves.toBeUndefined();
   });
 });

@@ -2017,27 +2017,27 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       <TVTouchable
         accessibilityRole="button"
         accessibilityLabel={`${accessibilityName}, ${label}`}
-        focusBorderRadius={12}
+        focusBorderRadius={14}
         onPress={onPress}
         style={{
-          minHeight: 48,
-          paddingHorizontal: 16,
-          paddingVertical: 12,
+          minHeight: 46,
+          paddingHorizontal: 14,
+          paddingVertical: 10,
           marginBottom: 10,
-          borderRadius: 12,
+          borderRadius: 14,
           borderWidth: 1,
           borderColor: colors.outlineVariant,
           backgroundColor: colors.surfaceContainerHigh,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 12,
+          gap: 10,
         }}>
         <Text
           numberOfLines={1}
-          style={{flex: 1, color: colors.onSurface, fontSize: 16}}>
+          style={{flex: 1, color: colors.onSurface, fontSize: 15, fontWeight: '600'}}>
           {label}
         </Text>
-        <MaterialCommunityIcons name="menu-down" size={24} color={colors.primary} />
+        <MaterialCommunityIcons name="chevron-down" size={20} color={colors.primary} />
       </TVTouchable>
   );
   const renderSeasonField = () =>

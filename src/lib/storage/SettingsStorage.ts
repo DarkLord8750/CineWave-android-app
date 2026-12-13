@@ -943,7 +943,7 @@ export class SettingsStorage {
 
   // Cloudflare WARP
   isWarpEnabled(): boolean {
-    return mainStorage.getBool(SettingsKeys.WARP_ENABLED, false);
+    return mainStorage.getBool(SettingsKeys.WARP_ENABLED, true);
   }
 
   setWarpEnabled(enabled: boolean): void {
@@ -952,7 +952,7 @@ export class SettingsStorage {
 
   // ByeDPI Anti-DPI
   isByeDpiEnabled(): boolean {
-    return mainStorage.getBool(SettingsKeys.BYEDPI_ENABLED, true);
+    return mainStorage.getBool(SettingsKeys.BYEDPI_ENABLED, false);
   }
 
   setByeDpiEnabled(enabled: boolean): void {

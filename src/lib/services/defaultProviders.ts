@@ -140,8 +140,8 @@ type BundledModuleSet = {
 export const pickPreferredInitialProvider = (
   installed: ProviderExtension[],
 ): ProviderExtension =>
-  installed.find(p => p.value === 'castle') ||
   installed.find(p => p.value === 'movieBoxWeb') ||
+  installed.find(p => p.value === 'castle') ||
   installed.find(p => p.value === 'netflixMirror') ||
   installed[0] ||
   EMPTY_PROVIDER;

@@ -23,7 +23,6 @@ export interface DetailsHeroProps {
 export default function DetailsHero({
   title,
   backgroundImage,
-  posterLike,
   backdropReady,
   hasArtwork,
   synopsis,
@@ -35,15 +34,6 @@ export default function DetailsHero({
   const colors = useM3Colors();
   const focusBorderColor = useTVFocusBorderColor();
   const [readMore, setReadMore] = useState(false);
-  const [titleHeight, setTitleHeight] = useState(0);
-
-  const posterTop = isTV ? 24 : insets.top + 12;
-  const posterBottom = 12 + titleHeight + 12;
-  const showPoster =
-    posterLike &&
-    !!backgroundImage &&
-    titleHeight > 0 &&
-    340 - posterTop - posterBottom >= 110;
 
   return (
     <>
@@ -54,47 +44,15 @@ export default function DetailsHero({
             className="h-[340px] w-full"
             resizeMode="cover"
             resizeMethod="resize"
-            blurRadius={posterLike ? 18 : 0}
-            style={{opacity: posterLike ? 0.75 : 1}}
           />
         ) : null}
       </View>
       <View className="relative h-[340px] w-full">
         <LinearGradient
-          colors={['rgba(0,0,0,0.08)', 'rgba(0,0,0,0.18)', colors.background]}
-          locations={[0, 0.55, 1]}
+          colors={['rgba(0,0,0,0.44)', 'rgba(0,0,0,0.10)', 'rgba(0,0,0,0.62)', colors.background]}
+          locations={[0, 0.28, 0.68, 1]}
           className="absolute h-full w-full"
         />
-        {showPoster ? (
-          <View
-            pointerEvents="none"
-            style={{
-              alignItems: 'center',
-              bottom: posterBottom,
-              left: 0,
-              position: 'absolute',
-              right: 0,
-              top: posterTop,
-            }}>
-            <View
-              style={{
-                aspectRatio: 2 / 3,
-                borderColor: 'rgba(255, 255, 255, 0.22)',
-                borderRadius: 16,
-                borderWidth: 1,
-                elevation: 14,
-                height: '100%',
-                overflow: 'hidden',
-              }}>
-              <Image
-                source={{uri: backgroundImage}}
-                resizeMode="cover"
-                resizeMethod="resize"
-                style={{height: '100%', width: '100%'}}
-              />
-            </View>
-          </View>
-        ) : null}
         <TVFocusable
           hasTVPreferredFocus={isTV}
           accessibilityRole="button"
@@ -125,10 +83,19 @@ export default function DetailsHero({
         <View
           className="absolute bottom-3 right-0 w-full px-5"
           onLayout={event => {
-            const height = event.nativeEvent.layout.height;
-            setTitleHeight(height);
-            onTitleLayout?.(height);
+            onTitleLayout?.(event.nativeEvent.layout.height);
           }}>
+          <Text
+            style={{
+              color: colors.onSurfaceVariant,
+              fontSize: 10.5,
+              fontWeight: '700',
+              letterSpacing: 1.8,
+              marginBottom: 4,
+              textTransform: 'uppercase',
+            }}>
+            Offline Library
+          </Text>
           <Text
             className="text-3xl font-bold capitalize"
             style={{color: colors.onBackground}}>
@@ -139,32 +106,8 @@ export default function DetailsHero({
       </View>
 
       {synopsis ? (
-        <View className="px-5 pt-3" style={{backgroundColor: colors.background}}>
-          <View
-            style={{
-              backgroundColor: colors.surfaceContainerLow,
-              borderColor: colors.outlineVariant,
-              borderCurve: 'continuous',
-              borderRadius: 20,
-              borderWidth: StyleSheet.hairlineWidth,
-              marginBottom: 20,
-              padding: 16,
-            }}>
-            <Text
-              style={{
-                color: colors.onSurfaceVariant,
-                fontSize: 11,
-                fontWeight: '700',
-                letterSpacing: 1.4,
-                textTransform: 'uppercase',
-              }}>
-              Offline Library
-            </Text>
-            <Text
-              className="mt-0.5 mb-2 text-lg font-bold"
-              style={{color: colors.onBackground, letterSpacing: -0.3}}>
-              Overview
-            </Text>
+        <View className="px-5 pt-2 pb-4" style={{backgroundColor: colors.background}}>
+          <View>
             <Text
               className="text-sm leading-5"
               style={{color: colors.onSurfaceVariant}}>

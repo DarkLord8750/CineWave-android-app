@@ -172,9 +172,7 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
     meta?.background ||
     info?.image ||
     'https://placehold.jp/24/363636/ffffff/900x1200.png?text=CineWave';
-  // Posters and small images are blurred behind the page, with the sharp
-  // poster shown in the header instead of stretched across it.
-  const {ready: backdropReady, posterLike: backdropPosterLike, aspectRatio: backdropAspectRatio} =
+  const {ready: backdropReady, aspectRatio: backdropAspectRatio} =
     useArtworkShape(backgroundImage);
 
   // Register only while this screen is focused. A hidden screen in a
@@ -441,10 +439,8 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
                 source={{uri: backgroundImage}}
                 resizeMode="cover"
                 resizeMethod="resize"
-                blurRadius={backdropPosterLike ? 18 : 0}
                 style={{
                   height: backdropHeight,
-                  opacity: backdropPosterLike ? 0.75 : 1,
                   width: '100%',
                 }}
               />
@@ -463,7 +459,6 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
               <>
                 <ContentOverview
                   backgroundImage={backgroundImage}
-                  headerPoster={backdropPosterLike ? backgroundImage : undefined}
                   headerPosterAspectRatio={backdropAspectRatio}
                   genres={meta?.genres}
                   inLibrary={inLibrary}
@@ -504,7 +499,7 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
                   style={{
                     backgroundColor: detailColors.background,
                     paddingHorizontal: layout.horizontalPadding,
-                    paddingTop: 24,
+                    paddingTop: 14,
                   }}>
                   <View
                     style={{

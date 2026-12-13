@@ -1,5 +1,4 @@
 import {normalizeContentTags} from '../../../lib/contentTags';
-import {fitArtworkSize} from '../../../lib/artworkLayout';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import React, {useEffect, useMemo, useState} from 'react';
@@ -137,31 +136,32 @@ const InfoAction = ({
           }
         }
       }}
-      borderRadius={16}
-      focusScale={1.05}
+      borderRadius={12}
+      focusScale={1.04}
       focusedStyle={{
-        backgroundColor: colors.surfaceContainerHigh ?? 'rgba(255, 255, 255, 0.12)',
+        backgroundColor: colors.surfaceContainerHigh ?? 'rgba(255, 255, 255, 0.14)',
       }}
       accessibilityLabel={label}
       onPress={onPress}
       style={{
         alignItems: 'center',
         borderCurve: 'continuous',
-        borderRadius: 16,
+        borderRadius: 12,
         flex: 1,
+        flexDirection: 'row',
+        gap: 6,
         justifyContent: 'center',
-        minHeight: 72,
-        paddingHorizontal: 6,
-        paddingVertical: 10,
+        minHeight: 44,
+        paddingHorizontal: 8,
+        paddingVertical: 8,
       }}>
-      <MaterialCommunityIcons name={icon} size={23} color={colors.primary} />
+      <MaterialCommunityIcons name={icon} size={18} color={colors.primary} />
       <AppText
         role="labelMediumEmphasized"
-        numberOfLines={2}
+        numberOfLines={1}
         style={{
           color: colors.onSurface ?? colors.onBackground,
-          marginTop: 7,
-          textAlign: 'center',
+          fontWeight: '600',
         }}>
         {label}
       </AppText>
@@ -169,32 +169,7 @@ const InfoAction = ({
   );
 };
 
-const CompactChip = ({label}: {label: string}) => {
-  const colors = useM3Colors();
-
-  return (
-    <View
-      style={{
-        backgroundColor: colors.surfaceContainer ?? 'rgba(255, 255, 255, 0.06)',
-        borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.12)',
-        borderCurve: 'continuous',
-        borderWidth: StyleSheet.hairlineWidth,
-        borderRadius: 999,
-        paddingHorizontal: 11,
-        paddingVertical: 5,
-      }}>
-      <AppText
-        role="labelMediumEmphasized"
-        style={{color: colors.onSurface ?? colors.onBackground}}>
-        {label}
-      </AppText>
-    </View>
-  );
-};
-
 const ContentOverview = ({
-  headerPoster,
-  headerPosterAspectRatio,
   genres,
   inLibrary,
   isFollowing = false,
@@ -225,18 +200,12 @@ const ContentOverview = ({
   const insets = useSafeAreaInsets();
   const layout = useResponsiveLayout();
   const backdropHeight = layout.backdropHeight;
-  const artworkTop = (isTV ? 28 : insets.top + 12) + 8;
-  const artworkSize = fitArtworkSize(
-    headerPosterAspectRatio ?? 2 / 3,
-    Math.max(120, layout.contentWidth - layout.horizontalPadding * 2),
-    Math.max(0, backdropHeight - artworkTop - 20),
-  );
   const colors = useM3Colors();
   const [logoFailed, setLogoFailed] = useState(false);
   const metadata = useMemo(
     () =>
       normalizeContentTags([year, runtime, ...(genres ?? []), ...(tags ?? [])])
-        .slice(0, 6),
+        .slice(0, 5),
     [genres, runtime, tags, year],
   );
   const normalizedRating = rating?.replace(/\s*\/\s*10$/i, '').trim();
@@ -262,8 +231,13 @@ const ContentOverview = ({
           width: '100%',
         }}>
         <LinearGradient
-          colors={['rgba(0,0,0,0.12)', 'rgba(0,0,0,0.1)', colors.background]}
-          locations={[0, 0.58, 1]}
+          colors={[
+            'rgba(0,0,0,0.44)',
+            'rgba(0,0,0,0.06)',
+            'rgba(0,0,0,0.58)',
+            colors.background,
+          ]}
+          locations={[0, 0.28, 0.68, 1]}
           style={{
             height: backdropHeight,
             left: 0,
@@ -272,42 +246,6 @@ const ContentOverview = ({
             top: 0,
           }}
         />
-
-        {headerPoster ? (
-          <View
-            pointerEvents="none"
-            style={{
-              alignItems: 'center',
-              justifyContent: 'center',
-              bottom: 20,
-              left: 0,
-              position: 'absolute',
-              right: 0,
-              top: artworkTop,
-            }}>
-            <View
-              style={{
-                width: artworkSize.width,
-                height: artworkSize.height,
-                borderRadius: layout.isTablet ? 20 : 16,
-                borderWidth: StyleSheet.hairlineWidth,
-                borderColor: 'rgba(255,255,255,0.28)',
-                shadowColor: '#000',
-                shadowOffset: {width: 0, height: 14},
-                shadowOpacity: 0.48,
-                shadowRadius: 24,
-                elevation: 16,
-                overflow: 'hidden',
-              }}>
-              <Image
-                source={{uri: headerPoster}}
-                resizeMode="contain"
-                resizeMethod="resize"
-                style={{height: '100%', width: '100%'}}
-              />
-            </View>
-          </View>
-        ) : null}
 
         {onOpenMenu && (
           <View
@@ -327,6 +265,7 @@ const ContentOverview = ({
             left: isTV ? layout.horizontalPadding : Math.max(12, layout.horizontalPadding - 4),
             position: 'absolute',
             top: isTV ? 28 : insets.top + 12,
+            zIndex: 2,
           }}>
           <HeaderIconButton
             focusRef={backButtonRef}
@@ -336,156 +275,145 @@ const ContentOverview = ({
             onPress={onBack}
           />
         </View>
+
+        <View
+          style={{
+            bottom: 12,
+            left: layout.horizontalPadding,
+            position: 'absolute',
+            right: layout.horizontalPadding,
+          }}>
+          <View
+            style={{
+              alignSelf: 'center',
+              maxWidth: isTV ? layout.tvContentMaxWidth : layout.detailMaxWidth,
+              width: '100%',
+            }}>
+            <AppText
+              role="labelSmallEmphasized"
+              numberOfLines={1}
+              style={{
+                color: colors.onSurfaceVariant,
+                fontSize: 10.5,
+                fontWeight: '700',
+                letterSpacing: 1.8,
+                marginBottom: 6,
+                textTransform: 'uppercase',
+              }}>
+              {providerName}
+            </AppText>
+            <View
+              style={{
+                alignItems: 'flex-end',
+                flexDirection: 'row',
+                gap: 12,
+                justifyContent: 'space-between',
+              }}>
+              <View style={{flex: 1, minWidth: 0}}>
+                {isLoading ? (
+                  <SkeletonLoader show height={34} width={190} marginVertical={0} />
+                ) : logo && !logoFailed ? (
+                  <Image
+                    source={{uri: logo}}
+                    onError={() => setLogoFailed(true)}
+                    resizeMode="contain"
+                    resizeMethod="resize"
+                    style={
+                      layout.isTablet
+                        ? {alignSelf: 'flex-start', height: 72, width: 260}
+                        : {alignSelf: 'flex-start', height: 58, width: 210}
+                    }
+                  />
+                ) : (
+                  <AppText
+                    role="headlineMediumEmphasized"
+                    numberOfLines={2}
+                    style={{
+                      color: colors.onBackground,
+                      fontWeight: '800',
+                      letterSpacing: -0.5,
+                    }}>
+                    {title || 'Unknown title'}
+                  </AppText>
+                )}
+              </View>
+              {normalizedRating ? (
+                <View
+                  style={{
+                    alignItems: 'center',
+                    backgroundColor: 'rgba(20, 20, 22, 0.78)',
+                    borderColor: 'rgba(255, 255, 255, 0.16)',
+                    borderCurve: 'continuous',
+                    borderRadius: 999,
+                    borderWidth: StyleSheet.hairlineWidth,
+                    flexDirection: 'row',
+                    gap: 4,
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                  }}>
+                  <MaterialCommunityIcons name="star" size={14} color="#F5F5F7" />
+                  <AppText
+                    role="labelLargeEmphasized"
+                    style={{color: '#F5F5F7', fontWeight: '700'}}>
+                    {normalizedRating}
+                  </AppText>
+                </View>
+              ) : null}
+            </View>
+            {metadata.length > 0 ? (
+              <AppText
+                role="labelMedium"
+                numberOfLines={1}
+                style={{
+                  color: colors.onSurfaceVariant,
+                  letterSpacing: 0.2,
+                  marginTop: 6,
+                }}>
+                {metadata.join('  •  ')}
+              </AppText>
+            ) : null}
+          </View>
+        </View>
       </View>
 
-      <View style={{backgroundColor: colors.background, paddingHorizontal: layout.horizontalPadding}}>
+      <View
+        style={{
+          backgroundColor: colors.background,
+          paddingHorizontal: layout.horizontalPadding,
+          paddingTop: 4,
+        }}>
         <View
           style={{
             alignSelf: 'center',
             maxWidth: isTV ? layout.tvContentMaxWidth : layout.detailMaxWidth,
             width: '100%',
           }}>
-          <View
-            style={{
-              alignItems: 'flex-end',
-              flexDirection: 'row',
-              gap: 16,
-              justifyContent: 'space-between',
-            }}>
-            <View style={{flex: 1, minWidth: 0}}>
-              {isLoading ? (
-                <SkeletonLoader show height={38} width={190} marginVertical={0} />
-              ) : logo && !logoFailed ? (
-                <Image
-                  source={{uri: logo}}
-                  onError={() => setLogoFailed(true)}
-                  resizeMode="contain"
-                  resizeMethod="resize"
-                  style={
-                    layout.isTablet
-                      ? {height: 76, width: 260}
-                      : {height: 64, width: 220}
-                  }
-                />
-              ) : (
-                <AppText
-                  role="headlineMediumEmphasized"
-                  numberOfLines={2}
-                  style={{color: colors.onBackground}}>
-                  {title || 'Unknown title'}
-                </AppText>
-              )}
+          {synopsisLoading ? (
+            <View style={{gap: 6, marginTop: 4, maxWidth: isTV ? 820 : undefined}}>
+              <SkeletonLoader show height={16} width="100%" marginVertical={0} />
+              <SkeletonLoader show height={16} width="88%" marginVertical={0} />
             </View>
-            {normalizedRating ? (
-              <View
-                style={{
-                  alignItems: 'center',
-                  backgroundColor: colors.surfaceContainerHigh ?? 'rgba(255, 255, 255, 0.08)',
-                  borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.16)',
-                  borderCurve: 'continuous',
-                  borderRadius: 14,
-                  borderWidth: StyleSheet.hairlineWidth,
-                  flexDirection: 'row',
-                  gap: 4,
-                  paddingHorizontal: 12,
-                  paddingVertical: 7,
-                }}>
-                <MaterialCommunityIcons
-                  name="star"
-                  size={15}
-                  color={colors.onBackground}
-                />
-                <AppText
-                  role="titleMediumEmphasized"
-                  style={{color: colors.onBackground, fontWeight: '700'}}>
-                  {normalizedRating}
-                </AppText>
-                <AppText
-                  role="labelMedium"
-                  style={{color: colors.onSurfaceVariant}}>
-                  /10
-                </AppText>
-              </View>
-            ) : null}
-          </View>
-
-          {metadata.length > 0 ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                gap: 7,
-                marginTop: 14,
-              }}>
-              {metadata.map(item => (
-                <CompactChip key={item} label={item} />
-              ))}
+          ) : (
+            <View style={{maxWidth: isTV ? 820 : undefined}}>
+              <SynopsisText
+                synopsis={synopsis}
+                expanded={readMore}
+                onToggle={onToggleSynopsis}
+              />
             </View>
-          ) : null}
-
-          <View
-            style={{
-              backgroundColor: colors.surfaceContainerLow ?? 'rgba(255, 255, 255, 0.04)',
-              borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.10)',
-              borderCurve: 'continuous',
-              borderRadius: 20,
-              borderWidth: StyleSheet.hairlineWidth,
-              marginTop: 18,
-              padding: 16,
-            }}>
-            <View
-              style={{
-                alignItems: 'center',
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                gap: 10,
-              }}>
-              <View style={{flex: 1}}>
-                <AppText
-                  role="labelSmallEmphasized"
-                  style={{
-                    color: colors.onSurfaceVariant,
-                    letterSpacing: 1.4,
-                    textTransform: 'uppercase',
-                  }}>
-                  {`Source  ·  ${providerName}`}
-                </AppText>
-                <AppText
-                  role="titleLargeEmphasized"
-                  style={{color: colors.onBackground, letterSpacing: -0.4, marginTop: 2}}>
-                  Overview
-                </AppText>
-              </View>
-            </View>
-
-            {synopsisLoading ? (
-              <View style={{gap: 7, marginTop: 12, maxWidth: isTV ? 820 : undefined}}>
-                <SkeletonLoader show height={18} width="100%" marginVertical={0} />
-                <SkeletonLoader show height={18} width="94%" marginVertical={0} />
-                <SkeletonLoader show height={18} width="72%" marginVertical={0} />
-              </View>
-            ) : (
-              <View style={{maxWidth: isTV ? 820 : undefined}}>
-                <SynopsisText
-                  synopsis={synopsis}
-                  expanded={readMore}
-                  onToggle={onToggleSynopsis}
-                />
-              </View>
-            )}
-          </View>
+          )}
 
           <FocusGuide
             trapFocusRight={true}
             style={{
               backgroundColor: colors.surfaceContainerLow ?? 'rgba(255, 255, 255, 0.05)',
-              borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.12)',
-              borderRadius: 20,
-              borderWidth: 1,
+              borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.10)',
+              borderCurve: 'continuous',
+              borderRadius: 14,
+              borderWidth: StyleSheet.hairlineWidth,
               flexDirection: 'row',
               marginTop: 14,
-              paddingHorizontal: 4,
-              paddingVertical: 4,
+              padding: 4,
             }}>
             {onFollowShow ? (
               <InfoAction

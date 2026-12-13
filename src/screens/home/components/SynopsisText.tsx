@@ -15,33 +15,55 @@ export default function SynopsisText({synopsis, expanded, onToggle}: {
   const text = expandable && !expanded
     ? `${synopsis.slice(0, 240).trimEnd()}...`
     : synopsis;
-  const content = (
-    <AppText role="bodyLarge" style={{color: colors.onSurfaceVariant, lineHeight: 24}}>
-      {text}
-      {expandable && (
+
+  return (
+    <View style={{marginTop: 4}}>
+      <View
+        style={{
+          alignItems: 'center',
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          marginBottom: 2,
+        }}>
         <AppText
-          role="bodyLarge"
+          role="labelSmallEmphasized"
+          style={{
+            color: colors.onSurfaceVariant,
+            letterSpacing: 0.6,
+            textTransform: 'uppercase',
+          }}>
+          Synopsis
+        </AppText>
+        {expandable && !isTV ? (
+          <AppText
+            role="labelMediumEmphasized"
+            accessibilityRole="button"
+            accessibilityLabel={expanded ? 'Show less synopsis' : 'Read more synopsis'}
+            accessibilityState={{expanded}}
+            onPress={onToggle}
+            style={{color: colors.primary, fontWeight: '700'}}>
+            {expanded ? 'Show less' : 'Read more'}
+          </AppText>
+        ) : null}
+      </View>
+      {isTV && expandable ? (
+        <TVFocusable
+          onPress={onToggle}
           accessibilityRole="button"
           accessibilityLabel={expanded ? 'Show less synopsis' : 'Read more synopsis'}
-          accessibilityState={{expanded}}
-          onPress={isTV ? undefined : onToggle}
-          style={{color: colors.primary, fontWeight: '700', lineHeight: 24}}>
-          {expanded ? ' Show less' : ' Read more'}
+          accessibilityState={{expanded}}>
+          <AppText role="bodyMedium" style={{color: colors.onSurfaceVariant, lineHeight: 21}}>
+            {text}
+            <AppText role="bodyMedium" style={{color: colors.primary, fontWeight: '700', lineHeight: 21}}>
+              {expanded ? ' Show less' : ' Read more'}
+            </AppText>
+          </AppText>
+        </TVFocusable>
+      ) : (
+        <AppText role="bodyMedium" style={{color: colors.onSurfaceVariant, lineHeight: 21}}>
+          {text}
         </AppText>
       )}
-    </AppText>
+    </View>
   );
-
-  // Native text lays out the link with the final line, including wrapping and
-  // font scaling. Never hide it while waiting for measurement callbacks.
-  return isTV && expandable ? (
-    <TVFocusable
-      onPress={onToggle}
-      accessibilityRole="button"
-      accessibilityLabel={expanded ? 'Show less synopsis' : 'Read more synopsis'}
-      accessibilityState={{expanded}}
-      style={{marginTop: 10}}>
-      {content}
-    </TVFocusable>
-  ) : <View style={{marginTop: 10}}>{content}</View>;
 }

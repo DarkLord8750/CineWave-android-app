@@ -76,6 +76,19 @@ const useContentStore = create<Content>()(
         provider: state.provider,
         activeExtensionProvider: state.activeExtensionProvider,
       }),
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as Partial<Content> | undefined;
+        const savedProvider = persisted?.provider;
+        const installed = currentState.installedProviders;
+        const matched = savedProvider?.value
+          ? installed.find(p => p.value === savedProvider.value && !p.disabled)
+          : undefined;
+        return {
+          ...currentState,
+          ...persisted,
+          provider: matched || pickPreferredInitialProvider(installed),
+        };
+      },
     },
   ),
 );

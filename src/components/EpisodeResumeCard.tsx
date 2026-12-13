@@ -54,28 +54,28 @@ export const EpisodeResumeCard = React.forwardRef<
       ref={ref}
       accessibilityRole="button"
       accessibilityLabel={`${HEADINGS[target.mode]} ${details}`}
-      borderRadius={18}
+      borderRadius={14}
       focusScale={1.02}
       focusBorderColor={focusBorderColor}
       onPress={onPress}
       style={{
         backgroundColor: colors.primary,
         borderCurve: 'continuous',
-        borderRadius: 18,
-        marginBottom: 14,
+        borderRadius: 14,
+        marginBottom: 12,
         overflow: 'hidden',
       }}>
       <View
         style={{
           alignItems: 'center',
           flexDirection: 'row',
-          gap: 14,
-          paddingHorizontal: 18,
-          paddingVertical: 14,
+          gap: 12,
+          paddingHorizontal: 16,
+          paddingVertical: 12,
         }}>
         <Ionicons
           name={target.mode === 'next' ? 'play-skip-forward' : 'play'}
-          size={26}
+          size={22}
           color={colors.onPrimary}
         />
         <View style={{flex: 1}}>
@@ -84,20 +84,22 @@ export const EpisodeResumeCard = React.forwardRef<
             style={{color: colors.onPrimary, fontWeight: '700'}}>
             {HEADINGS[target.mode]}
           </Text>
-          <Text
-            role="bodyMedium"
-            numberOfLines={1}
-            style={{color: colors.onPrimary, opacity: 0.85}}>
-            {details}
-          </Text>
+          {details ? (
+            <Text
+              role="bodySmall"
+              numberOfLines={1}
+              style={{color: colors.onPrimary, opacity: 0.78}}>
+              {details}
+            </Text>
+          ) : null}
         </View>
       </View>
       {target.mode === 'resume' && target.progress !== undefined && (
-        <View style={{backgroundColor: 'rgba(0,0,0,0.10)', height: 4}}>
+        <View style={{backgroundColor: 'rgba(0,0,0,0.12)', height: 3.5}}>
           <View
             style={{
-              backgroundColor: 'rgba(0,0,0,0.24)',
-              height: 4,
+              backgroundColor: 'rgba(0,0,0,0.32)',
+              height: 3.5,
               width: `${Math.min(100, Math.max(2, target.progress * 100))}%`,
             }}
           />
