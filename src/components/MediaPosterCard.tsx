@@ -152,7 +152,7 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
     const [isFocused, setIsFocused] = React.useState(false);
     const activeAspectRatio = parseAspectRatio(aspectRatio, 2 / 3);
     const activeBorderRadius =
-      typeof borderRadius === 'number' && borderRadius >= 0 ? borderRadius : 16;
+      typeof borderRadius === 'number' && borderRadius >= 0 ? borderRadius : 14;
     const activeTag = cornerTag || tag;
     const focusBorderColor = useTVFocusBorderColor();
 
@@ -263,18 +263,18 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
               <>
                 <View
                   style={{
-                    backgroundColor: colors.surfaceContainerHigh,
+                    backgroundColor: colors.surfaceContainerLow,
                     borderRadius: activeBorderRadius,
                     overflow: 'hidden',
                     width: selected ? width - 8 : width,
                     position: 'relative',
                     borderWidth: selected ? 2 : StyleSheet.hairlineWidth,
-                    borderColor: selected ? colors.primary : 'rgba(255, 255, 255, 0.14)',
+                    borderColor: selected ? colors.primary : 'rgba(255, 255, 255, 0.10)',
                     shadowColor: '#000',
-                    shadowOffset: {width: 0, height: 6},
-                    shadowOpacity: 0.28,
-                    shadowRadius: 10,
-                    elevation: 6,
+                    shadowOffset: {width: 0, height: 4},
+                    shadowOpacity: 0.18,
+                    shadowRadius: 8,
+                    elevation: 3,
                   }}>
                   {badge != null ? (
                     <View
@@ -319,7 +319,7 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                         intensity={45}
                         tint="systemMaterialDark"
                         style={{
-                          backgroundColor: 'rgba(11, 17, 30, 0.72)',
+                          backgroundColor: 'rgba(20, 20, 22, 0.80)',
                           paddingHorizontal: 8,
                           paddingVertical: 3,
                         }}>
@@ -426,6 +426,8 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                       ? colors.onPrimaryContainer
                       : colors.onSurface,
                     fontSize: 13.5,
+                    fontWeight: '600',
+                    letterSpacing: -0.15,
                     lineHeight: 17,
                     marginTop: selected ? 5 : 8,
                     marginHorizontal: selected ? 4 : 2,

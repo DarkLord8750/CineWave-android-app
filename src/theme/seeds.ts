@@ -234,6 +234,56 @@ export const createCoherentAccentRoles = (
     };
   }
 
+  if (scheme === 'dark') {
+    const raw = seed.toUpperCase() as HexColor;
+    const isMonochrome = raw === DEFAULT_SEED;
+    if (isMonochrome) {
+      return {
+        primary: '#FFFFFF',
+        onPrimary: '#17100F',
+        primaryContainer: '#26262A',
+        onPrimaryContainer: '#F5F5F7',
+        inversePrimary: '#1C1C1E',
+        secondary: '#D4D4D8',
+        onSecondary: '#111113',
+        secondaryContainer: '#242428',
+        onSecondaryContainer: '#F5F5F7',
+        tertiary: '#A1A1AA',
+        onTertiary: '#111113',
+        tertiaryContainer: '#1E1E22',
+        onTertiaryContainer: '#E4E4E7',
+        surfaceTint: '#FFFFFF',
+        primaryFixed: '#F5F5F7',
+        primaryFixedDim: '#D4D4D8',
+        onPrimaryFixed: '#111113',
+        onPrimaryFixedVariant: '#3A3A3C',
+        secondaryFixed: '#E4E4E7',
+        secondaryFixedDim: '#A1A1AA',
+        onSecondaryFixed: '#111113',
+        onSecondaryFixedVariant: '#3A3A3C',
+        tertiaryFixed: '#E4E4E7',
+        tertiaryFixedDim: '#A1A1AA',
+        onTertiaryFixed: '#111113',
+        onTertiaryFixedVariant: '#3A3A3C',
+        background: '#000000',
+        surface: '#0E0E10',
+        surfaceDim: '#000000',
+        surfaceContainerLowest: '#000000',
+        surfaceContainerLow: '#111113',
+        surfaceContainer: '#18181B',
+        surfaceContainerHigh: '#222226',
+        surfaceContainerHighest: '#2C2C30',
+        surfaceBright: '#3A3A3E',
+        surfaceVariant: '#26262A',
+        onBackground: '#F5F5F7',
+        onSurface: '#F5F5F7',
+        onSurfaceVariant: '#98989F',
+        outline: '#636366',
+        outlineVariant: '#2C2C2E',
+      };
+    }
+  }
+
   const primary = seed.toUpperCase() as HexColor;
   const primaryContainer = mixHex(primary, '#000000', 0.48);
   const fixed = mixHex(primary, '#FFFFFF', 0.76);
@@ -320,20 +370,20 @@ export const createMinimalSurfaceRoles = (
 
   const isPureBlack = baseBackground.toUpperCase() === '#000000';
   const surfaceContainerLow: HexColor = isPureBlack
-    ? LEGACY_TERTIARY_BACKGROUND
-    : mixHex(baseBackground, '#FFFFFF', 0.065);
+    ? '#111113'
+    : mixHex(baseBackground, '#FFFFFF', 0.06);
   const surfaceContainer: HexColor = isPureBlack
-    ? LEGACY_TERTIARY_BACKGROUND
-    : mixHex(baseBackground, '#FFFFFF', 0.095);
+    ? '#18181B'
+    : mixHex(baseBackground, '#FFFFFF', 0.09);
   const surfaceContainerHigh: HexColor = isPureBlack
-    ? '#212124'
+    ? '#222226'
     : mixHex(baseBackground, '#FFFFFF', 0.13);
   const surfaceContainerHighest: HexColor = isPureBlack
-    ? '#2A2A2E'
+    ? '#2C2C2E'
     : mixHex(baseBackground, '#FFFFFF', 0.17);
   const outlineVariant: HexColor = isPureBlack
-    ? '#3A3A3F'
-    : mixHex(baseBackground, '#FFFFFF', 0.16);
+    ? '#2C2C2E'
+    : mixHex(baseBackground, '#FFFFFF', 0.15);
 
   return {
     surface: surfaceContainerLow,
@@ -346,16 +396,16 @@ export const createMinimalSurfaceRoles = (
     surfaceBright: surfaceContainerHighest,
     surfaceVariant: surfaceContainerHigh,
     background: baseBackground,
-    onBackground: '#F2F2F4',
-    onSurface: '#F2F2F4',
-    onSurfaceVariant: '#B4B4BE',
-    outline: '#84848F',
+    onBackground: '#F5F5F7',
+    onSurface: '#F5F5F7',
+    onSurfaceVariant: '#98989F',
+    outline: '#636366',
     outlineVariant,
-    inverseSurface: '#F1DEDA',
-    inverseOnSurface: '#382E2C',
-    error: '#FFB4AB',
-    onError: '#690005',
-    errorContainer: '#93000A',
+    inverseSurface: '#F5F5F7',
+    inverseOnSurface: '#141416',
+    error: '#FF453A',
+    onError: '#FFFFFF',
+    errorContainer: '#3B1212',
     onErrorContainer: '#FFDAD6',
   };
 };
@@ -381,13 +431,13 @@ export const LEGACY_NEUTRAL_SURFACE_ROLES = {
  * full Material 3 palette, so every option yields usable contrast in both modes.
  */
 export const M3_SEEDS: SeedOption[] = [
-  {name: 'CineWave', color: '#0A84FF'},
   {name: 'White', color: DEFAULT_SEED},
+  {name: 'Silver', color: '#A1A1AA'},
+  {name: 'Slate', color: '#8E8E93'},
   {name: 'Crimson', color: '#FF375F'},
   {name: 'Tomato', color: '#FF6347'},
   {name: 'Amber', color: '#FF9F0A'},
-  {name: 'Gray', color: '#9E9E9E'},
-  {name: 'Blue', color: '#2196F3'},
+  {name: 'Blue', color: '#0A84FF'},
   {name: 'Lavender', color: '#B2A4D4'},
 ];
 

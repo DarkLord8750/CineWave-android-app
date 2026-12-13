@@ -292,23 +292,15 @@ const Slider = ({
             alignItems: 'center',
             flex: 1,
             flexDirection: 'row',
-            gap: 10,
             marginRight: 12,
             minWidth: 0,
           }}>
-          <View
-            style={{
-              backgroundColor: colors.primary,
-              borderRadius: 999,
-              height: 18,
-              width: 3.5,
-            }}
-          />
           <AppText
             role="titleLargeEmphasized"
             style={{
               color: colors.onBackground,
               flex: 1,
+              letterSpacing: -0.4,
               minWidth: 0,
             }}
             numberOfLines={1}>
@@ -321,22 +313,20 @@ const Slider = ({
             accessibilityLabel={`See all ${title}`}
             onPress={handleMorePress}
             borderRadius={999}
-            focusScale={1.1}
+            focusScale={1.08}
             focusBorderColor={focusBorderColor}
             hitSlop={6}
             style={{
               alignItems: 'center',
-              backgroundColor: colors.surfaceContainerHigh,
+              backgroundColor: isTV ? colors.surfaceContainerHigh : 'transparent',
               borderRadius: 999,
-              borderWidth: StyleSheet.hairlineWidth,
-              borderColor: colors.outlineVariant,
+              borderWidth: isTV ? StyleSheet.hairlineWidth : 0,
+              borderColor: isTV ? colors.outlineVariant : 'transparent',
               flexShrink: 0,
               justifyContent: 'center',
               minHeight: 36,
-              // The chevron glyph has ~6dp of empty space on its right, so
-              // less right padding makes both sides look even.
-              paddingLeft: 14,
-              paddingRight: 8,
+              paddingLeft: isTV ? 14 : 6,
+              paddingRight: isTV ? 8 : 2,
             }}>
             <View
               style={{
@@ -349,13 +339,16 @@ const Slider = ({
               <AppText
                 role="labelLargeEmphasized"
                 numberOfLines={1}
-                style={{color: colors.primary, marginRight: 2}}>
+                style={{
+                  color: isTV ? colors.onSurface : colors.onSurfaceVariant,
+                  marginRight: 2,
+                }}>
                 See all
               </AppText>
               <MaterialCommunityIcons
                 name="chevron-right"
-                color={colors.primary}
-                size={18}
+                color={isTV ? colors.onSurface : colors.onSurfaceVariant}
+                size={19}
               />
             </View>
           </TVFocusable>

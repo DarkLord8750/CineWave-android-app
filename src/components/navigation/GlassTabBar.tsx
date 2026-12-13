@@ -48,12 +48,12 @@ interface GlassTabBarProps {
 
 const SUBPAGE_TRANSITION_MS = 200;
 const DARK_GLASS_GRADIENT_COLORS = [
-  'rgba(22, 33, 56, 0.72)',
-  'rgba(9, 15, 28, 0.68)',
+  'rgba(32, 32, 36, 0.84)',
+  'rgba(14, 14, 16, 0.90)',
 ];
 const LIGHT_GLASS_GRADIENT_COLORS = [
-  'rgba(255, 255, 255, 0.88)',
-  'rgba(236, 242, 252, 0.84)',
+  'rgba(255, 255, 255, 0.92)',
+  'rgba(244, 244, 247, 0.88)',
 ];
 
 const GlassTabBarBackdrop = React.memo(function GlassTabBarBackdrop({
@@ -242,11 +242,12 @@ export const GlassTabBar = React.memo(function GlassTabBar({
   const pillRadius = pillHeight / 2;
   const selectionRadius = showLabels ? 28 : 22;
   const compactText = items.length >= 5 || windowWidth < 360;
-  const sidePadding = windowWidth < 360 ? 12 : 16;
+  const sidePadding = windowWidth >= 600 ? 24 : windowWidth < 360 ? 12 : 16;
   const horizontalInset =
     Math.max(insets.left, sidePadding) + Math.max(insets.right, sidePadding);
   const availablePillWidth = Math.max(0, windowWidth - horizontalInset);
-  const idealPillWidth = items.length * 68 + GLASS_BAR_PADDING * 2;
+  const perTabWidth = windowWidth >= 600 ? 86 : 68;
+  const idealPillWidth = items.length * perTabWidth + GLASS_BAR_PADDING * 2;
   const pillWidth =
     availablePillWidth > 0
       ? Math.min(idealPillWidth, availablePillWidth)
@@ -299,8 +300,8 @@ export const GlassTabBar = React.memo(function GlassTabBar({
                   : useBlur && (Platform.OS === 'ios' || blurTarget)
                     ? 'transparent'
                     : isLight
-                      ? 'rgba(245, 248, 253, 0.94)'
-                      : 'rgba(13, 19, 32, 0.92)',
+                      ? 'rgba(248, 248, 250, 0.94)'
+                      : 'rgba(20, 20, 22, 0.92)',
               },
             ]}>
             <GlassTabBarBackdrop
@@ -397,8 +398,8 @@ const styles = StyleSheet.create({
     bottom: GLASS_BAR_PADDING,
     start: GLASS_BAR_PADDING,
     borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(10, 132, 255, 0.24)',
-    borderColor: 'rgba(100, 181, 255, 0.34)',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    borderColor: 'rgba(255, 255, 255, 0.28)',
   },
   lightGlassSelection: {
     backgroundColor: 'rgba(20, 20, 24, 0.08)',

@@ -1,7 +1,6 @@
 import React from 'react';
 import {StyleSheet, View, ViewProps} from 'react-native';
 import {useM3Colors} from '../../theme/M3PaletteContext';
-import {isTV} from '../../lib/tv';
 
 type SurfaceLevel = 'lowest' | 'low' | 'default' | 'high' | 'highest';
 
@@ -34,7 +33,8 @@ const Surface = ({
       style={[
         {
           backgroundColor: backgrounds[level],
-          borderRadius: isTV ? 20 : 20,
+          borderRadius: 18,
+          borderCurve: 'continuous',
           borderWidth: outlined ? 1 : StyleSheet.hairlineWidth,
           borderColor: outlined
             ? colors.outline

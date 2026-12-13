@@ -113,3 +113,6 @@ google-services.json
 
 # Local knowledge graph cache
 /graphify-out/
+
+.tmp-bundle-check/
+New Text Document.txt

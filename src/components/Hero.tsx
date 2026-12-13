@@ -24,7 +24,6 @@ import {
   findNodeHandle,
 } from 'react-native';
 import {useResponsiveLayout} from '../lib/layout/responsive';
-import {extractImageAccent} from '../lib/imageAccent';
 import LinearGradient from 'react-native-linear-gradient';
 import {Gesture, GestureDetector} from 'react-native-gesture-handler';
 import Animated, {
@@ -48,7 +47,7 @@ import useWatchListStore, {type WatchList} from '../lib/zustand/watchListStore';
 import useNavigationPreferencesStore from '../lib/zustand/navigationPreferencesStore';
 import LibraryCollectionDialog from './library/LibraryCollectionDialog';
 import {useM3Colors} from '../theme/M3PaletteContext';
-import {isLightHex, mixHex} from '../theme/seeds';
+import {isLightHex} from '../theme/seeds';
 import {resolveThemeBackground} from '../theme/backgrounds';
 import useThemeStore from '../lib/zustand/themeStore';
 
@@ -81,8 +80,6 @@ interface HeroProps {
   onOpenDrawer: () => void;
 }
 
-const IMAGE_COLOR_FALLBACK = '#FFFFFF';
-
 const hexToRgba = (hex: string, alpha: number): string => {
   const clean = hex.replace('#', '');
   const full =
@@ -109,18 +106,6 @@ const getReadableContentColor = (backgroundColor: string) => {
   return (red * 299 + green * 587 + blue * 114) / 1000 > 145
     ? '#211F1E'
     : '#FFFFFF';
-};
-
-// Kept outside the component: React Compiler cannot compile a component whose
-// try block contains conditional expressions.
-const extractHeroAccentColor = async (
-  imageUri: string,
-): Promise<string | undefined> => {
-  const accent = await extractImageAccent(
-    imageUri,
-    'shared-image-accent-v3:' + imageUri,
-  );
-  return accent ? mixHex(accent, '#FFFFFF', 0.72) : undefined;
 };
 
 const HERO_CONTENT_BOTTOM = 22;
@@ -192,8 +177,10 @@ export const HeroTopButton = React.forwardRef<
           focusBorderColor={focusBorderColor}
           style={{
             alignItems: 'center',
-            backgroundColor: filled ? 'rgba(18, 26, 42, 0.78)' : 'rgba(11, 17, 30, 0.62)',
-            borderColor: 'rgba(255, 255, 255, 0.24)',
+            backgroundColor: filled
+              ? 'rgba(36, 36, 40, 0.84)'
+              : 'rgba(20, 20, 22, 0.72)',
+            borderColor: 'rgba(255, 255, 255, 0.20)',
             borderRadius: 24,
             borderWidth: 1,
             height: 48,
@@ -224,14 +211,14 @@ export const HeroTopButton = React.forwardRef<
         style={({pressed}) => ({
           backgroundColor: filled
             ? pressed
-              ? 'rgba(30, 42, 66, 0.92)'
-              : 'rgba(18, 26, 42, 0.78)'
+              ? 'rgba(54, 54, 58, 0.94)'
+              : 'rgba(36, 36, 40, 0.82)'
             : pressed
               ? 'rgba(255, 255, 255, 0.18)'
-              : 'rgba(11, 17, 30, 0.52)',
+              : 'rgba(20, 20, 22, 0.66)',
           borderRadius: 22,
-          borderColor: 'rgba(255, 255, 255, 0.22)',
-          borderWidth: 1,
+          borderColor: 'rgba(255, 255, 255, 0.18)',
+          borderWidth: StyleSheet.hairlineWidth,
           alignItems: 'center',
           height: 44,
           justifyContent: 'center',
@@ -256,8 +243,6 @@ const Hero = memo(
     const [logoFailed, setLogoFailed] = useState(false);
     const [searchActive, setSearchActive] = useState(false);
     const [libraryItem, setLibraryItem] = useState<WatchList | null>(null);
-    const [searchButtonColor, setSearchButtonColor] = useState('#FFFFFF');
-    const [loadedImageUri, setLoadedImageUri] = useState('');
     const [failedImageUri, setFailedImageUri] = useState('');
     const hamburgerRef = useRef<View>(null);
     const searchRef = useRef<View>(null);
@@ -454,42 +439,8 @@ const Hero = memo(
       heroHeight - posterTop - posterBottom >= MIN_POSTER_HEIGHT;
 
     useEffect(() => {
-      setSearchButtonColor(IMAGE_COLOR_FALLBACK);
-    }, [hero?.link]);
-
-    useEffect(() => {
       setLogoFailed(false);
     }, [heroData?.logo]);
-
-    const updateSearchButtonColor = useCallback(
-      () => setLoadedImageUri(imageUri || ''),
-      [imageUri],
-    );
-    useEffect(() => {
-      if (
-        !isVisible ||
-        isDrawerOpen ||
-        !isFocused ||
-        !appActive ||
-        !imageUri ||
-        loadedImageUri !== imageUri
-      )
-        return;
-      let cancelled = false;
-      extractHeroAccentColor(imageUri).then(accent => {
-        if (!cancelled && accent) setSearchButtonColor(accent);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }, [
-      imageUri,
-      loadedImageUri,
-      isVisible,
-      isDrawerOpen,
-      isFocused,
-      appActive,
-    ]);
     const genres = useMemo(
       // Poster mode keeps genres to one short row to leave the poster room.
       () =>
@@ -508,33 +459,32 @@ const Hero = memo(
     }, [hero, heroData, navigation, provider.value]);
 
     const isLight = isLightHex(colors.background);
-    // The hero must fade into whatever the active background shows right below it,
-    // including gradient presets, in both light and dark mode.
+    // The hero melts cleanly into the active Apple TV background canvas.
     const themeBackground = resolveThemeBackground(backgroundStyle, isLight ? 'light' : 'dark');
     const fadeColor = themeBackground.gradientColors
       ? backdropColorAt(themeBackground.gradientColors, heroHeight / Math.max(1, viewportHeight))
       : colors.background;
     const gradientColors = isLight
       ? [
-          'rgba(0,0,0,0.22)',
+          'rgba(0,0,0,0.26)',
           'rgba(0,0,0,0)',
-          hexToRgba(fadeColor, 0),
-          hexToRgba(fadeColor, 0.78),
+          hexToRgba(fadeColor, 0.08),
+          hexToRgba(fadeColor, 0.84),
           fadeColor,
         ]
       : [
-          'rgba(0,0,0,0.2)',
-          'rgba(0,0,0,0.08)',
-          'rgba(0,0,0,0.72)',
+          'rgba(0,0,0,0.42)',
+          'rgba(0,0,0,0.04)',
+          'rgba(0,0,0,0.68)',
+          'rgba(0,0,0,0.92)',
           fadeColor,
         ];
     const gradientLocations = isLight
-      ? [0, 0.24, 0.56, 0.82, 1]
-      : [0, 0.28, 0.7, 1];
-    const watchNowColor =
-      searchButtonColor === IMAGE_COLOR_FALLBACK
-        ? colors.primary
-        : searchButtonColor;
+      ? [0, 0.24, 0.56, 0.84, 1]
+      : [0, 0.24, 0.62, 0.86, 1];
+    const editorialLeftAligned = !posterLike && (isTV || layout.isTablet);
+    // Monochrome Apple TV primary CTA (#FFFFFF ink pill in dark mode, #111113 in light mode).
+    const watchNowColor = isLight ? '#111113' : '#FFFFFF';
 
     return (
       <GestureDetector gesture={swipeGesture}>
@@ -559,7 +509,6 @@ const Hero = memo(
                 style={{flex: 1}}>
                 <Image
                   source={imageSource}
-                  onLoad={updateSearchButtonColor}
                   onError={() => {
                     setFailedImageUri(imageUri);
                   }}
@@ -652,35 +601,45 @@ const Hero = memo(
               />
             ) : null}
             {provider?.display_name ? (
-              <View
-                pointerEvents="none"
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Active catalog ${provider.display_name}`}
+                disabled={isTV || !showMenuButton}
+                onPress={onOpenDrawer}
                 style={{
                   alignItems: 'center',
-                  backgroundColor: 'rgba(11, 17, 30, 0.62)',
-                  borderColor: 'rgba(255, 255, 255, 0.20)',
+                  backgroundColor: 'rgba(20, 20, 22, 0.74)',
+                  borderColor: 'rgba(255, 255, 255, 0.16)',
                   borderRadius: 999,
-                  borderWidth: 1,
+                  borderWidth: StyleSheet.hairlineWidth,
                   flexDirection: 'row',
                   gap: 6,
-                  maxWidth: 190,
-                  paddingHorizontal: 13,
+                  maxWidth: 200,
+                  paddingHorizontal: 14,
                   paddingVertical: 7,
                 }}>
                 <View
                   style={{
-                    backgroundColor: colors.primary,
-                    borderRadius: 4,
-                    height: 7,
-                    width: 7,
+                    backgroundColor: '#FFFFFF',
+                    borderRadius: 3.5,
+                    height: 6,
+                    width: 6,
                   }}
                 />
                 <AppText
                   role="labelMediumEmphasized"
                   numberOfLines={1}
-                  style={{color: '#F4F7FC', letterSpacing: 0.2}}>
+                  style={{color: '#F5F5F7', letterSpacing: 0.2}}>
                   {provider.display_name}
                 </AppText>
-              </View>
+                {!isTV && showMenuButton ? (
+                  <MaterialCommunityIcons
+                    name="chevron-down"
+                    size={15}
+                    color="rgba(245, 245, 247, 0.72)"
+                  />
+                ) : null}
+              </Pressable>
             ) : null}
             <HeroTopButton
               ref={searchRef}
@@ -706,7 +665,7 @@ const Hero = memo(
               setContentHeight(event.nativeEvent.layout.height)
             }
             style={{
-              alignItems: 'center',
+              alignItems: editorialLeftAligned ? 'flex-start' : 'center',
               bottom: heroContentBottom,
               left: layout.horizontalPadding,
               position: 'absolute',
@@ -716,7 +675,10 @@ const Hero = memo(
               <Animated.View
                 key={hero?.link || 'empty'}
                 entering={FadeIn.duration(350)}
-                style={{alignItems: 'center', width: '100%'}}>
+                style={{
+                  alignItems: editorialLeftAligned ? 'flex-start' : 'center',
+                  width: '100%',
+                }}>
                 {heroData?.logo && !logoFailed ? (
                   <Image
                     source={{uri: heroData.logo}}
@@ -730,8 +692,8 @@ const Hero = memo(
                             width: Math.min(layout.isTablet ? 260 : 210, Math.max(160, layout.contentWidth - layout.horizontalPadding * 2)),
                           }
                         : {
-                            height: layout.isTablet ? 112 : 94,
-                            width: Math.min(layout.isTablet ? 380 : 280, Math.max(200, layout.contentWidth - layout.horizontalPadding * 2)),
+                            height: layout.isTablet ? 116 : 94,
+                            width: Math.min(layout.isTablet ? 390 : 280, Math.max(200, layout.contentWidth - layout.horizontalPadding * 2)),
                           }
                     }
                   />
@@ -741,51 +703,30 @@ const Hero = memo(
                     role={posterLike ? 'titleLargeEmphasized' : 'headlineLarge'}
                     style={{
                       color: isLight ? colors.onBackground : '#FFFFFF',
+                      letterSpacing: -0.6,
                       maxWidth: layout.isTablet
-                        ? 540
+                        ? 580
                         : Math.max(240, layout.contentWidth - layout.horizontalPadding * 2),
-                      textAlign: 'center',
+                      textAlign: editorialLeftAligned ? 'left' : 'center',
                     }}>
                     {heroData?.title || hero?.title}
                   </AppText>
                 ) : null}
 
                 {genres.length > 0 ? (
-                  <View
+                  <AppText
+                    role="labelMediumEmphasized"
+                    numberOfLines={1}
                     style={{
-                      flexDirection: 'row',
-                      flexWrap: 'wrap',
-                      gap: 8,
-                      justifyContent: 'center',
-                      marginTop: posterLike ? 6 : 10,
+                      color: isLight
+                        ? colors.onSurfaceVariant
+                        : 'rgba(245, 245, 247, 0.78)',
+                      letterSpacing: 0.35,
+                      marginTop: posterLike ? 6 : 8,
+                      textAlign: editorialLeftAligned ? 'left' : 'center',
                     }}>
-                    {genres.map((genre: string) => (
-                      <View
-                        key={genre}
-                        style={{
-                          backgroundColor: isLight
-                            ? hexToRgba(colors.surfaceContainerHigh, 0.92)
-                            : 'rgba(13, 20, 34, 0.72)',
-                          borderColor: isLight
-                            ? colors.outlineVariant
-                            : 'rgba(255,255,255,0.2)',
-                          borderRadius: 999,
-                          borderWidth: 1,
-                          paddingHorizontal: posterLike ? 10 : 12,
-                          paddingVertical: posterLike ? 4 : 6,
-                        }}>
-                        <AppText
-                          role={
-                            posterLike
-                              ? 'labelSmallEmphasized'
-                              : 'labelMediumEmphasized'
-                          }
-                          style={{color: isLight ? colors.onSurface : '#FFFFFF'}}>
-                          {genre}
-                        </AppText>
-                      </View>
-                    ))}
-                  </View>
+                    {genres.join('  •  ')}
+                  </AppText>
                 ) : null}
               </Animated.View>
             ) : null}
@@ -795,8 +736,8 @@ const Hero = memo(
                 alignItems: 'center',
                 flexDirection: 'row',
                 gap: 12,
-                justifyContent: 'center',
-                marginTop: posterLike ? 10 : 14,
+                justifyContent: editorialLeftAligned ? 'flex-start' : 'center',
+                marginTop: posterLike ? 12 : 16,
                 width: '100%',
               }}>
               {Platform.OS === 'ios' && !isTV ? (
@@ -811,12 +752,12 @@ const Hero = memo(
                       style={{
                         height: 46,
                         borderRadius: 999,
-                        paddingHorizontal: 24,
+                        paddingHorizontal: 28,
                         backgroundColor: watchNowColor,
                         opacity: pressed ? 0.86 : 1,
-                        shadowColor: watchNowColor,
+                        shadowColor: '#000000',
                         shadowOffset: {width: 0, height: 6},
-                        shadowOpacity: 0.35,
+                        shadowOpacity: 0.28,
                         shadowRadius: 14,
                         flexDirection: 'row',
                         alignItems: 'center',
@@ -826,11 +767,14 @@ const Hero = memo(
                       <MaterialCommunityIcons
                         name="play"
                         size={19}
-                        color={getReadableContentColor(watchNowColor)}
+                        color={isLight ? '#FFFFFF' : '#000000'}
                       />
                       <AppText
                         role="labelLargeEmphasized"
-                        style={{color: getReadableContentColor(watchNowColor)}}>
+                        style={{
+                          color: isLight ? '#FFFFFF' : '#000000',
+                          fontWeight: '700',
+                        }}>
                         Watch now
                       </AppText>
                     </View>
@@ -868,17 +812,12 @@ const Hero = memo(
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
               style={{
-                alignSelf: 'center',
-                backgroundColor: isLight ? 'rgba(255,255,255,0.72)' : 'rgba(11, 17, 30, 0.54)',
-                borderColor: isLight ? colors.outlineVariant : 'rgba(255,255,255,0.14)',
-                borderRadius: 999,
-                borderWidth: StyleSheet.hairlineWidth,
-                bottom: 8,
+                alignSelf: editorialLeftAligned ? 'flex-end' : 'center',
+                bottom: editorialLeftAligned ? heroContentBottom + 14 : 8,
                 flexDirection: 'row',
                 gap: 6,
-                paddingHorizontal: 10,
-                paddingVertical: 5,
                 position: 'absolute',
+                right: editorialLeftAligned ? layout.horizontalPadding : undefined,
               }}>
               {heroes.map((post, index) =>
                 readyLinks.includes(post.link) ? (
@@ -887,13 +826,15 @@ const Hero = memo(
                     style={{
                       backgroundColor:
                         index === activeIndex
-                          ? colors.primary
+                          ? isLight
+                            ? '#111113'
+                            : '#FFFFFF'
                           : isLight
-                            ? 'rgba(0,0,0,0.24)'
-                            : 'rgba(255,255,255,0.36)',
+                            ? 'rgba(0,0,0,0.22)'
+                            : 'rgba(255,255,255,0.34)',
                       borderRadius: 999,
-                      height: 6,
-                      width: index === activeIndex ? 18 : 6,
+                      height: 5,
+                      width: index === activeIndex ? 20 : 5,
                     }}
                   />
                 ) : null,

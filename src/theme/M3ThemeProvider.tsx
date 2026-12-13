@@ -44,14 +44,7 @@ export const M3ThemeProvider = ({children}: {children: React.ReactNode}) => {
       resolvedScheme,
       resolvedBackground.baseColor,
     );
-    if (
-      source === 'custom' &&
-      (resolvedScheme === 'light' ||
-        primary.toUpperCase() === DEFAULT_SEED ||
-        primary.toUpperCase() === '#0A84FF' ||
-        primary.toUpperCase() === '#FF375F' ||
-        primary.toUpperCase() === '#FF9F0A')
-    ) {
+    if (source === 'custom') {
       return {
         ...generatedPalette,
         ...createCoherentAccentRoles(primary || DEFAULT_SEED, resolvedScheme),

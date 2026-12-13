@@ -104,12 +104,12 @@ export interface LiquidGlassTopBarProps {
 }
 
 const DARK_TOP_GLASS = [
-  'rgba(18, 28, 48, 0.86)',
-  'rgba(9, 14, 26, 0.78)',
+  'rgba(24, 24, 28, 0.88)',
+  'rgba(12, 12, 14, 0.84)',
 ];
 const LIGHT_TOP_GLASS = [
-  'rgba(255, 255, 255, 0.88)',
-  'rgba(241, 245, 251, 0.82)',
+  'rgba(255, 255, 255, 0.90)',
+  'rgba(245, 245, 247, 0.84)',
 ];
 
 const LiquidGlassTopBar = ({
@@ -162,7 +162,7 @@ const LiquidGlassTopBar = ({
     };
   }, []);
 
-  const isLight = isLightHex(colors?.background ?? '#05070D');
+  const isLight = isLightHex(colors?.background ?? '#000000');
   const useBlur =
     !isTV &&
     Boolean(OptionalBlurView) &&
@@ -175,21 +175,21 @@ const LiquidGlassTopBar = ({
 
   const surfaceColor = useBlur
     ? isLight
-      ? 'rgba(248, 250, 255, 0.72)'
-      : 'rgba(11, 17, 30, 0.68)'
-    : (colors?.surfaceContainerHigh ?? '#141B2D');
+      ? 'rgba(250, 250, 252, 0.78)'
+      : 'rgba(20, 20, 22, 0.78)'
+    : (colors?.surfaceContainerHigh ?? '#1C1C1E');
 
   const borderColor = isLight
-    ? 'rgba(15, 23, 42, 0.10)'
+    ? 'rgba(0, 0, 0, 0.10)'
     : 'rgba(255, 255, 255, 0.14)';
 
   const backButtonBg = isLight
-    ? 'rgba(15, 23, 42, 0.06)'
+    ? 'rgba(0, 0, 0, 0.06)'
     : 'rgba(255, 255, 255, 0.10)';
-  const onSurfaceColor = colors?.onSurface ?? '#F8FAFC';
-  const onSurfaceVariantColor = colors?.onSurfaceVariant ?? '#94A3B8';
-  const secondaryContainerColor = colors?.secondaryContainer ?? '#1E293B';
-  const onSecondaryContainerColor = colors?.onSecondaryContainer ?? '#E2E8F0';
+  const onSurfaceColor = colors?.onSurface ?? '#F5F5F7';
+  const onSurfaceVariantColor = colors?.onSurfaceVariant ?? '#98989F';
+  const secondaryContainerColor = colors?.secondaryContainer ?? '#242428';
+  const onSecondaryContainerColor = colors?.onSecondaryContainer ?? '#F5F5F7';
   const badgeBorderColor = colors?.outlineVariant ?? borderColor;
 
   const renderBackButton = () => {

@@ -47,7 +47,7 @@ import Appearance from './screens/settings/Appearance';
 import DataManagement from './screens/settings/DataManagement';
 import FollowedShows from './screens/settings/FollowedShows';
 import {M3ThemeProvider, useM3Colors, useM3HostTheme} from './theme/M3ThemeProvider';
-import {AppState, Linking, LogBox, Platform, useWindowDimensions, View} from 'react-native';
+import {AppState, Linking, LogBox, Platform, View} from 'react-native';
 import {vegaCastService} from './lib/remote/vegaCastService';
 import {EpisodeLink, Stream} from './lib/providers/types';
 import {
@@ -656,8 +656,7 @@ function TabStack() {
   // Native tab retention can leave inactive Screen roots above Home on Android.
   // On iOS, detaching or fading tabs during fast tab switches can blank nested stacks.
   const insets = useSafeAreaInsets();
-  const {width: windowWidth, height: windowHeight} = useWindowDimensions();
-  const isLargeScreen = isTV || Math.min(windowWidth, windowHeight) >= 600;
+  const useSideRail = isTV;
   const hideDownloadsTab = useNavigationPreferencesStore(
     state => state.hideDownloadsTab,
   );
@@ -669,7 +668,7 @@ function TabStack() {
     state => state.showTabBarLabels,
   );
   const floatingTabBarInset =
-    !isLargeScreen && glassTabBar
+    !useSideRail && glassTabBar
       ? getGlassTabBarClearance(insets.bottom, showTabBarLabels)
       : 0;
   const screenOptions = useMemo(
@@ -680,15 +679,15 @@ function TabStack() {
           ? ('none' as const)
           : ('fade' as const),
       popToTopOnBlur: isTV ? true : false,
-      tabBarPosition: isLargeScreen ? ('left' as const) : ('bottom' as const),
+      tabBarPosition: useSideRail ? ('left' as const) : ('bottom' as const),
       headerShown: false,
       freezeOnBlur: Platform.OS === 'android',
       tabBarHideOnKeyboard: true,
     }),
-    [isLargeScreen],
+    [useSideRail],
   );
   const useAndroidBlurTarget = Platform.OS === 'android' && !isTV;
-  const useGlassOverlay = !isLargeScreen && glassTabBar;
+  const useGlassOverlay = !useSideRail && glassTabBar;
   const blurTargetRef = React.useRef<View>(null);
   const [blurTarget, setBlurTarget] = useState<View | undefined>(undefined);
   const [overlayStore] = useState(createTabBarOverlayStore);

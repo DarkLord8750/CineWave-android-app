@@ -110,7 +110,7 @@ export function useSettingsTopBlur(
     };
   }
 
-  const isLight = isLightHex(colors?.background ?? '#05070D');
+  const isLight = isLightHex(colors?.background ?? '#000000');
   const useBlur =
     Boolean(OptionalBlurView) &&
     blurEnabled &&
@@ -128,8 +128,8 @@ export function useSettingsTopBlur(
         overflow: 'hidden',
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: isLight
-          ? 'rgba(15, 23, 42, 0.12)'
-          : 'rgba(255, 255, 255, 0.14)',
+          ? 'rgba(0, 0, 0, 0.12)'
+          : 'rgba(255, 255, 255, 0.12)',
       }}>
       {useBlur && OptionalBlurView ? (
         <OptionalBlurView
@@ -145,9 +145,9 @@ export function useSettingsTopBlur(
           {
             backgroundColor: useBlur
               ? isLight
-                ? 'rgba(246, 248, 252, 0.72)'
-                : 'rgba(7, 11, 20, 0.68)'
-              : (colors?.background ?? (isLight ? '#F6F8FC' : '#05070D')),
+                ? 'rgba(245, 245, 247, 0.76)'
+                : 'rgba(10, 10, 12, 0.76)'
+              : (colors?.background ?? (isLight ? '#F5F5F7' : '#000000')),
           },
         ]}
       />

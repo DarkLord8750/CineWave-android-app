@@ -47,41 +47,44 @@ export const buildDetailPalette = (
     };
   }
 
-  const paleAccent = mixHex(imageAccent, '#FFFFFF', 0.72);
-  const darkContent = '#171717' as const;
-  const tintedSurface = (base: string, amount: number) =>
-    mixHex(base, imageAccent, amount);
+  const isMonochromeAccent = imageAccent.toUpperCase() === '#FFFFFF';
+  const primary = isMonochromeAccent
+    ? '#FFFFFF'
+    : mixHex(imageAccent, '#FFFFFF', 0.84);
+  const darkContent = '#111113' as const;
+  const tintedSurface = (base: `#${string}`, amount: number): `#${string}` =>
+    isMonochromeAccent ? base : mixHex(base, imageAccent, Math.min(0.05, amount * 0.35));
   return {
     ...colors,
-    primary: paleAccent,
+    primary,
     onPrimary: darkContent,
-    primaryContainer: paleAccent,
+    primaryContainer: primary,
     onPrimaryContainer: darkContent,
-    secondary: mixHex(imageAccent, '#FFFFFF', 0.66),
+    secondary: '#D4D4D8',
     onSecondary: darkContent,
-    secondaryContainer: mixHex(imageAccent, '#FFFFFF', 0.78),
-    onSecondaryContainer: darkContent,
-    tertiary: mixHex(imageAccent, '#FFFFFF', 0.62),
+    secondaryContainer: '#26262A',
+    onSecondaryContainer: '#F5F5F7',
+    tertiary: '#A1A1AA',
     onTertiary: darkContent,
-    tertiaryContainer: mixHex(imageAccent, '#FFFFFF', 0.8),
-    onTertiaryContainer: darkContent,
-    surfaceTint: paleAccent,
-    background: mixHex(imageAccent, '#000000', 0.96),
-    onBackground: '#F5F0EF',
-    surface: tintedSurface('#171717', 0.08),
-    onSurface: '#F5F0EF',
-    onSurfaceVariant: '#D4CBC9',
-    inverseSurface: '#F1DEDA',
-    inverseOnSurface: '#382E2C',
-    surfaceDim: tintedSurface('#141414', 0.06),
-    surfaceContainerLowest: tintedSurface('#101010', 0.05),
-    surfaceContainerLow: tintedSurface('#1B1B1B', 0.1),
-    surfaceContainer: tintedSurface('#222222', 0.12),
-    surfaceContainerHigh: tintedSurface('#2A2A2A', 0.14),
-    surfaceContainerHighest: tintedSurface('#343434', 0.16),
-    surfaceBright: tintedSurface('#3D3D3D', 0.18),
-    surfaceVariant: tintedSurface('#303030', 0.14),
-    outline: mixHex(imageAccent, '#FFFFFF', 0.48),
-    outlineVariant: tintedSurface('#5A5A5A', 0.18),
+    tertiaryContainer: '#1E1E22',
+    onTertiaryContainer: '#E4E4E7',
+    surfaceTint: primary,
+    background: '#000000',
+    onBackground: '#F5F5F7',
+    surface: tintedSurface('#111113', 0.03),
+    onSurface: '#F5F5F7',
+    onSurfaceVariant: '#98989F',
+    inverseSurface: '#F5F5F7',
+    inverseOnSurface: '#141416',
+    surfaceDim: '#000000',
+    surfaceContainerLowest: '#000000',
+    surfaceContainerLow: tintedSurface('#111113', 0.03),
+    surfaceContainer: tintedSurface('#18181B', 0.04),
+    surfaceContainerHigh: tintedSurface('#222226', 0.05),
+    surfaceContainerHighest: tintedSurface('#2C2C30', 0.06),
+    surfaceBright: '#3A3A3E',
+    surfaceVariant: '#26262A',
+    outline: '#636366',
+    outlineVariant: '#2C2C2E',
   };
 };

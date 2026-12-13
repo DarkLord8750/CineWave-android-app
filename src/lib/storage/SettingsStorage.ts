@@ -155,7 +155,7 @@ export class SettingsStorage {
 
   // Theme settings
   getPrimaryColor(): string {
-    return mainStorage.getString(SettingsKeys.PRIMARY_COLOR) || '#0A84FF';
+    return mainStorage.getString(SettingsKeys.PRIMARY_COLOR) || '#FFFFFF';
   }
 
   setPrimaryColor(color: string): void {
@@ -175,7 +175,7 @@ export class SettingsStorage {
 
   getBackgroundStyle(): BackgroundPresetId {
     const value = mainStorage.getString(SettingsKeys.THEME_BACKGROUND);
-    return isValidBackgroundPresetId(value) ? value : 'dusk';
+    return isValidBackgroundPresetId(value) ? value : 'default';
   }
 
   setBackgroundStyle(style: BackgroundPresetId): void {

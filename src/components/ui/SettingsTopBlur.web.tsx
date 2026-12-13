@@ -37,7 +37,7 @@ export function useSettingsTopBlur(
     return {topInset: safeTop, onScroll: handleScroll, blurElement: null};
   }
 
-  const isLight = isLightHex(colors?.background ?? '#05070D');
+  const isLight = isLightHex(colors?.background ?? '#000000');
   const blurElement = (
     <View
       pointerEvents="none"
@@ -49,12 +49,12 @@ export function useSettingsTopBlur(
           right: 0,
           height: safeTop + 16,
           backgroundColor: isLight
-            ? 'rgba(246, 248, 252, 0.72)'
-            : 'rgba(7, 11, 20, 0.70)',
+            ? 'rgba(245, 245, 247, 0.76)'
+            : 'rgba(10, 10, 12, 0.76)',
           borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: isLight
-            ? 'rgba(15, 23, 42, 0.12)'
-            : 'rgba(255, 255, 255, 0.14)',
+            ? 'rgba(0, 0, 0, 0.12)'
+            : 'rgba(255, 255, 255, 0.12)',
         },
         {backdropFilter: 'blur(18px)'} as any,
       ]}

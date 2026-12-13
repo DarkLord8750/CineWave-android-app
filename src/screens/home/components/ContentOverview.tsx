@@ -100,10 +100,10 @@ const HeaderIconButton = ({
       onPress={onPress}
       style={{
         alignItems: 'center',
-        backgroundColor: 'rgba(11, 17, 30, 0.62)',
-        borderColor: 'rgba(255, 255, 255, 0.24)',
+        backgroundColor: 'rgba(20, 20, 22, 0.74)',
+        borderColor: 'rgba(255, 255, 255, 0.18)',
         borderRadius: 22,
-        borderWidth: 1,
+        borderWidth: StyleSheet.hairlineWidth,
         height: 44,
         justifyContent: 'center',
         width: 44,
@@ -432,24 +432,18 @@ const ContentOverview = ({
                 justifyContent: 'space-between',
                 gap: 10,
               }}>
-              <View style={{alignItems: 'center', flexDirection: 'row', flex: 1, gap: 10}}>
-                <View
-                  style={{
-                    backgroundColor: colors.primary,
-                    borderRadius: 999,
-                    height: 16,
-                    width: 3.5,
-                  }}
-                />
+              <View style={{flex: 1}}>
                 <AppText
                   role="titleLargeEmphasized"
-                  style={{color: colors.onBackground}}>
-                  Synopsis
+                  style={{color: colors.onBackground, letterSpacing: -0.4}}>
+                  About
                 </AppText>
               </View>
               <View
                 style={{
                   backgroundColor: colors.surfaceContainerHigh ?? 'rgba(255, 255, 255, 0.1)',
+                  borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.12)',
+                  borderWidth: StyleSheet.hairlineWidth,
                   borderRadius: 999,
                   paddingHorizontal: 10,
                   paddingVertical: 4,
@@ -457,7 +451,7 @@ const ContentOverview = ({
                 <AppText
                   role="labelMediumEmphasized"
                   numberOfLines={1}
-                  style={{color: colors.primary}}>
+                  style={{color: colors.onSurfaceVariant}}>
                   {providerName}
                 </AppText>
               </View>

@@ -50,15 +50,17 @@ const SearchResultItem = memo(
           accessibilityLabel={`Search result: ${item.Title}`}
           style={{
             backgroundColor: colors.surfaceContainerLow,
-            borderRadius: 20,
+            borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.09)',
+            borderRadius: 16,
+            borderWidth: 1,
             padding: 14,
           }}>
           <View style={{alignItems: 'center', flexDirection: 'row'}}>
             <View
               style={{
                 alignItems: 'center',
-                backgroundColor: colors.secondaryContainer,
-                borderRadius: 16,
+                backgroundColor: colors.surfaceContainerHigh,
+                borderRadius: 12,
                 height: 44,
                 justifyContent: 'center',
                 marginRight: 14,
@@ -66,8 +68,8 @@ const SearchResultItem = memo(
               }}>
               <MaterialCommunityIcons
                 name={item.Type === 'series' ? 'television' : 'movie-open'}
-                size={22}
-                color={colors.onSecondaryContainer}
+                size={21}
+                color={colors.onSurface}
               />
             </View>
             <View style={{flex: 1}}>
@@ -363,9 +365,9 @@ const Search = () => {
           style={{
             backgroundColor: colors.surfaceContainerHigh,
             borderColor: colors.outlineVariant,
-            borderRadius: 20,
+            borderRadius: 999,
             borderWidth: 1,
-            paddingHorizontal: 6,
+            paddingHorizontal: 10,
             paddingVertical: 4,
           }}>
           <View className="flex-1">

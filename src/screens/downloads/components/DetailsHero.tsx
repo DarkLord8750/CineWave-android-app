@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Image, Text, View} from 'react-native';
+import {Image, StyleSheet, Text, View} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -105,10 +105,10 @@ export default function DetailsHero({
           onPress={onBack}
           style={{
             alignItems: 'center',
-            backgroundColor: 'rgba(11, 17, 30, 0.62)',
-            borderColor: 'rgba(255, 255, 255, 0.22)',
+            backgroundColor: 'rgba(20, 20, 22, 0.74)',
+            borderColor: 'rgba(255, 255, 255, 0.18)',
             borderRadius: 22,
-            borderWidth: 1,
+            borderWidth: StyleSheet.hairlineWidth,
             height: 44,
             justifyContent: 'center',
             marginLeft: isTV ? 24 : 18,

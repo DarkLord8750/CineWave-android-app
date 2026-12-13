@@ -50,7 +50,7 @@ const SettingsRowContent = ({
         backgroundColor: isFocused
           ? colors.surfaceContainerHighest
           : 'transparent',
-        borderRadius: isFocused ? 12 : 0,
+        borderRadius: isFocused ? 14 : 0,
         borderBottomColor: divider ? (colors.outlineVariant ?? 'rgba(255,255,255,0.08)') : 'transparent',
         borderBottomWidth: divider ? StyleSheet.hairlineWidth : 0,
       }}>
@@ -58,7 +58,7 @@ const SettingsRowContent = ({
         <View
           className="mr-3.5 h-9 w-9 items-center justify-center"
           style={{
-            backgroundColor: colors.secondaryContainer,
+            backgroundColor: colors.surfaceContainerHigh,
             borderRadius: 10,
             borderWidth: StyleSheet.hairlineWidth,
             borderColor: colors.outlineVariant ?? 'rgba(255,255,255,0.10)',
@@ -66,7 +66,7 @@ const SettingsRowContent = ({
           <MaterialCommunityIcons
             name={icon}
             size={19}
-            color={colors.primary ?? colors.onSecondaryContainer}
+            color={colors.onSurface}
             pointerEvents="none"
           />
         </View>

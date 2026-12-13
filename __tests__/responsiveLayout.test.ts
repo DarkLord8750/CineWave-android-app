@@ -28,8 +28,8 @@ describe('responsive layout utility', () => {
     expect(layout.isTablet).toBe(false);
     expect(layout.isRail).toBe(false);
     expect(layout.horizontalPadding).toBe(18);
-    expect(layout.heroHeight).toBe(422);
-    expect(layout.backdropHeight).toBe(340);
+    expect(layout.heroHeight).toBe(473);
+    expect(layout.backdropHeight).toBe(370);
     expect(layout.cardScale).toBe(1);
   });
 
@@ -44,25 +44,25 @@ describe('responsive layout utility', () => {
     expect(layout.backdropHeight).toBeLessThanOrEqual(300);
   });
 
-  test('enables navigation rail and subtracts rail width on portrait tablet', () => {
+  test('uses bottom navbar without left rail on portrait tablet', () => {
     const layout = getResponsiveLayout(768, 1024, false);
     expect(layout.sizeClass).toBe('medium');
     expect(layout.isTablet).toBe(true);
-    expect(layout.isRail).toBe(true);
-    expect(layout.railWidth).toBe(NAV_RAIL_MOBILE_WIDTH);
-    expect(layout.contentWidth).toBe(768 - NAV_RAIL_MOBILE_WIDTH);
+    expect(layout.isRail).toBe(false);
+    expect(layout.railWidth).toBe(0);
+    expect(layout.contentWidth).toBe(768);
     expect(layout.horizontalPadding).toBe(24);
-    expect(layout.heroHeight).toBeGreaterThanOrEqual(410);
+    expect(layout.heroHeight).toBeGreaterThanOrEqual(430);
     expect(layout.cardScale).toBe(1.15);
   });
 
-  test('scales up cleanly on expanded tablet landscape', () => {
+  test('scales up cleanly on expanded tablet landscape without sidebar rail', () => {
     const layout = getResponsiveLayout(1366, 1024, false);
     expect(layout.sizeClass).toBe('expanded');
     expect(layout.isTablet).toBe(true);
-    expect(layout.isRail).toBe(true);
-    expect(layout.railWidth).toBe(NAV_RAIL_MOBILE_WIDTH);
-    expect(layout.contentWidth).toBe(1366 - NAV_RAIL_MOBILE_WIDTH);
+    expect(layout.isRail).toBe(false);
+    expect(layout.railWidth).toBe(0);
+    expect(layout.contentWidth).toBe(1366);
     expect(layout.horizontalPadding).toBe(28);
     expect(layout.cardScale).toBe(1.24);
   });

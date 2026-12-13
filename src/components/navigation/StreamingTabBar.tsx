@@ -127,13 +127,17 @@ const StreamingTabButton = ({
               pointerEvents="none"
               style={{
                 alignItems: 'center',
-                backgroundColor: isFocused
-                  ? colors.secondaryContainer
-                  : focused
-                    ? colors.surfaceContainerHighest
+                backgroundColor: focused
+                  ? '#FFFFFF'
+                  : isFocused
+                    ? 'rgba(255, 255, 255, 0.16)'
                     : 'transparent',
-                borderColor: focused ? focusBorderColor : 'transparent',
-                borderWidth: focused ? 2.5 : 0,
+                borderColor: focused
+                  ? focusBorderColor
+                  : isFocused
+                    ? 'rgba(255, 255, 255, 0.28)'
+                    : 'transparent',
+                borderWidth: focused ? 2 : isFocused ? StyleSheet.hairlineWidth : 0,
                 borderRadius: 18,
                 height: 36,
                 justifyContent: 'center',
@@ -144,10 +148,10 @@ const StreamingTabButton = ({
                 name={icon}
                 active={isFocused || focused}
                 color={
-                  isFocused
-                    ? colors.onSecondaryContainer
-                    : focused
-                      ? colors.onSurface
+                  focused
+                    ? '#000000'
+                    : isFocused
+                      ? '#FFFFFF'
                       : colors.onSurfaceVariant
                 }
                 size={24}
@@ -260,8 +264,9 @@ const StreamingTabBar = ({
 }: BottomTabBarProps & {blurTarget?: View}) => {
   const colors = useM3Colors();
   const insets = useSafeAreaInsets();
-  const {width: windowWidth, height: windowHeight} = useWindowDimensions();
-  const isNavigationRail = isTV || Math.min(windowWidth, windowHeight) >= 600;
+  const {width: windowWidth} = useWindowDimensions();
+  // Only Android TV keeps a left navigation rail; phones and tablets use the bottom navbar.
+  const isNavigationRail = isTV;
   const glassEnabled = useNavigationPreferencesStore(
     state => state.glassTabBar,
   );
@@ -389,8 +394,8 @@ const StreamingTabBar = ({
     );
   });
 
-  const isGlassRail = isNavigationRail && !isTV && glassEnabled;
-  const isLightSurface = isLightHex((colors as {background?: string}).background ?? '#05070D');
+  const isGlassRail = false;
+  const isLightSurface = isLightHex((colors as {background?: string}).background ?? '#000000');
 
   if (isGlassRail) {
     return (
@@ -407,7 +412,7 @@ const StreamingTabBar = ({
           style={{
             backgroundColor: isLightSurface
               ? 'rgba(248, 250, 255, 0.80)'
-              : 'rgba(12, 18, 32, 0.78)',
+              : 'rgba(18, 18, 20, 0.84)',
             borderColor: isLightSurface
               ? 'rgba(15, 23, 42, 0.10)'
               : 'rgba(255, 255, 255, 0.16)',
@@ -458,9 +463,11 @@ const StreamingTabBar = ({
   return (
     <View
       style={{
-        backgroundColor: colors.surfaceContainerHigh,
-        borderRightColor: isNavigationRail ? colors.outlineVariant : undefined,
+        backgroundColor: isNavigationRail ? '#09090B' : colors.surfaceContainerHigh,
+        borderRightColor: isNavigationRail ? 'rgba(255, 255, 255, 0.10)' : undefined,
         borderRightWidth: isNavigationRail ? StyleSheet.hairlineWidth : 0,
+        borderTopColor: !isNavigationRail ? (colors.outlineVariant ?? 'rgba(255, 255, 255, 0.10)') : undefined,
+        borderTopWidth: !isNavigationRail ? StyleSheet.hairlineWidth : 0,
         height: isNavigationRail ? '100%' : undefined,
         paddingBottom: isNavigationRail
           ? isTV
@@ -479,10 +486,13 @@ const StreamingTabBar = ({
       <View
         style={{
           alignItems: isNavigationRail ? 'center' : undefined,
+          alignSelf: !isNavigationRail && windowWidth >= 600 ? 'center' : undefined,
           flex: isNavigationRail ? 1 : undefined,
           flexDirection: isNavigationRail ? 'column' : 'row',
           gap: isTV ? 12 : isNavigationRail ? 8 : undefined,
           height: isNavigationRail ? undefined : showLabels ? 58 : 44,
+          maxWidth: !isNavigationRail && windowWidth >= 600 ? 540 : undefined,
+          width: !isNavigationRail ? '100%' : undefined,
         }}>
         {tabs}
       </View>

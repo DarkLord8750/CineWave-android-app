@@ -56,11 +56,11 @@ describe('theme backgrounds and minimal surface tokens', () => {
 
     const pureBlackSurface = createMinimalSurfaceRoles('dark', '#000000');
     expect(pureBlackSurface.background).toBe('#000000');
-    expect(pureBlackSurface.onBackground).toBe('#F2F2F4');
+    expect(pureBlackSurface.onBackground).toBe('#F5F5F7');
 
-    const tintedDarkSurface = createMinimalSurfaceRoles('dark', '#0D0F13');
-    expect(tintedDarkSurface.background).toBe('#0D0F13');
-    expect(tintedDarkSurface.surface).not.toBe('#0D0F13');
+    const tintedDarkSurface = createMinimalSurfaceRoles('dark', '#0E0E11');
+    expect(tintedDarkSurface.background).toBe('#0E0E11');
+    expect(tintedDarkSurface.surface).not.toBe('#0E0E11');
   });
 
   it('derives light Info detail surfaces in light mode and dark surfaces in dark mode', () => {
@@ -75,8 +75,8 @@ describe('theme backgrounds and minimal surface tokens', () => {
     const darkDetail = buildDetailPalette(darkRoles as any, '#2196F3');
 
     expect(isLightHex(darkDetail.background)).toBe(false);
-    expect(darkDetail.onBackground).toBe('#F5F0EF');
-    expect(darkDetail.onSurface).toBe('#F5F0EF');
+    expect(darkDetail.onBackground).toBe('#F5F5F7');
+    expect(darkDetail.onSurface).toBe('#F5F5F7');
   });
 
   it('exposes Theme mode and Background style in settings search across platforms', () => {

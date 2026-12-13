@@ -8,7 +8,6 @@ import ReactNativeHapticFeedback, {
   HapticFeedbackTypes,
 } from 'react-native-haptic-feedback';
 import type {HomeStackParamList, RootStackParamList} from '../App';
-import {useImageAccent} from '../lib/hooks/useImageAccent';
 import {resolveContinueWatchingOfflinePlayback} from '../lib/player/offlineContinueWatching';
 import {getContinueWatchingRow} from '../lib/player/upNext';
 import {settingsStorage} from '../lib/storage';
@@ -56,11 +55,12 @@ const ContinueWatchingCard = ({
     (item.episode?.title && item.episode.title !== item.title
       ? item.episode.title
       : undefined);
-  const progressColor = useImageAccent(poster, colors.primary);
   const progress =
     item.duration > 0
       ? Math.min(100, Math.max(0, (item.position / item.duration) * 100))
       : 0;
+  const progressFill = colors.primary;
+  const progressTrack = 'rgba(161, 161, 170, 0.28)';
 
   return (
     <View style={{width, overflow: 'visible'}}>
@@ -76,18 +76,18 @@ const ContinueWatchingCard = ({
       />
       <View
         style={{
-          backgroundColor: colors.surfaceContainerHighest,
+          backgroundColor: progressTrack,
           borderRadius: 999,
-          height: 4,
-          marginTop: selected ? 5 : 8,
+          height: 3,
+          marginTop: selected ? 5 : 7,
           overflow: 'hidden',
           width: '100%',
         }}>
         <View
           style={{
-            backgroundColor: progressColor,
+            backgroundColor: progressFill,
             borderRadius: 999,
-            height: 4,
+            height: 3,
             width: `${progress}%`,
           }}
         />
@@ -320,25 +320,14 @@ const ContinueWatching = ({localOnly = false}: {localOnly?: boolean}) => {
             </AppText>
           </View>
         ) : (
-          <View
-            style={{
-              alignItems: 'center',
-              flex: 1,
-              flexDirection: 'row',
-              gap: 10,
-            }}>
-            <View
-              style={{
-                backgroundColor: colors.primary,
-                borderRadius: 999,
-                height: 18,
-                width: 3.5,
-              }}
-            />
+          <View style={{flex: 1}}>
             <AppText
               role="titleLargeEmphasized"
               numberOfLines={1}
-              style={{color: colors.onBackground, flex: 1}}>
+              style={{
+                color: colors.onBackground,
+                letterSpacing: -0.4,
+              }}>
               Continue watching
             </AppText>
           </View>

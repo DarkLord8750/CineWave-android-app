@@ -80,11 +80,12 @@ describe('theme store', () => {
     expect(next.useThemeStore.getState().source).toBe('custom');
   });
 
-  it('defaults theme mode to dark and background style to dusk', () => {
+  it('defaults theme mode to dark and background style to default (OLED black)', () => {
     const store = loadStores();
 
     expect(store.useThemeStore.getState().mode).toBe('dark');
-    expect(store.useThemeStore.getState().backgroundStyle).toBe('dusk');
+    expect(store.useThemeStore.getState().backgroundStyle).toBe('default');
+    expect(store.useThemeStore.getState().primary).toBe('#FFFFFF');
   });
 
   it('persists theme mode and background style changes across reloads', () => {

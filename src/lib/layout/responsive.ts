@@ -65,8 +65,9 @@ export const getResponsiveLayout = (
   const isTablet = minDimension >= 600;
   const isLandscape = safeWidth > safeHeight;
   const isCompactHeight = safeHeight > 0 && safeHeight < 480;
-  const isRail = Boolean(isTV || isTablet);
-  const railWidth = isRail ? (isTV ? NAV_RAIL_TV_WIDTH : NAV_RAIL_MOBILE_WIDTH) : 0;
+  // Tablets use the unified bottom navbar (Apple TV / iPadOS-inspired dock); only TV uses a side rail.
+  const isRail = Boolean(isTV);
+  const railWidth = isRail ? NAV_RAIL_TV_WIDTH : 0;
   const contentWidth = Math.max(0, safeWidth - railWidth);
 
   const horizontalPadding = isTV
@@ -79,27 +80,27 @@ export const getResponsiveLayout = (
           ? 14
           : 18;
 
-  const sectionSpacing = isTV ? 28 : isTablet ? 28 : isSmallPhone ? 22 : 24;
+  const sectionSpacing = isTV ? 28 : isTablet ? 28 : isSmallPhone ? 24 : 28;
 
   const heroHeight = isTV
     ? Math.min(480, Math.max(270, Math.round(safeHeight * 0.52)))
     : isCompactHeight
       ? Math.min(340, Math.max(250, Math.round(safeHeight * 0.72)))
       : isTablet
-        ? Math.min(540, Math.max(410, Math.round(safeHeight * 0.48)))
+        ? Math.min(580, Math.max(430, Math.round(safeHeight * 0.52)))
         : isSmallPhone
-          ? Math.min(380, Math.max(320, Math.round(safeHeight * 0.54)))
-          : Math.min(460, Math.max(385, Math.round(safeHeight * 0.5)));
+          ? Math.min(420, Math.max(340, Math.round(safeHeight * 0.56)))
+          : Math.min(520, Math.max(420, Math.round(safeHeight * 0.56)));
 
   const backdropHeight = isTV
     ? Math.min(420, Math.max(240, Math.round(safeHeight * 0.44)))
     : isCompactHeight
       ? Math.min(300, Math.max(220, Math.round(safeHeight * 0.62)))
       : isTablet
-        ? Math.min(460, Math.max(360, Math.round(safeHeight * 0.42)))
+        ? Math.min(500, Math.max(380, Math.round(safeHeight * 0.46)))
         : isSmallPhone
-          ? 300
-          : 340;
+          ? 320
+          : 370;
 
   const cardScale = isTV
     ? 1.2
