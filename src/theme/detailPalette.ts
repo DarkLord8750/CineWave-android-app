@@ -47,7 +47,9 @@ export const buildDetailPalette = (
     };
   }
 
-  const isMonochromeAccent = imageAccent.toUpperCase() === '#FFFFFF';
+  const isMonochromeAccent =
+    imageAccent.toUpperCase() === '#FFFFFF' ||
+    colors.primary.toUpperCase() === '#FFFFFF';
   const primary = isMonochromeAccent
     ? '#FFFFFF'
     : mixHex(imageAccent, '#FFFFFF', 0.84);

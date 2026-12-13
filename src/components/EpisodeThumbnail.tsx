@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, {useEffect, useState} from 'react';
-import {Image, View} from 'react-native';
+import {Image, StyleSheet, View} from 'react-native';
 import {useM3Colors} from '../theme/M3PaletteContext';
 
 export default function EpisodeThumbnail({
@@ -25,18 +25,27 @@ export default function EpisodeThumbnail({
         setFailed(true);
         onError?.();
       }}
-      style={{borderRadius: 4, height: 56, width: 88}}
+      style={{
+        borderColor: 'rgba(255, 255, 255, 0.10)',
+        borderRadius: 10,
+        borderWidth: StyleSheet.hairlineWidth,
+        height: 62,
+        width: 106,
+      }}
     />
   ) : (
     <View
       className="items-center justify-center"
       style={{
         backgroundColor: colors.surfaceContainerHigh,
-        borderRadius: 4,
-        height: 56,
-        width: 88,
+        borderColor: 'rgba(255, 255, 255, 0.08)',
+        borderCurve: 'continuous',
+        borderRadius: 10,
+        borderWidth: StyleSheet.hairlineWidth,
+        height: 62,
+        width: 106,
       }}>
-      <Ionicons name="play-circle" size={32} color={accentColor} />
+      <Ionicons name="play-circle-outline" size={30} color={accentColor} />
     </View>
   );
 }

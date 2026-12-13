@@ -146,14 +146,15 @@ const InfoAction = ({
       onPress={onPress}
       style={{
         alignItems: 'center',
-        borderRadius: 14,
+        borderCurve: 'continuous',
+        borderRadius: 16,
         flex: 1,
         justifyContent: 'center',
-        minHeight: 68,
+        minHeight: 72,
         paddingHorizontal: 6,
         paddingVertical: 10,
       }}>
-      <MaterialCommunityIcons name={icon} size={25} color={colors.primary} />
+      <MaterialCommunityIcons name={icon} size={23} color={colors.primary} />
       <AppText
         role="labelMediumEmphasized"
         numberOfLines={2}
@@ -174,9 +175,10 @@ const CompactChip = ({label}: {label: string}) => {
   return (
     <View
       style={{
-        backgroundColor: colors.surfaceContainerHigh ?? 'rgba(255, 255, 255, 0.08)',
-        borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.14)',
-        borderWidth: 1,
+        backgroundColor: colors.surfaceContainer ?? 'rgba(255, 255, 255, 0.06)',
+        borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.12)',
+        borderCurve: 'continuous',
+        borderWidth: StyleSheet.hairlineWidth,
         borderRadius: 999,
         paddingHorizontal: 11,
         paddingVertical: 5,
@@ -378,19 +380,24 @@ const ContentOverview = ({
               <View
                 style={{
                   alignItems: 'center',
-                  backgroundColor: colors.surfaceContainerHigh ?? 'rgba(255, 255, 255, 0.1)',
-                  borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.18)',
-                  borderRadius: 999,
-                  borderWidth: 1,
+                  backgroundColor: colors.surfaceContainerHigh ?? 'rgba(255, 255, 255, 0.08)',
+                  borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.16)',
+                  borderCurve: 'continuous',
+                  borderRadius: 14,
+                  borderWidth: StyleSheet.hairlineWidth,
                   flexDirection: 'row',
-                  gap: 5,
-                  paddingHorizontal: 11,
-                  paddingVertical: 6,
+                  gap: 4,
+                  paddingHorizontal: 12,
+                  paddingVertical: 7,
                 }}>
-                <MaterialCommunityIcons name="star" size={16} color="#FFD60A" />
+                <MaterialCommunityIcons
+                  name="star"
+                  size={15}
+                  color={colors.onBackground}
+                />
                 <AppText
                   role="titleMediumEmphasized"
-                  style={{color: colors.onBackground}}>
+                  style={{color: colors.onBackground, fontWeight: '700'}}>
                   {normalizedRating}
                 </AppText>
                 <AppText
@@ -418,10 +425,11 @@ const ContentOverview = ({
 
           <View
             style={{
-              backgroundColor: colors.surfaceContainerLow ?? 'rgba(255, 255, 255, 0.05)',
-              borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.12)',
+              backgroundColor: colors.surfaceContainerLow ?? 'rgba(255, 255, 255, 0.04)',
+              borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.10)',
+              borderCurve: 'continuous',
               borderRadius: 20,
-              borderWidth: 1,
+              borderWidth: StyleSheet.hairlineWidth,
               marginTop: 18,
               padding: 16,
             }}>
@@ -434,25 +442,18 @@ const ContentOverview = ({
               }}>
               <View style={{flex: 1}}>
                 <AppText
-                  role="titleLargeEmphasized"
-                  style={{color: colors.onBackground, letterSpacing: -0.4}}>
-                  About
+                  role="labelSmallEmphasized"
+                  style={{
+                    color: colors.onSurfaceVariant,
+                    letterSpacing: 1.4,
+                    textTransform: 'uppercase',
+                  }}>
+                  {`Source  ·  ${providerName}`}
                 </AppText>
-              </View>
-              <View
-                style={{
-                  backgroundColor: colors.surfaceContainerHigh ?? 'rgba(255, 255, 255, 0.1)',
-                  borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.12)',
-                  borderWidth: StyleSheet.hairlineWidth,
-                  borderRadius: 999,
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                }}>
                 <AppText
-                  role="labelMediumEmphasized"
-                  numberOfLines={1}
-                  style={{color: colors.onSurfaceVariant}}>
-                  {providerName}
+                  role="titleLargeEmphasized"
+                  style={{color: colors.onBackground, letterSpacing: -0.4, marginTop: 2}}>
+                  Overview
                 </AppText>
               </View>
             </View>

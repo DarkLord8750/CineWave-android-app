@@ -121,18 +121,18 @@ const ProviderDrawer = ({
         <View style={{flex: 1, paddingRight: 8}}>
           <BrandLogo
             variant="horizontal"
-            height={18}
-            style={{marginBottom: 8}}
+            height={17}
+            style={{marginBottom: 10}}
           />
           <Text
             className="text-2xl font-bold"
-            style={{color: colors.onSurface, letterSpacing: -0.4}}>
-            Providers
+            style={{color: colors.onSurface, letterSpacing: -0.5}}>
+            Sources
           </Text>
           <Text
             className="mt-0.5 text-xs"
             style={{color: colors.onSurfaceVariant}}>
-            Switch catalog source
+            {isTV ? 'Select a streaming catalog' : 'Tap to switch, hold to reorder'}
           </Text>
         </View>
         {isTV ? (

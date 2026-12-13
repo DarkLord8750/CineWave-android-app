@@ -8,7 +8,7 @@ import React, {
   useEffect,
   useRef,
 } from 'react';
-import {View, TouchableOpacity, Pressable, FlatList, ScrollView, BackHandler, findNodeHandle, UIManager, AppState} from 'react-native';
+import {View, TouchableOpacity, FlatList, ScrollView, BackHandler, findNodeHandle, UIManager, AppState} from 'react-native';
 import {Toast} from '../platform/feedback';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
@@ -242,10 +242,11 @@ export const EpisodeCardRow: React.FC<EpisodeCardRowProps> = ({
         className="w-full my-1"
         style={{opacity: isCompleted || isSticky ? 0.6 : 1}}>
         <View
-          className="min-h-[60px] flex-row w-full items-center px-3 py-1.5"
+          className="min-h-[78px] flex-row w-full items-center px-3 py-2.5"
           style={{
             backgroundColor: colors.surfaceContainer,
-            borderRadius: 14,
+            borderRadius: 16,
+            borderCurve: 'continuous',
             borderWidth: 1,
             borderColor: colors.outlineVariant,
           }}>
@@ -309,13 +310,13 @@ export const EpisodeCardRow: React.FC<EpisodeCardRowProps> = ({
           {...selectionA11y}
           style={{
             flex: 1,
-            minHeight: 76,
+            minHeight: 82,
             flexDirection: 'row',
             alignItems: 'center',
             paddingHorizontal: 12,
             paddingVertical: 10,
             backgroundColor: colors.surfaceContainer,
-            borderRadius: 14,
+            borderRadius: 16,
             borderWidth: 1,
             borderColor: colors.outlineVariant,
             gap: 12,

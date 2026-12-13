@@ -441,24 +441,76 @@ const Search = () => {
             // Empty State - Only show when no history and no results
             <AnimatedContainer
               entering={FadeInDown.duration(300)}
-              className="items-center justify-center flex-1 px-8">
-              <View className="mb-5 rounded-[28px] bg-m3-secondary-container p-7">
+              className="items-center justify-center flex-1 px-8"
+              style={{paddingBottom: floatingTabBarInset}}>
+              <View
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: colors.surfaceContainerHigh,
+                  borderColor: colors.outlineVariant,
+                  borderCurve: 'continuous',
+                  borderRadius: 24,
+                  borderWidth: 1,
+                  height: 72,
+                  justifyContent: 'center',
+                  marginBottom: 18,
+                  width: 72,
+                }}>
                 <MaterialCommunityIcons
                   name="magnify"
                   size={32}
-                  color={colors.onSecondaryContainer}
+                  color={colors.onSurface}
                 />
               </View>
               <AppText
-                role="bodyLarge"
-                className="text-center text-m3-on-surface">
-                Your next watch starts here
+                role="titleLargeEmphasized"
+                className="text-center text-m3-on-surface"
+                style={{letterSpacing: -0.3}}>
+                Explore the catalog
               </AppText>
               <AppText
                 role="bodyMedium"
-                className="mt-1 text-center text-m3-on-surface-variant">
-                Search by title, then browse every provider in one place
+                className="mt-1.5 text-center text-m3-on-surface-variant"
+                style={{maxWidth: 300}}>
+                Search across every installed source in one monochrome view
               </AppText>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  justifyContent: 'center',
+                  marginTop: 22,
+                  maxWidth: 360,
+                }}>
+                {['Action', 'Sci-Fi', 'Thriller', 'Anime', 'Comedy', '4K'].map(
+                  topic => (
+                    <TVFocusable
+                      key={topic}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Search ${topic}`}
+                      borderRadius={999}
+                      focusScale={1.04}
+                      onPress={() => handleSearch(topic)}
+                      style={{
+                        backgroundColor: colors.surfaceContainer,
+                        borderColor: colors.outlineVariant,
+                        borderCurve: 'continuous',
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        minHeight: 40,
+                        justifyContent: 'center',
+                        paddingHorizontal: 16,
+                      }}>
+                      <AppText
+                        role="labelLargeEmphasized"
+                        style={{color: colors.onSurface}}>
+                        {topic}
+                      </AppText>
+                    </TVFocusable>
+                  ),
+                )}
+              </View>
             </AnimatedContainer>
           )}
         </View>

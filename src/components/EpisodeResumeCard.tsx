@@ -54,13 +54,14 @@ export const EpisodeResumeCard = React.forwardRef<
       ref={ref}
       accessibilityRole="button"
       accessibilityLabel={`${HEADINGS[target.mode]} ${details}`}
-      borderRadius={20}
+      borderRadius={18}
       focusScale={1.02}
       focusBorderColor={focusBorderColor}
       onPress={onPress}
       style={{
         backgroundColor: colors.primary,
-        borderRadius: 20,
+        borderCurve: 'continuous',
+        borderRadius: 18,
         marginBottom: 14,
         overflow: 'hidden',
       }}>
@@ -129,16 +130,17 @@ export const EpisodeRangeChips: React.FC<{
             accessibilityRole="button"
             accessibilityLabel={`Episodes ${label}`}
             accessibilityState={{selected}}
-            borderRadius={16}
+            borderRadius={999}
             focusScale={1}
             focusBorderColor={focusBorderColor}
             onPress={() => onSelect(range)}
             style={{
               backgroundColor: selected
-                ? colors.secondaryContainer
+                ? colors.primary
                 : colors.surfaceContainerHigh,
               borderColor: selected ? 'transparent' : colors.outlineVariant,
-              borderRadius: 16,
+              borderCurve: 'continuous',
+              borderRadius: 999,
               borderWidth: 1,
               paddingHorizontal: 16,
               paddingVertical: 8,
@@ -147,8 +149,9 @@ export const EpisodeRangeChips: React.FC<{
               role="labelLarge"
               style={{
                 color: selected
-                  ? colors.onSecondaryContainer
+                  ? colors.onPrimary
                   : colors.onSurfaceVariant,
+                fontWeight: selected ? '600' : '400',
               }}>
               {label}
             </Text>

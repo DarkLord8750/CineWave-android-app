@@ -373,13 +373,14 @@ const Downloads = () => {
                   alignItems: 'center',
                   backgroundColor: colors.surfaceContainerHigh,
                   borderColor: colors.outlineVariant,
+                  borderCurve: 'continuous',
                   borderRadius: 999,
                   borderWidth: 1,
                   flexDirection: 'row',
-                  gap: 5,
+                  gap: 6,
                   justifyContent: 'center',
-                  minHeight: 36,
-                  paddingHorizontal: 12,
+                  minHeight: 44,
+                  paddingHorizontal: 14,
                 }}>
                 <MaterialCommunityIcons
                   name="checkbox-multiple-marked-outline"

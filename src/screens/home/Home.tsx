@@ -27,7 +27,7 @@ import SoftTopBlur from '../../components/ui/SoftTopBlur';
 import Animated, {useAnimatedStyle, useSharedValue} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import HomeProviderSearch from '../../components/HomeProviderSearch';
-import HeroOptimized, {HeroTopButton} from '../../components/Hero';
+import HeroOptimized, {HeroSourcePill, HeroTopButton} from '../../components/Hero';
 import useContentStore from '../../lib/zustand/contentStore';
 import useHeroStore from '../../lib/zustand/herostore';
 import {syncFromSharedFolder} from '../../lib/sync/syncService';
@@ -38,6 +38,7 @@ import {
 } from '../../lib/hooks/useHomePageData';
 import type {HomePageData} from '../../lib/getHomepagedata';
 import ProviderDrawer from '../../components/ProviderDrawer';
+import ProviderSwitcherSheet from '../../components/ProviderSwitcherSheet';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {HomeStackParamList} from '../../App';
 import {Drawer} from 'react-native-drawer-layout';
@@ -81,7 +82,7 @@ const homeRowType = (row: HomeRow) =>
 // ready so fast D-pad presses do not run past the rendered content.
 const HOME_DRAW_DISTANCE = isTV ? 800 : 250;
 
-const Home = ({}: Props) => {
+const Home = ({navigation}: Props) => {
   const holdPreviewActive = useTitlePreviewStore(state => state.activePreview?.dismissOnRelease === true);
   const colors = useM3Colors();
   const layout = useResponsiveLayout();
@@ -103,6 +104,7 @@ const Home = ({}: Props) => {
   const isFocused = useIsFocused();
   const [statusBarScrimVisible, setStatusBarScrimVisible] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
   // Keep Home controls/hero paused until the closing slide completes.
   const [drawerSceneActive, setDrawerSceneActive] = useState(false);
   const [manualRefreshing, setManualRefreshing] = useState(false);
@@ -318,6 +320,19 @@ const Home = ({}: Props) => {
     setDrawerSceneActive(true);
     setIsDrawerOpen(true);
   }, [disableDrawer]);
+  const openSwitcher = useCallback(() => {
+    if (!isTV && disableDrawer) {
+      return;
+    }
+    setIsSwitcherOpen(true);
+  }, [disableDrawer]);
+  const closeSwitcher = useCallback(() => setIsSwitcherOpen(false), []);
+  const handleManageExtensions = useCallback(() => {
+    setIsSwitcherOpen(false);
+    navigation?.getParent?.()?.navigate?.('SettingsStack' as any, {
+      screen: 'Extensions',
+    });
+  }, [navigation]);
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
   const acknowledgeNativeClose = useCallback(() => {
     setIsDrawerOpen(false);
@@ -399,12 +414,16 @@ const Home = ({}: Props) => {
             drawerPosition="left"
             drawerType="front"
             drawerStyle={{
-              width: layout.isTablet ? 260 : 210,
+              width: layout.isTablet
+                ? 320
+                : Math.min(310, Math.round(layout.width * 0.8)),
               backgroundColor: 'transparent',
-              ...(pinned ? {borderTopRightRadius: 14, borderBottomRightRadius: 14, overflow: 'hidden' as const} : {}),
+              borderTopRightRadius: 24,
+              borderBottomRightRadius: 24,
+              overflow: 'hidden' as const,
             }}
-            swipeEdgeWidth={disableDrawer ? 0 : 70}
-            swipeEnabled={!disableDrawer && !isTV}
+            swipeEdgeWidth={0}
+            swipeEnabled={false}
             renderDrawerContent={() =>
               !disableDrawer && !isTV ? (
                 <ProviderDrawer
@@ -486,9 +505,10 @@ const Home = ({}: Props) => {
                 <>
                   <HeroOptimized
                     externalControls={pinned}
-                    isDrawerOpen={isTV ? isDrawerOpen : drawerSceneActive}
+                    isDrawerOpen={isTV ? isDrawerOpen : drawerSceneActive || isSwitcherOpen}
                     isVisible={heroVisible && !searchOpen}
                     onOpenDrawer={openDrawer}
+                    onOpenSwitcher={openSwitcher}
                   />
                   {showContinueWatching && <ContinueWatching />}
                 </>
@@ -515,7 +535,7 @@ const Home = ({}: Props) => {
                   </Animated.View>
                 )}
                 <Animated.View pointerEvents="box-none" style={[{marginHorizontal: layout.horizontalPadding, flexDirection: 'row', justifyContent: showMenu && !disableDrawer ? 'space-between' : 'flex-end'}, controlStyle]}>
-                  {showMenu && !disableDrawer && <HeroTopButton icon="menu" iconColor={topIconColor} label="Open provider drawer" onPress={openDrawer} />}
+                  {showMenu && !disableDrawer && <HeroSourcePill providerIcon={provider.icon} providerName={provider.display_name} onPress={openSwitcher} />}
                   <HeroTopButton icon="magnify" iconColor={topIconColor} label={`Search in ${provider.display_name}`} onPress={() => setSearchOpen(true)} />
                 </Animated.View>
                 {(manualRefreshing || pullSpinnerVisible) && (
@@ -542,6 +562,18 @@ const Home = ({}: Props) => {
               </View>
             )}
           </Drawer>
+
+          {!isTV ? (
+            <ProviderSwitcherSheet
+              visible={isSwitcherOpen}
+              onClose={closeSwitcher}
+              onSelectProvider={item => {
+                setIsSwitcherOpen(false);
+                useContentStore.getState().setProvider(item);
+              }}
+              onManageExtensions={handleManageExtensions}
+            />
+          ) : null}
 
           {isTV && isDrawerOpen ? (
             <Modal

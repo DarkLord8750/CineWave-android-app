@@ -17,9 +17,9 @@ const SettingsSection = ({title, children, headerAction}: SettingsSectionProps) 
         role="labelMedium"
         className="text-m3-on-surface-variant"
         style={{
-          fontSize: 12,
+          fontSize: 11.5,
           fontWeight: '700',
-          letterSpacing: 0.75,
+          letterSpacing: 1.1,
           textTransform: 'uppercase',
         }}>
         {title}

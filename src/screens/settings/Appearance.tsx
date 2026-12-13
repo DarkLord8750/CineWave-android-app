@@ -22,8 +22,8 @@ import useNavigationPreferencesStore from '../../lib/zustand/navigationPreferenc
 type Props = NativeStackScreenProps<SettingsStackParamList, 'Appearance'>;
 
 const bottomBarStyles = [
-  {value: 'material', label: 'Material', description: 'Standard navigation bar'},
-  {value: 'glass', label: 'Glass', description: 'Floating, rounded navigation bar'},
+  {value: 'material', label: 'Standard', description: 'Classic docked bottom navigation bar'},
+  {value: 'glass', label: 'Liquid Glass', description: 'Floating frosted navigation bar'},
 ] as const;
 
 const glassSettingsSearchFallback = {
@@ -101,7 +101,7 @@ const Appearance = ({navigation}: Props) => {
           {!isTV && (
             <SettingsRow
               title="Bottom bar style"
-              description={glassTabBar ? 'Glass' : 'Material'}
+              description={glassTabBar ? 'Liquid Glass' : 'Standard'}
               onPress={() => setShowBottomBarStyles(true)}
             />
           )}

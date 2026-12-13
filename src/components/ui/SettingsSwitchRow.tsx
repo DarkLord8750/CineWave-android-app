@@ -1,6 +1,6 @@
 import {SettingsSearchAnchor} from './SettingsSearchTarget';
 import React, {useCallback, useRef, useState} from 'react';
-import {findNodeHandle, I18nManager, Platform, Pressable, Switch, View} from 'react-native';
+import {findNodeHandle, I18nManager, Platform, Pressable, StyleSheet, Switch, View} from 'react-native';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {isTV} from '../../lib/tv';
@@ -78,9 +78,9 @@ const SettingsSwitchRow = React.forwardRef<View, SettingsSwitchRowProps>(({
           backgroundColor: isFocused
             ? colors.surfaceContainerHighest
             : 'transparent',
-          borderRadius: isFocused ? 12 : 0,
-          borderBottomColor: divider ? colors.outlineVariant : 'transparent',
-          borderBottomWidth: divider ? 1 : 0,
+          borderRadius: isFocused ? 14 : 0,
+          borderBottomColor: divider ? (colors.outlineVariant ?? 'rgba(255,255,255,0.08)') : 'transparent',
+          borderBottomWidth: divider ? StyleSheet.hairlineWidth : 0,
           width: '100%',
         }}>
         <View className="mr-4 flex-1">

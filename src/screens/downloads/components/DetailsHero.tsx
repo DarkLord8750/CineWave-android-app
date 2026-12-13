@@ -99,7 +99,7 @@ export default function DetailsHero({
           hasTVPreferredFocus={isTV}
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          borderRadius={18}
+          borderRadius={22}
           focusScale={1.1}
           focusBorderColor={focusBorderColor}
           onPress={onBack}
@@ -107,6 +107,7 @@ export default function DetailsHero({
             alignItems: 'center',
             backgroundColor: 'rgba(20, 20, 22, 0.74)',
             borderColor: 'rgba(255, 255, 255, 0.18)',
+            borderCurve: 'continuous',
             borderRadius: 22,
             borderWidth: StyleSheet.hairlineWidth,
             height: 44,
@@ -139,14 +140,33 @@ export default function DetailsHero({
 
       {synopsis ? (
         <View className="px-5 pt-3" style={{backgroundColor: colors.background}}>
-          <View className="mb-7">
+          <View
+            style={{
+              backgroundColor: colors.surfaceContainerLow,
+              borderColor: colors.outlineVariant,
+              borderCurve: 'continuous',
+              borderRadius: 20,
+              borderWidth: StyleSheet.hairlineWidth,
+              marginBottom: 20,
+              padding: 16,
+            }}>
             <Text
-              className="mb-2 text-xl font-bold"
-              style={{color: colors.onBackground}}>
-              Synopsis
+              style={{
+                color: colors.onSurfaceVariant,
+                fontSize: 11,
+                fontWeight: '700',
+                letterSpacing: 1.4,
+                textTransform: 'uppercase',
+              }}>
+              Offline Library
             </Text>
             <Text
-              className="text-base leading-6"
+              className="mt-0.5 mb-2 text-lg font-bold"
+              style={{color: colors.onBackground, letterSpacing: -0.3}}>
+              Overview
+            </Text>
+            <Text
+              className="text-sm leading-5"
               style={{color: colors.onSurfaceVariant}}>
               {synopsis.length > 240 && !readMore
                 ? `${synopsis.slice(0, 240)}...`

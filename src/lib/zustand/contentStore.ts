@@ -1,12 +1,27 @@
 import {create} from 'zustand';
 import {persist, createJSONStorage} from 'zustand/middleware';
 import {MMKVLoader} from 'react-native-mmkv-storage';
-// import {ProvidersList, providersList} from '../constants';
 import {extensionStorage, ProviderExtension} from '../storage/extensionStorage';
 import {settingsStorage} from '../storage/SettingsStorage';
 import {sortInstalledProviders} from '../providerOrder';
+import {
+  pickPreferredInitialProvider,
+  seedDefaultProviders,
+} from '../services/defaultProviders';
 
 const storage = new MMKVLoader().initialize();
+
+try {
+  seedDefaultProviders();
+} catch (error) {
+  console.warn('Failed to seed default providers at contentStore init:', error);
+}
+
+const initialInstalled = sortInstalledProviders(
+  extensionStorage.getInstalledProviders(),
+  settingsStorage.getProviderOrder(),
+);
+const initialProvider = pickPreferredInitialProvider(initialInstalled);
 
 export interface Content {
   provider: ProviderExtension;
@@ -22,36 +37,31 @@ export interface Content {
 
 const useContentStore = create<Content>()(
   persist(
-    (set, _get) => ({
-      provider: {
-        value: '',
-        display_name: '',
-        type: 'global',
-        installed: false,
-        disabled: false,
-        version: '0.0.1',
-        icon: '',
-        source: {author: '', url: ''},
-        installedAt: 0,
-        lastUpdated: 0,
-      },
-      installedProviders: sortInstalledProviders(
-        extensionStorage.getInstalledProviders(),
-        settingsStorage.getProviderOrder(),
-      ),
+    (set, get) => ({
+      provider: initialProvider,
+      installedProviders: initialInstalled,
       availableProviders: [],
       activeExtensionProvider: null,
 
       setProvider: (provider: ProviderExtension) => set({provider}),
 
       // Kept in the order the user dragged them to in the provider drawer.
-      setInstalledProviders: (providers: ProviderExtension[]) =>
+      setInstalledProviders: (providers: ProviderExtension[]) => {
+        const sorted = sortInstalledProviders(
+          providers,
+          settingsStorage.getProviderOrder(),
+        );
+        const current = get().provider;
+        const stillInstalled =
+          Boolean(current?.value) &&
+          sorted.some(p => p.value === current.value);
         set({
-          installedProviders: sortInstalledProviders(
-            providers,
-            settingsStorage.getProviderOrder(),
-          ),
-        }),
+          installedProviders: sorted,
+          ...(stillInstalled
+            ? {}
+            : {provider: pickPreferredInitialProvider(sorted)}),
+        });
+      },
 
       setAvailableProviders: (providers: ProviderExtension[]) =>
         set({availableProviders: providers}),

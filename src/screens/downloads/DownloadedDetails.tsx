@@ -282,6 +282,46 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
         <View
           className={`px-5 pb-6 ${metadata.synopsis ? '' : 'pt-3'}`}
           style={{backgroundColor: colors.background}}>
+          {items.length > 0 ? (
+            <TVFocusable
+              accessibilityRole="button"
+              accessibilityLabel={`Play ${items[0].episodeName || items[0].title}`}
+              borderRadius={999}
+              focusScale={1.03}
+              focusBorderColor={focusBorderColor}
+              onPress={() => playItem(items[0])}
+              style={{
+                alignItems: 'center',
+                backgroundColor: colors.primary,
+                borderCurve: 'continuous',
+                borderRadius: 999,
+                flexDirection: 'row',
+                gap: 8,
+                justifyContent: 'center',
+                marginBottom: 16,
+                minHeight: 48,
+                paddingHorizontal: 24,
+              }}>
+              <MaterialCommunityIcons
+                name="play"
+                size={20}
+                color={colors.onPrimary}
+              />
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: colors.onPrimary,
+                  fontSize: 15,
+                  fontWeight: '700',
+                  letterSpacing: -0.1,
+                }}>
+                {items.length > 1 && items[0].episodeName
+                  ? `Play  ·  ${items[0].episodeName}`
+                  : 'Play Now'}
+              </Text>
+            </TVFocusable>
+          ) : null}
+
           {seasonOptions.length > 0 ? (
             <DropdownField
               options={seasonOptions}

@@ -440,8 +440,8 @@ const Library = () => {
               borderWidth: 1,
               flexDirection: 'row',
               gap: 7,
-              height: isTV ? 44 : 38,
-              paddingLeft: 12,
+              height: isTV ? 44 : 40,
+              paddingLeft: 13,
               paddingRight: 14,
             }}>
             <LibraryIcon
@@ -632,12 +632,18 @@ const Library = () => {
                   librarySortChoices.find(choice => choice.value === sort)?.label
                 }
                 onPress={() => setSortPickerVisible(true)}
-                borderRadius={18}
+                borderRadius={22}
                 focusBorderColor={focusBorderColor}
                 style={{
-                  padding: 8,
-                  borderRadius: 18,
+                  alignItems: 'center',
                   backgroundColor: colors.surfaceContainerHigh,
+                  borderColor: colors.outlineVariant,
+                  borderCurve: 'continuous',
+                  borderRadius: 22,
+                  borderWidth: 1,
+                  height: 44,
+                  justifyContent: 'center',
+                  width: 44,
                 }}>
                 <MaterialCommunityIcons name="sort" size={20} color={colors.primary} />
               </TVFocusable>
@@ -645,9 +651,19 @@ const Library = () => {
                 accessibilityRole="button"
                 accessibilityLabel="Local content"
                 onPress={() => navigation.navigate('LocalContent', {collectionId: activeCollection?.id})}
-                borderRadius={18}
+                borderRadius={22}
                 focusBorderColor={focusBorderColor}
-                style={{padding: 8, borderRadius: 18, backgroundColor: colors.surfaceContainerHigh}}>
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: colors.surfaceContainerHigh,
+                  borderColor: colors.outlineVariant,
+                  borderCurve: 'continuous',
+                  borderRadius: 22,
+                  borderWidth: 1,
+                  height: 44,
+                  justifyContent: 'center',
+                  width: 44,
+                }}>
                 <MaterialCommunityIcons name="folder-play-outline" size={20} color={colors.primary} />
               </TVFocusable>
               {editableCollection ? (
@@ -657,20 +673,23 @@ const Library = () => {
                   onPress={() =>
                     setEditor({visible: true, collection: editableCollection})
                   }
-                  borderRadius={18}
+                  borderRadius={22}
                   focusScale={1.08}
                   focusBorderColor={focusBorderColor}
                   style={{
                     alignItems: 'center',
                     backgroundColor: colors.surfaceContainerHigh,
-                    borderRadius: 18,
-                    height: 36,
+                    borderColor: colors.outlineVariant,
+                    borderCurve: 'continuous',
+                    borderRadius: 22,
+                    borderWidth: 1,
+                    height: 44,
                     justifyContent: 'center',
-                    width: 36,
+                    width: 44,
                   }}>
                   <MaterialCommunityIcons
                     name="pencil-outline"
-                    size={18}
+                    size={19}
                     color={colors.primary}
                   />
                 </TVFocusable>
@@ -688,20 +707,21 @@ const Library = () => {
                     triggerHaptic(HapticFeedbackTypes.effectClick);
                     setIsSelectionModeActive(true);
                   }}
-                  borderRadius={18}
+                  borderRadius={999}
                   focusScale={1.08}
                   focusBorderColor={focusBorderColor}
                   style={{
                     alignItems: 'center',
                     backgroundColor: colors.surfaceContainerHigh,
                     borderColor: colors.outlineVariant,
+                    borderCurve: 'continuous',
                     borderRadius: 999,
                     borderWidth: 1,
                     flexDirection: 'row',
-                    gap: 5,
+                    gap: 6,
                     justifyContent: 'center',
-                    minHeight: 36,
-                    paddingHorizontal: 12,
+                    minHeight: 44,
+                    paddingHorizontal: 14,
                   }}>
                   <MaterialCommunityIcons
                     name="checkbox-multiple-marked-outline"

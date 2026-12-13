@@ -67,8 +67,9 @@ export default function ManagedEpisodeRow({
         alignItems: 'center',
         marginVertical: 6,
         gap: 4,
-        minHeight: 76,
-        borderRadius: 14,
+        minHeight: 80,
+        borderCurve: 'continuous',
+        borderRadius: 16,
         backgroundColor: colors.surfaceContainer,
         borderWidth: 1,
         borderColor:

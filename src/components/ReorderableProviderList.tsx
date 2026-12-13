@@ -270,11 +270,16 @@ const ProviderRow = memo(
             style={[
               {
                 alignItems: 'center',
-                borderRadius: 8,
+                borderColor: isSelected
+                  ? 'rgba(255, 255, 255, 0.16)'
+                  : 'transparent',
+                borderCurve: 'continuous',
+                borderRadius: 14,
+                borderWidth: 1,
                 flexDirection: 'row',
                 justifyContent: 'space-between',
-                paddingHorizontal: 16,
-                paddingVertical: 14,
+                paddingHorizontal: 14,
+                paddingVertical: 13,
               },
               backgroundStyle,
             ]}>
