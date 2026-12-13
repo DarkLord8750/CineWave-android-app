@@ -313,14 +313,14 @@ const StreamingTabBar = ({
             ignoreAndroidSystemSettings: false,
           });
         }
-        if (isTV && TAB_ROOT_SCREENS[route.name]) {
+        if ((isTV || route.name === 'SettingsStack') && TAB_ROOT_SCREENS[route.name]) {
           currentNavigation.navigate(route.name, {
             screen: TAB_ROOT_SCREENS[route.name],
           });
         } else {
           currentNavigation.navigate(route.name, route.params);
         }
-      } else if (isTV) {
+      } else if (isTV || (route.name === 'SettingsStack' && isTabRouteOnSubpage(route))) {
         const rootScreen = TAB_ROOT_SCREENS[route.name];
         if (rootScreen) {
           currentNavigation.navigate(route.name, {

@@ -362,6 +362,7 @@ const Home = ({navigation}: Props) => {
     setIsSwitcherOpen(false);
     navigation?.getParent?.()?.navigate?.('SettingsStack' as any, {
       screen: 'Extensions',
+      initial: false,
     });
   }, [navigation]);
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);

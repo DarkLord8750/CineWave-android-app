@@ -998,3 +998,34 @@ it('syncs sibling TabBarOverlayOutlet from TabBarOverlayPublisher without remoun
   expect(tree.root.findByType(BlurView)).toBe(initialBlurView);
   act(() => tree.unmount());
 });
+
+it('always navigates to Settings root page when tapping Settings tab even after visiting Extensions', () => {
+  const props = makeBottomTabProps(FIVE_ROUTES, 0, {
+    settings: {index: 1, routes: [{name: 'Settings'}, {name: 'Extensions'}]},
+  });
+  (props.state.routes[4] as any).params = {screen: 'Extensions', initial: false};
+
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<StreamingTabBar {...props} />);
+  });
+
+  const detector = tree.root.findByType('GestureDetector' as any);
+  const barView = detector.find(
+    node =>
+      typeof node.props.onLayout === 'function' && node.type === (View as any),
+  );
+  act(() => {
+    barView.props.onLayout({nativeEvent: {layout: {width: 408}}});
+  });
+
+  // Tap tab 4 ("Settings", center x = 4 + 4.5 * 80 = 364)
+  act(() => {
+    latestTapBuilder.end({x: 364}, true);
+  });
+
+  expect(props.navigation.navigate).toHaveBeenCalledWith('SettingsStack', {
+    screen: 'Settings',
+  });
+  act(() => tree.unmount());
+});
