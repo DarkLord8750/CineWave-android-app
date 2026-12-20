@@ -1,3 +1,4 @@
+import {episodeId, linkIdentity, type LinkIdentity} from '../utils/providerLinks';
 import {MMKVLoader} from 'react-native-mmkv-storage';
 import {cacheStorage, mainStorage, registerStorageClearHook} from './StorageService';
 
@@ -37,6 +38,26 @@ export class WatchProgressStorage {
   private revision = 0;
   private listeners = new Set<() => void>();
   private knownKeys = new Set<string>();
+  private episodeIndex?: {rule: LinkIdentity; keys: Map<string, string>};
+
+  // Resolve a changed episode payload to its existing key. Backups and
+  // providers without a rule continue to use their exact original links.
+  resolveKey(link: string, provider?: string): string {
+    const id = episodeId(link, provider);
+    if (!id) return link;
+    const rule = linkIdentity(provider);
+    if (!rule) return link;
+    void this.storage;
+    if (this.episodeIndex?.rule !== rule) {
+      const keys = new Map<string, string>();
+      for (const key of this.knownKeys) {
+        const existing = episodeId(key, provider);
+        if (existing) keys.set(existing, key);
+      }
+      this.episodeIndex = {rule, keys};
+    }
+    return this.episodeIndex.keys.get(id) || link;
+  }
 
   // Opened on first use so importing the storage index does not start MMKV.
   private get storage() {
@@ -72,10 +93,10 @@ export class WatchProgressStorage {
     } catch {}
   }
 
-  getProgress(key: string): WatchProgress | null {
+  getProgress(key: string, provider?: string): WatchProgress | null {
     if (key === '__keys__') return null;
     if (!key) return null;
-    const raw = this.storage.getString(key);
+    const raw = this.storage.getString(this.resolveKey(key, provider));
     if (!raw) return null;
     try {
       const parsed = JSON.parse(raw);
@@ -91,18 +112,29 @@ export class WatchProgressStorage {
     return null;
   }
 
-  setProgress(key: string, position: number, duration: number): void {
+  setProgress(key: string, position: number, duration: number, provider?: string): void {
+    key = this.resolveKey(key, provider);
     if (key === '__keys__') return;
     if (!key) return;
-    this.storage.setString(key, JSON.stringify({position, duration}));
-    this.knownKeys.add(key);
-    this.persistKnownKeys();
+    const store = this.storage;
+    const serialized = JSON.stringify({position, duration});
+    const isKnown = this.knownKeys.has(key);
+    if (isKnown && store.getString(key) === serialized) {
+      return;
+    }
+    store.setString(key, serialized);
+    if (!isKnown) {
+      this.knownKeys.add(key);
+      this.episodeIndex = undefined;
+      this.persistKnownKeys();
+    }
     this.revision++;
     this.notifyListeners();
   }
 
   removeProgress(key: string): void {
     if (!key) return;
+    this.episodeIndex = undefined;
     this.storage.removeItem(key);
     this.knownKeys.delete(key);
     this.persistKnownKeys();
@@ -113,6 +145,7 @@ export class WatchProgressStorage {
   clearAllProgress(): void {
     this.storage.clearStore();
     this.knownKeys.clear();
+    this.episodeIndex = undefined;
     this.revision++;
     this.notifyListeners();
   }
@@ -132,15 +165,28 @@ export class WatchProgressStorage {
   }
 
   setAllProgress(entries: Record<string, WatchProgress>): void {
+    const store = this.storage;
     let changed = false;
+    let keysAdded = false;
     for (const [key, progress] of Object.entries(entries)) {
       if (!key || key === '__keys__') continue;
-      this.storage.setString(key, JSON.stringify(progress));
-      this.knownKeys.add(key);
+      const serialized = JSON.stringify(progress);
+      const isKnown = this.knownKeys.has(key);
+      if (isKnown && store.getString(key) === serialized) {
+        continue;
+      }
+      store.setString(key, serialized);
+      if (!isKnown) {
+        this.knownKeys.add(key);
+        this.episodeIndex = undefined;
+        keysAdded = true;
+      }
       changed = true;
     }
-    if (changed) {
+    if (keysAdded) {
       this.persistKnownKeys();
+    }
+    if (changed) {
       this.revision++;
       this.notifyListeners();
     }
@@ -179,6 +225,7 @@ export class WatchProgressStorage {
           for (const k of keys) {
             if (k !== '__keys__') {
               this.knownKeys.add(k);
+              this.episodeIndex = undefined;
             }
           }
           return keys.filter(k => k !== '__keys__');
@@ -203,13 +250,17 @@ export const migrateWatchProgressFromCacheStorage = async (): Promise<boolean> =
     return false;
   }
   const keys = await cacheStorage.getKeys();
+  const migratedEntries: Record<string, WatchProgress> = {};
   for (const key of keys) {
     const raw = cacheStorage.getString(key);
     const progress = isWatchProgressValue(raw);
     if (progress) {
-      watchProgressStorage.setProgress(key, progress.position, progress.duration);
+      migratedEntries[key] = progress;
       cacheStorage.delete(key);
     }
+  }
+  if (Object.keys(migratedEntries).length > 0) {
+    watchProgressStorage.setAllProgress(migratedEntries);
   }
   mainStorage.setBool(WATCH_PROGRESS_MIGRATED_KEY, true);
   return true;

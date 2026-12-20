@@ -1,7 +1,5 @@
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useMemo, useState} from 'react';
 import {ActivityIndicator, BackHandler, Image, Platform, View} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../../components/ui/LiquidGlassTopBar';
 import {Toast} from '../../platform/feedback';
 import {useFocusEffect} from '@react-navigation/native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
@@ -74,11 +72,15 @@ const FollowedShowRow = ({
   divider,
   onOpen,
   onUnfollow,
+  onAutoDownloadToggle,
+  autoDownloadEnabled,
 }: {
   show: FollowedShow;
   divider: boolean;
   onOpen: (show: FollowedShow) => void;
   onUnfollow: (show: FollowedShow) => void;
+  onAutoDownloadToggle: (show: FollowedShow) => void;
+  autoDownloadEnabled: boolean;
 }) => {
   const colors = useM3Colors();
   const statusLine = show.lastError
@@ -192,6 +194,27 @@ const FollowedShowRow = ({
       <TVFocusable
         registerScreenFocus={false}
         accessibilityRole="button"
+        accessibilityLabel={`Auto-download ${autoDownloadEnabled ? 'enabled' : 'disabled'} for ${show.title}`}
+        accessibilityState={{selected: autoDownloadEnabled}}
+        borderRadius={20}
+        onPress={() => onAutoDownloadToggle(show)}
+        style={{
+          width: 40,
+          height: 40,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: 20,
+          backgroundColor: autoDownloadEnabled ? colors.primaryContainer : colors.surfaceContainerHighest,
+        }}>
+        <MaterialCommunityIcons
+          name="download-circle"
+          size={20}
+          color={autoDownloadEnabled ? colors.onPrimaryContainer : colors.onSurfaceVariant}
+        />
+      </TVFocusable>
+      <TVFocusable
+        registerScreenFocus={false}
+        accessibilityRole="button"
         accessibilityLabel={`Unfollow ${show.title}`}
         borderRadius={20}
         onPress={() => onUnfollow(show)}
@@ -214,10 +237,9 @@ const FollowedShowRow = ({
 };
 
 export default function FollowedShows({navigation}: Props) {
-  const insets = useSafeAreaInsets();
   const colors = useM3Colors();
   const floatingTabBarInset = useFloatingTabBarInset();
-  const {onScroll: handleTopBlurScroll} = useSettingsTopBlur();
+  const {topInset, onScroll: handleTopBlurScroll, blurElement} = useSettingsTopBlur();
   const shows = useFollowedShowsStore(state => state.shows);
   const updateInterval = useFollowedShowsStore(state => state.updateInterval);
   const customSchedule = useFollowedShowsStore(state => state.customSchedule);
@@ -246,6 +268,12 @@ export default function FollowedShows({navigation}: Props) {
   const unfollowAllShows = useFollowedShowsStore(state => state.unfollowAllShows);
   const reloadFromStorage = useFollowedShowsStore(
     state => state.reloadFromStorage,
+  );
+  const setAutoDownload = useFollowedShowsStore(state => state.setAutoDownload);
+  const autoDownloadIds = useFollowedShowsStore(state => state.autoDownloadIds);
+  const autoDownloadSet = useMemo(
+    () => new Set(autoDownloadIds),
+    [autoDownloadIds],
   );
 
   const [showIntervalDialog, setShowIntervalDialog] = useState(false);
@@ -341,6 +369,20 @@ export default function FollowedShows({navigation}: Props) {
     [unfollowShow],
   );
 
+  const handleAutoDownloadToggle = useCallback(
+    (show: FollowedShow) => {
+      const enabled = !autoDownloadSet.has(show.id);
+      setAutoDownload(show.id, enabled);
+      if (Platform.OS === 'android') {
+        Toast.show(
+          `Auto-download ${enabled ? 'enabled' : 'disabled'} for ${show.title}`,
+          Toast.SHORT,
+        );
+      }
+    },
+    [autoDownloadSet, setAutoDownload],
+  );
+
   const handleClearAll = () => {
     showAppDialog({
       title: 'Clear followed shows?',
@@ -371,15 +413,46 @@ export default function FollowedShows({navigation}: Props) {
         scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingTop: getLiquidGlassHeaderHeight(insets.top) + 8,
+          paddingTop: 20 + topInset,
           paddingBottom: 40 + floatingTabBarInset,
         }}
         showsVerticalScrollIndicator={false}>
+        <View
+          style={{
+            alignItems: 'center',
+            flexDirection: 'row',
+            marginBottom: 24,
+          }}>
+          <TVFocusable
+            hasTVPreferredFocus={isTV}
+            accessibilityLabel="Go back"
+            accessibilityRole="button"
+            onPress={navigation.goBack}
+            borderRadius={22}
+            style={{
+              alignItems: 'center',
+              height: 44,
+              justifyContent: 'center',
+              marginRight: 10,
+              width: 44,
+            }}>
+            <MaterialCommunityIcons
+              name="arrow-left"
+              size={28}
+              color={colors.onBackground}
+            />
+          </TVFocusable>
+          <AppText
+            role="headlineLargeEmphasized"
+            style={{color: colors.onBackground}}>
+            Followed shows
+          </AppText>
+        </View>
 
         <SettingsSection title="Updates">
           <SettingsRow
             title="Automatic updates"
-            description={Platform.OS === 'ios' ? `${getEpisodeUpdateIntervalLabel(updateInterval)} · checked when CineWave opens` : getEpisodeUpdateIntervalLabel(updateInterval)}
+            description={Platform.OS === 'ios' ? `${getEpisodeUpdateIntervalLabel(updateInterval)} · checked when Vega opens` : getEpisodeUpdateIntervalLabel(updateInterval)}
             icon="update"
             onPress={() => setShowIntervalDialog(true)}
           />
@@ -474,6 +547,7 @@ export default function FollowedShows({navigation}: Props) {
             </View>
           ) : (
             shows.map((show, index) => {
+              const autoDownloadEnabled = autoDownloadSet.has(show.id);
               const row = (
                 <FollowedShowRow
                   key={show.id}
@@ -481,6 +555,8 @@ export default function FollowedShows({navigation}: Props) {
                   divider={index < shows.length - 1}
                   onOpen={handleOpenShow}
                   onUnfollow={handleUnfollow}
+                  onAutoDownloadToggle={handleAutoDownloadToggle}
+                  autoDownloadEnabled={autoDownloadEnabled}
                 />
               );
               return isTV ? row : (
@@ -492,13 +568,7 @@ export default function FollowedShows({navigation}: Props) {
           )}
         </SettingsSection>
       </SettingsSearchScrollView>
-      <LiquidGlassTopBar
-        title="Followed shows"
-        subtitle="New episode tracking & alerts"
-        badge={shows.length > 0 ? shows.length : undefined}
-        hasTVPreferredFocus={isTV}
-        onBack={navigation.goBack}
-      />
+      {blurElement}
 
       {showIntervalDialog && (
         <SettingsChoiceDialog

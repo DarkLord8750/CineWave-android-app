@@ -6,9 +6,10 @@ import {
   Pressable,
   StyleSheet,
   TVFocusGuideView,
-  useWindowDimensions,
+  UIManager,
   View,
   ViewStyle,
+  findNodeHandle,
 } from 'react-native';
 import {useM3Colors, useM3HostTheme} from '../../theme/M3PaletteContext';
 import {isTV} from '../../lib/tv';
@@ -30,12 +31,7 @@ const MaterialDialogSurface = ({
 }: MaterialDialogSurfaceProps) => {
   const colors = useM3Colors();
   const hostTheme = useM3HostTheme();
-  const {width: windowWidth} = useWindowDimensions();
   const dialogFocusRef = useRef<React.ElementRef<typeof TVFocusGuideView>>(null);
-  const mobileDialogWidth = Math.min(
-    windowWidth >= 600 ? 440 : 380,
-    Math.max(260, windowWidth - 36),
-  );
 
   useEffect(() => {
     if (!isTV || !visible || !dismissible) return;
@@ -55,8 +51,25 @@ const MaterialDialogSurface = ({
       <Modal
         visible={visible}
         transparent
+        statusBarTranslucent
         animationType="fade"
-        onShow={() => dialogFocusRef.current?.requestTVFocus()}
+        onShow={() => {
+          const guide = dialogFocusRef.current as
+            | {requestTVFocus?: () => void}
+            | null;
+          if (typeof guide?.requestTVFocus === 'function') {
+            guide.requestTVFocus();
+          } else {
+            const handle = guide ? findNodeHandle(guide as any) : null;
+            if (handle) {
+              UIManager.dispatchViewManagerCommand(
+                handle,
+                'requestTVFocus',
+                [],
+              );
+            }
+          }
+        }}
         onRequestClose={() => {
           if (dismissible) onDismiss();
         }}>
@@ -121,12 +134,10 @@ const MaterialDialogSurface = ({
                 {
                   backgroundColor: colors.surfaceContainerHigh,
                   borderRadius: 28,
-                  maxWidth: 460,
+                  maxWidth: 420,
                   overflow: 'hidden',
                   padding: 24,
-                  width: mobileDialogWidth,
-                  borderWidth: StyleSheet.hairlineWidth,
-                  borderColor: colors.outlineVariant,
+                  width: 340,
                 },
                 style,
               ]}>

@@ -12,12 +12,29 @@ import {
 } from './storage/extensionStorage';
 import useContentStore from './zustand/contentStore';
 import useThemeStore from './zustand/themeStore';
+import {
+  normalizeHiddenNavigationTabs,
+  normalizeNavigationTabOrder,
+} from './navigation/navigationTabs';
 import {createLibraryBackup, restoreLibraryBackup, validateLibraryBackup, type LibraryBackup} from './libraryBackup';
+import {
+  createFollowedShowsBackup,
+  restoreFollowedShowsBackup,
+  validateFollowedShowsBackup,
+  type FollowedShowsBackup,
+} from './followedShowsBackup';
+import {
+  createFeedBackup,
+  restoreFeedBackup,
+  validateFeedBackup,
+  type FeedBackup,
+} from './feed/feedBackup';
+import {latestHistoryTitles} from './player/historyTitles';
 import useContinueWatchingStore, {type ContinueWatchingItem} from './zustand/continueWatchingStore';
 import {watchProgressStorage, type WatchProgress} from './storage/WatchProgressStorage';
 
 // Bump only when older apps would misread the file. New optional sections
-// (history, progress) keep version 2 so older apps still import the rest.
+// (history, progress, followedShows) keep version 2 so older apps still import the rest.
 export const BACKUP_VERSION = 2;
 
 export type BackupSelection = {
@@ -26,6 +43,8 @@ export type BackupSelection = {
   providers: boolean;
   history: boolean;
   progress: boolean;
+  followedShows: boolean;
+  feed: boolean;
 };
 const ALL_SECTIONS: BackupSelection = {
   settings: true,
@@ -33,9 +52,19 @@ const ALL_SECTIONS: BackupSelection = {
   providers: true,
   history: true,
   progress: true,
+  followedShows: true,
+  feed: true,
 };
 
 type SettingType = 'bool' | 'string' | 'number' | 'array';
+export type BackupRestoreMode = 'replace' | 'merge';
+
+const THEME_ACCENT_KEYS = new Set<string>([
+  SettingsKeys.PRIMARY_COLOR,
+  SettingsKeys.IS_CUSTOM_THEME,
+  SettingsKeys.ACCENT_SOURCE,
+  SettingsKeys.CUSTOM_COLOR,
+]);
 
 // Download location and launcher icon are left out because they point to
 // device state (a folder permission and an activity alias) that a restore
@@ -48,6 +77,8 @@ const BACKUP_SETTINGS: Record<string, SettingType> = {
   [SettingsKeys.GLASS_TAB_BAR]: 'bool',
   [SettingsKeys.HIDE_GLASS_TAB_BAR_IN_SUBPAGES]: 'bool',
   [SettingsKeys.HIDE_DOWNLOADS_TAB]: 'bool',
+  [SettingsKeys.NAVIGATION_TAB_ORDER]: 'array',
+  [SettingsKeys.HIDDEN_NAVIGATION_TABS]: 'array',
   [SettingsKeys.SHOW_CONTINUE_WATCHING]: 'bool',
   [SettingsKeys.HIDE_ADULT_PROVIDERS]: 'bool',
   [SettingsKeys.HIDE_ADULT_FROM_CONTINUE_WATCHING]: 'bool',
@@ -81,6 +112,8 @@ const BACKUP_SETTINGS: Record<string, SettingType> = {
   [SettingsKeys.SEEK_INTERVAL]: 'number',
   [SettingsKeys.PLAYBACK_SPEED]: 'number',
   [SettingsKeys.DEFAULT_RESIZE_MODE]: 'string',
+  [SettingsKeys.TORRENT_ENABLED]: 'bool',
+  [SettingsKeys.TORRENT_SEEDING_ENABLED]: 'bool',
   [SettingsKeys.TORRENT_FULL_DOWNLOAD]: 'bool',
   [SettingsKeys.ALWAYS_CAST_MODE]: 'bool',
   [SettingsKeys.ASK_LOCAL_FILE_FIRST]: 'bool',
@@ -107,6 +140,8 @@ const BACKUP_SETTINGS: Record<string, SettingType> = {
   [SettingsKeys.DOH_PROVIDER]: 'string',
   [SettingsKeys.DOH_CUSTOM_URL]: 'string',
   [SettingsKeys.WARP_ENABLED]: 'bool',
+  [SettingsKeys.TORRENT_ROUTE_VIA_WARP]: 'bool',
+  [SettingsKeys.TORRENT_WARP_KILL_SWITCH]: 'bool',
   [SettingsKeys.BYEDPI_ENABLED]: 'bool',
   [SettingsKeys.BYEDPI_CMD_ARGS]: 'string',
   [SettingsKeys.SKIP_IN_APP_WEBVIEW]: 'bool',
@@ -120,11 +155,13 @@ const BACKUP_SETTINGS: Record<string, SettingType> = {
   externalDownloaderApp: 'string',
 };
 
+export const BACKUP_SETTING_KEYS: readonly string[] = Object.keys(BACKUP_SETTINGS);
+
 type SettingValue = boolean | string | number | string[];
 
 export interface VegaBackup {
   library?: LibraryBackup;
-  app: 'cinewave' | 'vega';
+  app: 'vega';
   version: number;
   createdAt: string;
   settings?: Record<string, SettingValue>;
@@ -137,7 +174,20 @@ export interface VegaBackup {
   };
   history?: ContinueWatchingItem[];
   progress?: Record<string, WatchProgress>;
+  followedShows?: FollowedShowsBackup;
+  feed?: FeedBackup;
 }
+
+export const getBackupSectionLabels = (backup: VegaBackup): string[] =>
+  [
+    backup.settings !== undefined && 'settings',
+    backup.library !== undefined && 'library',
+    backup.providers !== undefined && 'providers',
+    backup.history !== undefined && 'watch history',
+    backup.progress !== undefined && 'watch progress',
+    backup.followedShows !== undefined && 'followed shows',
+    backup.feed !== undefined && 'feed',
+  ].filter((label): label is string => Boolean(label));
 
 const readSetting = (key: string, type: SettingType) => {
   switch (type) {
@@ -202,9 +252,15 @@ const isProviderModule = (value: unknown): value is ProviderModule =>
   !!(value as ProviderModule).modules &&
   typeof (value as ProviderModule).modules === 'object';
 
-const isProviderSource = (value: unknown): value is ProviderSource =>
-  typeof (value as ProviderSource)?.author === 'string' &&
-  typeof (value as ProviderSource)?.url === 'string';
+const isProviderSource = (value: unknown): value is ProviderSource => {
+  const source = value as ProviderSource;
+  return (
+    typeof source?.author === 'string' &&
+    typeof source?.url === 'string' &&
+    (source.name === undefined || typeof source.name === 'string') &&
+    (source.selected === undefined || typeof source.selected === 'boolean')
+  );
+};
 
 export const validateHistoryBackup = (value: unknown): void => {
   if (value === undefined) return;
@@ -281,9 +337,7 @@ export const restoreHistoryBackup = (history?: ContinueWatchingItem[]): void => 
     }
   }
   // Continue watching keeps 30 titles; a restore must not exceed that.
-  const merged = Array.from(itemMap.values())
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, 30);
+  const merged = latestHistoryTitles([...itemMap.values()]);
   useContinueWatchingStore.setState({items: merged});
 };
 
@@ -310,14 +364,16 @@ export const restoreProgressBackup = (progress?: Record<string, WatchProgress>):
 };
 
 export function createBackup(): VegaBackup & {settings: Record<string, SettingValue>};
-export function createBackup(selection: BackupSelection): VegaBackup;
-export function createBackup(selection: BackupSelection = ALL_SECTIONS): VegaBackup {
+export function createBackup(selection: Partial<BackupSelection>): VegaBackup;
+export function createBackup(selection: Partial<BackupSelection> = ALL_SECTIONS): VegaBackup {
   if (
     !selection.settings &&
     !selection.library &&
     !selection.providers &&
     !selection.history &&
-    !selection.progress
+    !selection.progress &&
+    !selection.followedShows &&
+    !selection.feed
   ) {
     throw new Error('Select at least one section to back up');
   }
@@ -337,7 +393,7 @@ export function createBackup(selection: BackupSelection = ALL_SECTIONS): VegaBac
 
   return {
     ...(selection.library ? {library: createLibraryBackup()} : {}),
-    app: 'cinewave',
+    app: 'vega',
     version: BACKUP_VERSION,
     createdAt: new Date().toISOString(),
     ...(selection.settings ? {settings} : {}),
@@ -357,6 +413,8 @@ export function createBackup(selection: BackupSelection = ALL_SECTIONS): VegaBac
     }} : {}),
     ...(selection.history ? {history: useContinueWatchingStore.getState().items} : {}),
     ...(selection.progress ? {progress: watchProgressStorage.getAllProgress()} : {}),
+    ...(selection.followedShows ? {followedShows: createFollowedShowsBackup()} : {}),
+    ...(selection.feed ? {feed: createFeedBackup()} : {}),
   };
 }
 
@@ -365,15 +423,15 @@ export const parseBackup = (text: string): VegaBackup => {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error('This file is not a CineWave backup');
+    throw new Error('This file is not a Vega backup');
   }
-  if ((data?.app !== 'cinewave' && data?.app !== 'vega') || typeof data.version !== 'number') {
-    throw new Error('This file is not a CineWave backup');
+  if (data?.app !== 'vega' || typeof data.version !== 'number') {
+    throw new Error('This file is not a Vega backup');
   }
   if (data.version > BACKUP_VERSION) {
-    throw new Error('This backup was made by a newer version of CineWave');
+    throw new Error('This backup was made by a newer version of Vega');
   }
-  const {settings, providers, library, history, progress} = data;
+  const {settings, providers, library, history, progress, followedShows, feed} = data;
   const settingsValid = settings !== undefined && settings !== null &&
     typeof settings === 'object' && !Array.isArray(settings);
   const providersValid = providers !== undefined && providers !== null &&
@@ -383,73 +441,286 @@ export const parseBackup = (text: string): VegaBackup => {
   if ((settings !== undefined && !settingsValid) ||
     (providers !== undefined && !providersValid) ||
     (data.version < 2 && (!settingsValid || !providersValid)) ||
-    (settings === undefined && providers === undefined && library === undefined && history === undefined && progress === undefined)) {
+    (settings === undefined && providers === undefined && library === undefined && history === undefined && progress === undefined && followedShows === undefined && feed === undefined)) {
     throw new Error('This backup file is incomplete');
   }
   validateLibraryBackup(data.library);
   validateHistoryBackup(data.history);
   validateProgressBackup(data.progress);
+  validateFollowedShowsBackup(data.followedShows);
+  validateFeedBackup(data.feed);
   return data;
 };
 
-export const restoreBackup = (backup: VegaBackup): void => {
-  validateLibraryBackup(backup.library);
-  validateHistoryBackup(backup.history);
-  validateProgressBackup(backup.progress);
-  restoreLibraryBackup(backup.library);
-  restoreHistoryBackup(backup.history);
-  restoreProgressBackup(backup.progress);
-  const settings = backup.settings || {};
-  for (const [key, type] of Object.entries(BACKUP_SETTINGS)) {
-    const value = settings[key];
-    if (isValidSetting(value, type)) {
-      writeSetting(key, type, value);
-    }
-  }
-
+const syncThemeStoreFromStorage = (): void => {
   // The theme store keeps its own persisted copy, so update it too. Do this
   // before selecting the provider so it cannot overwrite it (see #526).
-  if (backup.settings !== undefined) useThemeStore.setState({
+  useThemeStore.setState({
     primary: settingsStorage.getPrimaryColor(),
     isCustom: settingsStorage.isCustomTheme(),
     source: settingsStorage.getAccentSource(),
   });
+};
 
-  const {installed, sources, modules, disabled, selected} =
-    backup.providers || {};
+const restoreSettingsSection = (
+  settings: Record<string, SettingValue> | undefined,
+  mode: BackupRestoreMode,
+): void => {
+  if (settings === undefined) return;
+  if (mode !== 'merge') {
+    for (const [key, type] of Object.entries(BACKUP_SETTINGS)) {
+      const value = settings[key];
+      if (!isValidSetting(value, type)) {
+        continue;
+      }
+      if (key === SettingsKeys.NAVIGATION_TAB_ORDER) {
+        writeSetting(key, type, normalizeNavigationTabOrder(value as string[]));
+      } else if (key === SettingsKeys.HIDDEN_NAVIGATION_TABS) {
+        const normalizedHidden = normalizeHiddenNavigationTabs(value as string[]);
+        writeSetting(key, type, normalizedHidden);
+        mainStorage.setBool(
+          SettingsKeys.HIDE_DOWNLOADS_TAB,
+          normalizedHidden.includes('DownloadsStack'),
+        );
+      } else if (key === SettingsKeys.HIDE_DOWNLOADS_TAB) {
+        writeSetting(key, type, value);
+        if (!isValidSetting(settings[SettingsKeys.HIDDEN_NAVIGATION_TABS], 'array')) {
+          mainStorage.setArray(
+            SettingsKeys.HIDDEN_NAVIGATION_TABS,
+            value ? ['DownloadsStack'] : [],
+          );
+        }
+      } else {
+        writeSetting(key, type, value);
+      }
+    }
+    syncThemeStoreFromStorage();
+    const {default: navigationPreferencesStore} =
+      require('./zustand/navigationPreferencesStore') as typeof import('./zustand/navigationPreferencesStore');
+    navigationPreferencesStore?.getState?.()?.syncFromStorage?.();
+    return;
+  }
+
+  const localHasThemeAccent = Array.from(THEME_ACCENT_KEYS).some(key =>
+    mainStorage.hasKey(key),
+  );
+  let wroteThemeAccent = false;
+
+  for (const [key, type] of Object.entries(BACKUP_SETTINGS)) {
+    const value = settings[key];
+    if (!isValidSetting(value, type)) {
+      continue;
+    }
+    if (key === SettingsKeys.PROVIDER_ORDER) {
+      if (mainStorage.hasKey(key)) {
+        const localOrder = mainStorage.getArray<string>(key) || [];
+        const seen = new Set(localOrder);
+        const unseen = (value as string[]).filter(item => !seen.has(item));
+        if (unseen.length > 0) {
+          writeSetting(key, type, [...localOrder, ...unseen]);
+        }
+      } else {
+        writeSetting(key, type, value);
+      }
+      continue;
+    }
+    if (THEME_ACCENT_KEYS.has(key)) {
+      if (!localHasThemeAccent) {
+        writeSetting(key, type, value);
+        wroteThemeAccent = true;
+      }
+      continue;
+    }
+    if (!mainStorage.hasKey(key)) {
+      if (key === SettingsKeys.NAVIGATION_TAB_ORDER) {
+        writeSetting(key, type, normalizeNavigationTabOrder(value as string[]));
+      } else if (key === SettingsKeys.HIDDEN_NAVIGATION_TABS) {
+        const normalizedHidden = normalizeHiddenNavigationTabs(value as string[]);
+        writeSetting(key, type, normalizedHidden);
+        mainStorage.setBool(
+          SettingsKeys.HIDE_DOWNLOADS_TAB,
+          normalizedHidden.includes('DownloadsStack'),
+        );
+      } else if (key === SettingsKeys.HIDE_DOWNLOADS_TAB) {
+        writeSetting(key, type, value);
+        if (
+          !mainStorage.hasKey(SettingsKeys.HIDDEN_NAVIGATION_TABS) &&
+          !isValidSetting(settings[SettingsKeys.HIDDEN_NAVIGATION_TABS], 'array')
+        ) {
+          mainStorage.setArray(
+            SettingsKeys.HIDDEN_NAVIGATION_TABS,
+            value ? ['DownloadsStack'] : [],
+          );
+        }
+      } else {
+        writeSetting(key, type, value);
+      }
+    }
+  }
+
+  if (wroteThemeAccent) {
+    syncThemeStoreFromStorage();
+  }
+  const {default: navigationPreferencesStore} =
+    require('./zustand/navigationPreferencesStore') as typeof import('./zustand/navigationPreferencesStore');
+  navigationPreferencesStore?.getState?.()?.syncFromStorage?.();
+};
+
+const restoreProvidersSection = (
+  providers: VegaBackup['providers'],
+  mode: BackupRestoreMode,
+): void => {
+  if (!providers) return;
+  const {installed, sources, modules, disabled, selected} = providers;
+
+  if (mode !== 'merge') {
+    if (Array.isArray(installed)) {
+      const validProviders = installed.filter(isProvider);
+      mainStorage.setArray(ExtensionKeys.INSTALLED_PROVIDERS, validProviders);
+      useContentStore.getState().setInstalledProviders(validProviders);
+    }
+    if (Array.isArray(sources)) {
+      mainStorage.setArray(
+        ExtensionKeys.PROVIDER_SOURCES,
+        sources.filter(isProviderSource),
+      );
+    }
+    if (Array.isArray(modules)) {
+      mainStorage.setArray(
+        ExtensionKeys.PROVIDER_MODULES,
+        modules.filter(isProviderModule),
+      );
+    }
+    if (isStringArray(disabled)) {
+      mainStorage.setArray(ProvidersKeys.DISABLED_PROVIDERS, disabled);
+    }
+    if (isProvider(selected)) {
+      useContentStore.getState().setProvider(selected);
+    }
+    return;
+  }
+
+  // Capture locally installed providers before merging so imported entries in
+  // `disabled` never disable a provider that was already active here.
+  const localInstalled =
+    mainStorage.getArray<ProviderExtension>(ExtensionKeys.INSTALLED_PROVIDERS) ||
+    [];
+  const localInstalledValues = new Set(localInstalled.map(p => p.value));
+
   if (Array.isArray(installed)) {
-    const providers = installed.filter(isProvider);
-    mainStorage.setArray(ExtensionKeys.INSTALLED_PROVIDERS, providers);
-    useContentStore.getState().setInstalledProviders(providers);
+    const mergedInstalled = [...localInstalled];
+    const seenProviders = new Set(
+      localInstalled.map(p => `${p.value}::${p.source?.author || ''}`),
+    );
+    for (const provider of installed) {
+      if (!isProvider(provider)) continue;
+      const key = `${provider.value}::${provider.source?.author || ''}`;
+      if (!seenProviders.has(key)) {
+        seenProviders.add(key);
+        mergedInstalled.push(provider);
+      }
+    }
+    mainStorage.setArray(ExtensionKeys.INSTALLED_PROVIDERS, mergedInstalled);
+    useContentStore.getState().setInstalledProviders(mergedInstalled);
   }
+
   if (Array.isArray(sources)) {
-    mainStorage.setArray(
-      ExtensionKeys.PROVIDER_SOURCES,
-      sources.filter(isProviderSource),
+    const localSources =
+      mainStorage.getArray<ProviderSource>(ExtensionKeys.PROVIDER_SOURCES) ||
+      [];
+    const mergedSources = localSources.map(source => ({...source}));
+    const seenAuthors = new Set(localSources.map(source => source.author));
+    let hasDefault = localSources.some(source => source.isDefault);
+    const localUsesSelected = localSources.some(
+      source => typeof source.selected === 'boolean',
     );
+    for (const source of sources) {
+      if (!isProviderSource(source) || seenAuthors.has(source.author)) {
+        continue;
+      }
+      seenAuthors.add(source.author);
+      const importedSource: ProviderSource = {...source};
+      if (hasDefault) {
+        importedSource.isDefault = false;
+      } else if (importedSource.isDefault) {
+        hasDefault = true;
+      }
+      if (localUsesSelected && typeof importedSource.selected !== 'boolean') {
+        importedSource.selected = true;
+      }
+      mergedSources.push(importedSource);
+    }
+    if (mergedSources.length > 0 && !mergedSources.some(s => s.isDefault)) {
+      mergedSources[0] = {...mergedSources[0], isDefault: true};
+    }
+    mainStorage.setArray(ExtensionKeys.PROVIDER_SOURCES, mergedSources);
   }
+
   if (Array.isArray(modules)) {
-    mainStorage.setArray(
-      ExtensionKeys.PROVIDER_MODULES,
-      modules.filter(isProviderModule),
+    const localModules =
+      mainStorage.getArray<ProviderModule>(ExtensionKeys.PROVIDER_MODULES) ||
+      [];
+    const mergedModules = [...localModules];
+    const seenModules = new Set(
+      localModules.map(mod => `${mod.value}::${mod.sourceAuthor || ''}`),
     );
+    for (const mod of modules) {
+      if (!isProviderModule(mod)) continue;
+      const key = `${mod.value}::${mod.sourceAuthor || ''}`;
+      if (!seenModules.has(key)) {
+        seenModules.add(key);
+        mergedModules.push(mod);
+      }
+    }
+    mainStorage.setArray(ExtensionKeys.PROVIDER_MODULES, mergedModules);
   }
+
   if (isStringArray(disabled)) {
-    mainStorage.setArray(ProvidersKeys.DISABLED_PROVIDERS, disabled);
+    const localDisabled =
+      mainStorage.getArray<string>(ProvidersKeys.DISABLED_PROVIDERS) || [];
+    const seenDisabled = new Set(localDisabled);
+    const mergedDisabled = [...localDisabled];
+    for (const value of disabled) {
+      if (!seenDisabled.has(value) && !localInstalledValues.has(value)) {
+        seenDisabled.add(value);
+        mergedDisabled.push(value);
+      }
+    }
+    mainStorage.setArray(ProvidersKeys.DISABLED_PROVIDERS, mergedDisabled);
   }
-  if (isProvider(selected)) {
+
+  if (isProvider(selected) && !useContentStore.getState().provider?.value) {
     useContentStore.getState().setProvider(selected);
   }
 };
 
+export const restoreBackup = (
+  backup: VegaBackup,
+  options?: {mode?: BackupRestoreMode},
+): void => {
+  const mode: BackupRestoreMode = options?.mode ?? 'replace';
+  validateLibraryBackup(backup.library);
+  validateHistoryBackup(backup.history);
+  validateProgressBackup(backup.progress);
+  validateFollowedShowsBackup(backup.followedShows);
+  validateFeedBackup(backup.feed);
+  restoreLibraryBackup(backup.library, {mode});
+  restoreHistoryBackup(backup.history);
+  restoreProgressBackup(backup.progress);
+  restoreFollowedShowsBackup(backup.followedShows, {mode});
+  restoreFeedBackup(backup.feed, {mode});
+  restoreSettingsSection(backup.settings, mode);
+  restoreProvidersSection(backup.providers, mode);
+};
+
 const getBackupFileName = () =>
-  `cinewave-backup-${new Date().toISOString().slice(0, 10)}`;
+  `vega-backup-${new Date().toISOString().slice(0, 10)}`;
 
 /**
  * Saves a single backup document without requesting access to its whole folder.
  * Returns false when the user cancels the picker.
  */
-export const exportBackup = async (selection: BackupSelection = ALL_SECTIONS): Promise<boolean> => {
+export const exportBackup = async (selection: Partial<BackupSelection> = ALL_SECTIONS): Promise<boolean> => {
   const contents = JSON.stringify(createBackup(selection), null, 2);
   if (Platform.OS === 'ios') {
     const {iosFiles} = require('../platform/iosFiles') as typeof import('../platform/iosFiles');

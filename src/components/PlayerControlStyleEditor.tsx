@@ -8,7 +8,12 @@ import {normalizeHex, readableOnColor} from '../theme/seeds';
 import {getSwitchColors} from './ui/switchColors';
 import {isTV} from '../lib/tv/constants';
 import {TVFocusable} from './tv';
-import {PlayerControlStyle} from '../lib/player/controlStyle';
+import {
+  CONTROL_OPACITY_MAX,
+  CONTROL_OPACITY_MIN,
+  controlForegroundColor,
+  PlayerControlStyle,
+} from '../lib/player/controlStyle';
 import {PlayerBottomControlBar, PlayerControl} from './PlayerControlBar';
 
 export function StyleSlider({
@@ -192,10 +197,18 @@ export function getPlayerControlStyleRows({
   );
   const content = (
     <View>
-      <View style={{padding: 10, backgroundColor: '#343a40', borderRadius: 12}}>
+      <View
+        pointerEvents="none"
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden={true}
+        style={{padding: 10, backgroundColor: '#343a40', borderRadius: 12}}>
         <Text
           numberOfLines={1}
-          style={{color: '#ccc', fontSize: 18 * value.scale, marginBottom: 10}}>
+          style={{
+            color: controlForegroundColor(value.controlOpacity),
+            fontSize: 18 * value.scale,
+            marginBottom: 10,
+          }}>
           Title preview
         </Text>
         {/* Split like the player so both label styles show. */}
@@ -204,6 +217,7 @@ export function getPlayerControlStyleRows({
           right={['speed']}
           controls={PREVIEW}
           appearance={value}
+          interactive={false}
           onEdit={() => {}}
           getTVFocusProps={() => ({})}
         />
@@ -294,6 +308,16 @@ export function getPlayerControlStyleRows({
         format={percent}
         color={color}
         onChange={backgroundOpacity => onChange({...value, backgroundOpacity})}
+      />
+      <StyleSlider
+        label="Controls opacity"
+        value={value.controlOpacity}
+        min={CONTROL_OPACITY_MIN}
+        max={CONTROL_OPACITY_MAX}
+        step={0.05}
+        format={percent}
+        color={color}
+        onChange={controlOpacity => onChange({...value, controlOpacity})}
       />
       <TVFocusable registerScreenFocus={false} accessibilityRole="switch"
         accessibilityLabel="Title background"

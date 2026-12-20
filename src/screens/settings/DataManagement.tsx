@@ -13,13 +13,21 @@ import SettingsPage from '../../components/ui/SettingsPage';
 import SettingsRow from '../../components/ui/SettingsRow';
 import SettingsSection from '../../components/ui/SettingsSection';
 import SettingsSwitchRow from '../../components/ui/SettingsSwitchRow';
-import {exportBackup, pickBackup, restoreBackup, type BackupSelection} from '../../lib/backup';
+import {
+  exportBackup,
+  getBackupSectionLabels,
+  pickBackup,
+  restoreBackup,
+  type BackupSelection,
+} from '../../lib/backup';
 import {clearAppCache} from '../../lib/clearAppCache';
 import {clearWebViewData} from '../../lib/clearWebViewData';
 import {
   clearAllMMKVStorage,
   settingsStorage,
 } from '../../lib/storage';
+import {clearMappings} from '../../lib/tracking/mappings';
+import {clearTrackingStorage} from '../../lib/tracking/storage';
 import {
   clearSyncedWatchProgress,
   syncFromSharedFolder,
@@ -123,7 +131,10 @@ export default function DataManagement({navigation}: Props) {
   }, []);
 
   const eraseAllLocalData = useCallback(async () => {
+    // The database filename depends on the digest stored in MMKV.
+    clearMappings();
     clearAllMMKVStorage();
+    clearTrackingStorage();
     await reloadApp('All MMKV storage erased');
   }, [reloadApp]);
 
@@ -165,13 +176,7 @@ export default function DataManagement({navigation}: Props) {
       showAppDialog({
         title: 'Restore backup?',
         message:
-          `This restores ${[
-            backup.settings !== undefined && 'settings',
-            backup.library !== undefined && 'library',
-            backup.providers !== undefined && 'providers',
-            backup.history !== undefined && 'watch history',
-            backup.progress !== undefined && 'watch progress',
-          ].filter(Boolean).join(', ')}. Sections absent from the backup stay unchanged. CineWave will restart after restoring.`,
+          `This restores ${getBackupSectionLabels(backup).join(', ')}. Sections absent from the backup stay unchanged. CineWave will restart after restoring.`,
         actions: [
           {label: 'Cancel'},
           {
@@ -246,13 +251,13 @@ export default function DataManagement({navigation}: Props) {
           />
           <SettingsRow
             title="Export backup"
-            description="Save settings, providers and library to a file"
+            description="Save settings, providers, library, and followed shows to a file"
             icon="content-save-outline"
             onPress={() => setBackupOptionsVisible(true)}
           />
           <SettingsRow
             title="Import backup"
-            description="Restore settings, providers and library from a file"
+            description="Restore settings, providers, library, and followed shows from a file"
             icon="backup-restore"
             onPress={importBackupHandler}
           />

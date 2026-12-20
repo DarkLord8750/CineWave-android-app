@@ -6,15 +6,16 @@ import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import React, {useState, useCallback} from 'react';
 import {View, BackHandler, Platform} from 'react-native';
 import {Toast} from '../../platform/feedback';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type {SettingsStackParamList} from '../../App';
 import {settingsStorage, PLAYER_RESIZE_MODES, SEEK_INTERVAL_OPTIONS, PLAYBACK_SPEED_MIN, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_STEP} from '../../lib/storage';
+import {torrentManager} from '../../lib/torrentManager';
 import {setVideoIntentsEnabled, supportsVideoIntents} from '../../lib/services/videoIntent';
 import {useM3Colors} from '../../theme/M3PaletteContext';
-import {TVFocusGuide} from '../../components/tv';
+import {TVFocusable, TVFocusGuide} from '../../components/tv';
 import {isTV} from '../../lib/tv';
 import AppText from '../../components/ui/Text';
 import SettingsSection from '../../components/ui/SettingsSection';
-import LiquidGlassTopBar from '../../components/ui/LiquidGlassTopBar';
 import SettingsPage from '../../components/ui/SettingsPage';
 import SettingsSwitchRow from '../../components/ui/SettingsSwitchRow';
 import SettingsSliderRow from '../../components/ui/SettingsSliderRow';
@@ -55,11 +56,19 @@ export default function PlayerSettings({navigation}: Props) {
   const [ambientIntensity, setAmbientIntensity] = useState(() => Math.round(settingsStorage.getAmbientIntensity() * 100));
   const [ambientSpread, setAmbientSpread] = useState(() => Math.round(settingsStorage.getAmbientSpread() * 100));
   const [ambientResponseMs, setAmbientResponseMs] = useState(() => settingsStorage.getAmbientResponseMs());
+  const [torrentEnabled, setTorrentEnabled] = useState<boolean>(() =>
+    settingsStorage.isTorrentEnabled(),
+  );
+  const [torrentSeedingEnabled, setTorrentSeedingEnabled] = useState<boolean>(() =>
+    settingsStorage.isTorrentSeedingEnabled(),
+  );
   useFocusEffect(useCallback(() => {
     setAmbientVideo(settingsStorage.isAmbientVideoEnabled());
     setAmbientIntensity(Math.round(settingsStorage.getAmbientIntensity() * 100));
     setAmbientSpread(Math.round(settingsStorage.getAmbientSpread() * 100));
     setAmbientResponseMs(settingsStorage.getAmbientResponseMs());
+    setTorrentEnabled(settingsStorage.isTorrentEnabled());
+    setTorrentSeedingEnabled(settingsStorage.isTorrentSeedingEnabled());
   }, []));
 
   const [autoPlayNextEpisode, setAutoPlayNextEpisode] = useState<boolean>(() =>
@@ -105,20 +114,47 @@ export default function PlayerSettings({navigation}: Props) {
       trapFocusRight={true}
       trapFocusDown={true}
       style={{flex: 1}}>
-      <SettingsPage
-        header={
-          <LiquidGlassTopBar
-            title="Player settings"
-            subtitle="Playback, controls, appearance, and subtitles"
-            hasTVPreferredFocus={isTV}
-            onBack={() => navigation.goBack()}
-          />
-        }
-        searchFallback={ambientVideo ? undefined : {
+      <SettingsPage searchFallback={ambientVideo ? undefined : {
         'Ambient intensity': 'Ambient lighting',
         'Ambient spread': 'Ambient lighting',
         'Ambient responsiveness': 'Ambient lighting',
       }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              marginBottom: 12,
+            }}>
+            <TVFocusable
+              hasTVPreferredFocus={isTV}
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+              onPress={() => navigation.goBack()}
+              borderRadius={22}
+              style={{
+                alignItems: 'center',
+                height: 44,
+                justifyContent: 'center',
+                marginRight: 10,
+                width: 44,
+              }}>
+              <MaterialCommunityIcons
+                name="arrow-left"
+                size={28}
+                color={colors.onBackground}
+              />
+            </TVFocusable>
+            <AppText
+              role="headlineLargeEmphasized"
+              className="text-m3-on-background">
+              Player settings
+            </AppText>
+          </View>
+          <AppText
+            role="bodyLarge"
+            className="mb-7 mt-1 text-m3-on-surface-variant">
+            Playback, controls, appearance, and subtitles
+          </AppText>
 
           <SettingsSection title="Customize player">
             <SettingsRow title="Control layout" description="Arrange, move, and hide controls"
@@ -329,29 +365,61 @@ export default function PlayerSettings({navigation}: Props) {
               title="Volume boost"
               description="Allow volume up to 200% in the built-in Android player"
               value={enableVolumeBoost}
+              divider={false}
               onValueChange={next => {
                 settingsStorage.setVolumeBoostEnabled(next);
                 setEnableVolumeBoost(next);
               }}
             />
             )}
-            {Platform.OS === 'android' && (
-            <SettingsSwitchRow
-              title="Download full torrent"
-              description={
-                torrentFullDownload
-                  ? 'Keep downloading the whole video while it plays'
-                  : 'Download only about 1 minute ahead of playback'
-              }
-              value={torrentFullDownload}
-              divider={false}
-              onValueChange={next => {
-                settingsStorage.setTorrentFullDownload(next);
-                setTorrentFullDownload(next);
-              }}
-            />
-            )}
           </SettingsSection>
+
+          {Platform.OS === 'android' && (
+            <SettingsSection title="Torrents (P2P)">
+              <SettingsSwitchRow
+                title="Enable P2P torrents"
+                description="Allow peer-to-peer torrent streaming and downloads. Your IP address is exposed to peers unless you use a VPN."
+                value={torrentEnabled}
+                onValueChange={next => {
+                  settingsStorage.setTorrentEnabled(next);
+                  setTorrentEnabled(next);
+                  if (next) {
+                    torrentManager.syncConfig().catch(() => {});
+                  } else {
+                    torrentManager.stopSession().catch(() => {});
+                  }
+                }}
+              />
+              <SettingsSwitchRow
+                title="Allow torrent seeding"
+                description={
+                  torrentSeedingEnabled
+                    ? 'Upload pieces to peers while streaming or downloading'
+                    : 'Leech-only mode: stop uploading pieces to peers while streaming or downloading'
+                }
+                value={torrentSeedingEnabled}
+                onValueChange={next => {
+                  settingsStorage.setTorrentSeedingEnabled(next);
+                  setTorrentSeedingEnabled(next);
+                  torrentManager.syncConfig().catch(() => {});
+                }}
+              />
+              <SettingsSwitchRow
+                title="Download full torrent"
+                description={
+                  torrentFullDownload
+                    ? 'Keep downloading the whole video while it plays'
+                    : 'Download only about 1 minute ahead of playback'
+                }
+                value={torrentFullDownload}
+                divider={false}
+                onValueChange={next => {
+                  settingsStorage.setTorrentFullDownload(next);
+                  setTorrentFullDownload(next);
+                }}
+              />
+            </SettingsSection>
+          )}
 
           {Platform.OS === 'android' && <BufferPreference />}
 

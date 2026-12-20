@@ -1,7 +1,8 @@
 // @ts-nocheck
 import React, {createRef} from 'react';
-import {Platform, TouchableHighlight} from 'react-native';
+import {Platform, TouchableHighlight, View} from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import {controlForegroundColor} from '../../../../lib/player/controlStyle';
 import {Control} from '../Control';
 import {NullControl} from '../NullControl';
 import type {VideoAnimations} from '../../types';
@@ -20,6 +21,7 @@ interface PlayPauseProps {
   showControls: boolean;
   primaryColor: string;
   controlScale?: number;
+  controlOpacity?: number;
 }
 
 // The rewind/forward buttons live in their own layer (see SeekControls) so the
@@ -34,6 +36,7 @@ export const PlayPause = ({
   showControls,
   primaryColor,
   controlScale = 1,
+  controlOpacity = 1,
 }: PlayPauseProps) => {
   const animatedStyles = {
     zIndex: 99999,
@@ -57,12 +60,24 @@ export const PlayPause = ({
         {buffering ? (
           <Loader color={primaryColor} />
         ) : (
-          <MaterialIcons
-            name={paused ? 'play-arrow' : 'pause'}
-            size={70 * controlScale}
-            color="rgba(255,255,255,0.94)"
-            style={Platform.isTV && paused ? {marginLeft: 4} : undefined}
-          />
+          <View
+            style={{
+              width: Math.round((Platform.isTV ? 84 : 74) * controlScale),
+              height: Math.round((Platform.isTV ? 84 : 74) * controlScale),
+              borderRadius: Math.round((Platform.isTV ? 42 : 37) * controlScale),
+              backgroundColor: 'rgba(12, 12, 16, 0.54)',
+              borderWidth: 1,
+              borderColor: 'rgba(255, 255, 255, 0.18)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <MaterialIcons
+              name={paused ? 'play-arrow' : 'pause'}
+              size={Math.round(50 * controlScale)}
+              color={controlForegroundColor(controlOpacity)}
+              style={paused ? {marginLeft: Math.round(3 * controlScale)} : undefined}
+            />
+          </View>
         )}
       </Control>
     </AnimatedView>

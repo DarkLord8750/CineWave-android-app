@@ -102,6 +102,7 @@ jest.mock('expo-file-system/legacy', () => ({
   }),
 }));
 
+import {sameTitleLink, sameEpisodeLink} from '../src/lib/utils/providerLinks';
 import {extensionManager} from '../src/lib/services/ExtensionManager';
 import {
   deleteLocalProviderBundle,
@@ -128,6 +129,47 @@ describe('localProviderBundle', () => {
     mockDirs.add('file:///docs');
     mockAxiosGet.mockReset();
     mockGetDocumentAsync.mockReset();
+  });
+
+  it('applies link identity only to the installed provider version', async () => {
+    const rule = {titleField: 'show', titlePrefix: 'show:', episodeField: 'video', episodePrefix: 'v:'};
+    const bundle = await importLocalProviderBundle(JSON.stringify({
+      providers: ['alpha', 'beta'].map(value => ({
+        value, version: '1.0', display_name: value, modules: makeModules(value, '1.0'),
+        linkIdentity: rule,
+      })),
+    }), 'identity.json');
+    const provider = bundle.providers[0];
+    expect(provider.linkIdentity).toMatchObject(rule);
+    const old = JSON.stringify({show: '42', poster: 'old'});
+    const matches = () => sameTitleLink(old, 'show:42', provider.value);
+    expect(matches()).toBe(false);
+    extensionStorage.installProvider({...provider, linkIdentity: undefined});
+    extensionStorage.setAvailableProviders(bundle.source.author, [{...provider, version: '2.0'}]);
+    expect(matches()).toBe(false);
+    extensionStorage.setAvailableProviders(bundle.source.author, [provider]);
+    expect(matches()).toBe(true);
+    expect(sameTitleLink(old, 'show:42', 'beta')).toBe(false);
+    expect(sameEpisodeLink('{"video":"v:7"}', '{"video":"v:7","title":"new"}', provider.value)).toBe(true);
+    extensionStorage.installProvider({...provider, version: '2.0', linkIdentity: undefined});
+    expect(matches()).toBe(false);
+  });
+
+  it('installs saved single-file catalogs and keeps capabilities until update', async () => {
+    const result = await importLocalProviderBundle(JSON.stringify({
+      providers: ['charts', 'charts2'].map(value => ({
+        value, display_name: value, capabilities: ['catalog'], version: '1.0',
+        modules: {catalog: 'exports.catalog=[];exports.getPosts=async()=>[];'},
+      })),
+    }), 'charts.json');
+    const provider = result.providers[0];
+    await extensionManager.installProvider(provider);
+    const next = {...provider, version: '2.0', capabilities: undefined};
+    extensionStorage.setAvailableProviders(result.source.author, [next]);
+    const installed = () => extensionStorage.getInstalledProviders().find(p => p.value === provider.value);
+    expect(installed()?.capabilities).toEqual(['catalog']);
+    extensionStorage.installProvider(next);
+    expect(installed()?.capabilities).toBeUndefined();
   });
 
   it('imports hybrid JSON with remote update URL, loads bundled version locally, and fetches newer versions remotely', async () => {

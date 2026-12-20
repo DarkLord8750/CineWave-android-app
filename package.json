@@ -1,6 +1,6 @@
 {
   "name": "cinewave",
-  "version": "5.7.0",
+  "version": "6.0.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
@@ -63,12 +63,15 @@
     "expo-intent-launcher": "~57.0.1",
     "expo-modules-core": "57.0.10",
     "expo-navigation-bar": "~57.0.2",
+    "expo-sqlite": "~57.0.1",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.2",
     "expo-updates": "~57.0.12",
     "expo-video-thumbnails": "~57.0.1",
+    "fflate": "^0.8.4",
     "lottie-react-native": "~7.3.8",
     "nativewind": "^4.2.1",
+    "qrcode-generator": "^2.0.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "npm:react-native-tvos@^0.86.3-0",

@@ -6,9 +6,13 @@ import {requireOptionalNativeModule} from 'expo-modules-core';
 export interface AppBuildExtra {
   isPlayStore?: boolean;
   hasFirebase?: boolean;
+  distributionChannel?: 'playstore' | 'github' | 'standalone' | string;
   startupNoticeBuild?: 'playstore' | 'github' | 'standalone' | string;
   isTV?: boolean;
   tmdbApiKey?: string;
+  malClientId?: string;
+  anilistClientId?: string;
+  traktClientId?: string;
   proxyApiUrl?: string;
   vegaCastServiceUrl?: string;
   vegaCastIceServers?: unknown[];
@@ -23,9 +27,13 @@ interface EmbeddedAppConfig {
 const BUILD_INVARIANT_EXTRA_KEYS: ReadonlyArray<keyof AppBuildExtra> = [
   'isPlayStore',
   'hasFirebase',
+  'distributionChannel',
   'startupNoticeBuild',
   'isTV',
   'tmdbApiKey',
+  'malClientId',
+  'anilistClientId',
+  'traktClientId',
   'proxyApiUrl',
   'vegaCastServiceUrl',
   'vegaCastIceServers',
@@ -91,6 +99,22 @@ export function isPlayStoreBuild(): boolean {
     Boolean(getEmbeddedAppExtra().isPlayStore) ||
     (Platform.OS === 'android' && Application.applicationId === 'cinewave.app')
   );
+}
+
+export function getStartupNoticeBuild(): string {
+  const extra = getEmbeddedAppExtra();
+  const extraChannel =
+    typeof extra.distributionChannel === 'string' &&
+    extra.distributionChannel.trim()
+      ? extra.distributionChannel.trim()
+      : typeof extra.startupNoticeBuild === 'string' &&
+          extra.startupNoticeBuild.trim()
+        ? extra.startupNoticeBuild.trim()
+        : undefined;
+  if (extraChannel) {
+    return extraChannel;
+  }
+  return isPlayStoreBuild() ? 'playstore' : 'standalone';
 }
 
 export function getBuildCommitSha(): string | undefined {

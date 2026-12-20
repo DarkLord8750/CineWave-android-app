@@ -188,7 +188,7 @@ export default function FollowShowDialog({
       <AppText
         role="bodyMedium"
         style={{color: colors.onSurfaceVariant, marginBottom: 16}}>
-        CineWave checks {providerName} periodically for new episodes in the chosen
+        Vega checks {providerName} periodically for new episodes in the chosen
         season and notifies you when one drops.
       </AppText>
 
@@ -200,6 +200,7 @@ export default function FollowShowDialog({
             Season to follow
           </AppText>
           <DropdownField
+            placeholder="Select Season"
             options={seasonOptions}
             value={selectedOption}
             getKey={option => `${option.index}:${option.title}`}

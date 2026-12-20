@@ -16,18 +16,22 @@ import {
 import type {DownloadsStackParamList, RootStackParamList} from '../../App';
 import ManagedEpisodeSelectionBar from '../../components/ManagedEpisodeSelectionBar';
 import AppDialog from '../../components/AppDialog';
-import EpisodeListSkeleton from '../../components/EpisodeListSkeleton';
 import {showAppDialog} from '../../lib/zustand/appDialogStore';
 import DropdownField from '../../components/ui/DropdownField';
 import {TVFocusable, TVFocusGuide} from '../../components/tv';
 import {isTV} from '../../lib/tv';
 import {useTVFocusBorderColor} from '../../lib/tv/useTVFocusBorderColor';
+import {useResponsiveLayout} from '../../lib/layout/responsive';
 import {downloadOutputExists} from '../../lib/downloadDestination';
-import {settingsStorage} from '../../lib/storage';
+import {
+  mainStorage,
+  settingsStorage,
+  watchProgressStorage,
+} from '../../lib/storage';
+import {isWatched} from '../../lib/player/upNext';
 import {formatDownloadBytes} from '../../lib/downloadFormatting';
 import {
   groupCompletedDownloads,
-  sortDownloadedEpisodes,
 } from '../../lib/downloadLibrary';
 import type {DownloadItem} from '../../lib/zustand/downloadsStore';
 import useDownloadsStore, {
@@ -66,6 +70,7 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
     }, []),
   );
   const colors = useM3Colors();
+  const layout = useResponsiveLayout();
   const primary = colors.primary;
   const focusBorderColor = useTVFocusBorderColor();
   const completed = useDownloadsStore(useShallow(selectCompletedDownloads));
@@ -74,6 +79,34 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
   const [pendingDelete, setPendingDelete] = useState<DownloadItem[]>([]);
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [progressVersion, setProgressVersion] = useState(0);
+  const bumpProgress = useCallback(
+    () => setProgressVersion(value => value + 1),
+    [],
+  );
+  useEffect(
+    () => watchProgressStorage?.subscribe?.(bumpProgress),
+    [bumpProgress],
+  );
+  useFocusEffect(
+    useCallback(() => {
+      bumpProgress();
+    }, [bumpProgress]),
+  );
+  const isItemCompleted = useCallback(
+    (item: DownloadItem) => {
+      if (progressVersion < 0) return false;
+      const sourceProgress = item.sourceLink
+        ? watchProgressStorage?.getProgress?.(item.sourceLink)
+        : null;
+      const fileProgress = watchProgressStorage?.getProgress?.(item.filePath);
+      return (
+        isWatched(sourceProgress?.position, sourceProgress?.duration) ||
+        isWatched(fileProgress?.position, fileProgress?.duration)
+      );
+    },
+    [progressVersion],
+  );
   const toggleSelection = (item: DownloadItem) => setSelectedIds(current => {const next = new Set(current); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); return next;});
   const exitSelection = () => {setSelecting(false); setSelectedIds(new Set());};
   const group = useMemo(
@@ -102,7 +135,22 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
   }, [seasons, selectedSeason]);
 
   const [searchText, setSearchText] = useState('');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const sortOrderKey = `downloadedEpisodeSortOrder:${route.params.groupId}`;
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(() =>
+    mainStorage?.getString?.(sortOrderKey) === 'desc' ? 'desc' : 'asc',
+  );
+
+  useEffect(() => {
+    setSortOrder(
+      mainStorage?.getString?.(sortOrderKey) === 'desc' ? 'desc' : 'asc',
+    );
+  }, [sortOrderKey]);
+
+  const toggleSortOrder = useCallback(() => {
+    const next = sortOrder === 'asc' ? 'desc' : 'asc';
+    mainStorage?.setString?.(sortOrderKey, next);
+    setSortOrder(next);
+  }, [sortOrder, sortOrderKey]);
 
   // Register only while this screen is focused. A hidden screen in a
   // mounted tab or stack must not swallow back presses.
@@ -116,13 +164,15 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
     }, [navigation, selecting]),
   );
 
-  const items = useMemo(() => {
+  const seasonItems = useMemo(() => {
     if (!group) {
       return [];
     }
-    let list = sortDownloadedEpisodes(
-      group.items.filter(item => getSeasonTitle(item) === selectedSeason),
-    );
+    return group.items.filter(item => getSeasonTitle(item) === selectedSeason);
+  }, [group, selectedSeason]);
+
+  const items = useMemo(() => {
+    let list = seasonItems;
     if (searchText.trim()) {
       const query = searchText.trim().toLowerCase();
       list = list.filter(item =>
@@ -133,15 +183,13 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
       list = [...list].reverse();
     }
     return list;
-  }, [group, selectedSeason, searchText, sortOrder]);
+  }, [seasonItems, searchText, sortOrder]);
 
   const seasonRecordIds = useMemo(
-    () => (group?.items || [])
-      .filter(item => getSeasonTitle(item) === selectedSeason)
-      .map(item => item.id),
-    [group, selectedSeason],
+    () => seasonItems.map(item => item.id),
+    [seasonItems],
   );
-  const isValidating = useDownloadedTitleValidation(
+  useDownloadedTitleValidation(
     JSON.stringify([route.params.groupId, selectedSeason]),
     seasonRecordIds,
   );
@@ -200,15 +248,20 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
       markMissing(item.id);
       return;
     }
-    const playableItems = items.filter(
+    const playableItems = seasonItems.filter(
       candidate => candidate.status === 'completed',
     );
     navigation.navigate('Player', {
+      isAnime: item.isAnime,
+      imdbId: item.imdbId,
+      tmdbId: item.tmdbId,
       episodeList: playableItems.map(candidate => ({
         id: candidate.id,
         title: candidate.episodeName || candidate.title,
         link: candidate.filePath,
         sourceLink: candidate.sourceLink,
+        seasonNumber: candidate.seasonNumber,
+        episodeNumber: candidate.episodeNumber,
         skip: candidate.skip,
       })),
       linkIndex: playableItems.findIndex(candidate => candidate.id === item.id),
@@ -280,8 +333,14 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
         />
 
         <View
-          className={`px-5 pb-6 ${metadata.synopsis ? '' : 'pt-3'}`}
-          style={{backgroundColor: colors.background}}>
+          className={`pb-6 ${metadata.synopsis ? '' : 'pt-3'}`}
+          style={{
+            backgroundColor: colors.background,
+            alignSelf: 'center',
+            width: '100%',
+            maxWidth: isTV ? layout.tvContentMaxWidth : layout.detailMaxWidth,
+            paddingHorizontal: layout.horizontalPadding,
+          }}>
           {items.length > 0 ? (
             <TVFocusable
               accessibilityRole="button"
@@ -324,6 +383,7 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
 
           {seasonOptions.length > 0 ? (
             <DropdownField
+              placeholder="Select Season"
               options={seasonOptions}
               value={seasonOptions.find(
                 option => option.title === selectedSeason,
@@ -335,14 +395,12 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
           ) : null}
 
           {/* Search and Sort Controls */}
-          {(group.items.length > 2 || searchText) && (
+          {(seasonItems.length > 1 || Boolean(searchText)) && (
             <DownloadedEpisodeControls
               searchText={searchText}
               onSearchChange={setSearchText}
               sortOrder={sortOrder}
-              onToggleSort={() =>
-                setSortOrder(prev => (prev === 'asc' ? 'desc' : 'asc'))
-              }
+              onToggleSort={toggleSortOrder}
             />
           )}
 
@@ -369,7 +427,8 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
               </Text>
             </View>
           </View>
-          {!isValidating && items.length === 0 && searchText ? (
+          {items.length === 0 && searchText ? (
+
             <Text
               className="my-4 text-center text-sm"
               style={{color: colors.onSurfaceVariant}}>
@@ -377,13 +436,12 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
             </Text>
           ) : null}
 
-          {isValidating ? (
-            <EpisodeListSkeleton downloaded />
-          ) : items.map(item => (
+          {items.map(item => (
             <DownloadedEpisodeRow
               key={item.id}
               item={item}
               isDeleting={!!deletingId}
+              isCompleted={isItemCompleted(item)}
               selecting={selecting}
               selected={selectedIds.has(item.id)}
               onToggleSelection={toggleSelection}

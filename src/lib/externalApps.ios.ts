@@ -6,7 +6,11 @@ export type ExternalApp = {packageName: string; name: string; icon?: string};
 export const externalAppKey = (kind: ExternalAppKind) => kind === 'player' ? 'externalPlayerApp' : 'externalDownloaderApp';
 export const getExternalApp = (kind: ExternalAppKind) => mainStorage.getString(externalAppKey(kind)) || 'ask';
 export const usesExternalApp = (kind: ExternalAppKind) => settingsStorage.getBool(kind === 'player' ? 'useExternalPlayer' : 'alwaysExternalDownloader', false);
-const players = [{packageName: 'vlc-x-callback', name: 'VLC'}, {packageName: 'infuse', name: 'Infuse'}];
+const players = [
+  {packageName: 'vlc-x-callback', name: 'VLC', action: 'stream'},
+  {packageName: 'infuse', name: 'Infuse', action: 'play'},
+  {packageName: 'movento', name: 'Movento', action: 'play'},
+];
 export async function listExternalApps(kind: ExternalAppKind): Promise<ExternalApp[]> {
   if (kind === 'downloader') return [{packageName: 'share', name: 'iOS share sheet'}, {packageName: 'safari', name: 'Default browser'}];
   const availability = await Promise.all(players.map(app => Linking.canOpenURL(`${app.packageName}://`).catch(() => false)));
@@ -18,7 +22,7 @@ export async function openExternalApp(kind: ExternalAppKind, url: string, _mime:
   // URL schemes cannot carry arbitrary authentication headers. Never report
   // success for a stream that is known to depend on them.
   if (headers && Object.keys(headers).some(key => ['cookie', 'authorization', 'referer', 'origin'].includes(key.toLowerCase()))) {
-    throw new Error('This link needs request headers. Use CineWave’s built-in player or download the file and share it.');
+    throw new Error('This link needs request headers. Use Vega’s built-in player or download the file and share it.');
   }
   const apps = await listExternalApps(kind);
   let selected = getExternalApp(kind);
@@ -28,6 +32,9 @@ export async function openExternalApp(kind: ExternalAppKind, url: string, _mime:
     selected = apps[index].packageName;
   }
   if (selected === 'share') { const result = await Share.share({url, title}); return result.action !== Share.dismissedAction; }
-  const target = selected === 'vlc-x-callback' ? `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(url)}` : selected === 'infuse' ? `infuse://x-callback-url/play?url=${encodeURIComponent(url)}` : url;
+  const player = players.find(app => app.packageName === selected);
+  const target = player
+    ? `${player.packageName}://x-callback-url/${player.action}?url=${encodeURIComponent(url)}`
+    : url;
   await Linking.openURL(target); return true;
 }

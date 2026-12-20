@@ -1,5 +1,6 @@
 import {getEpisodeLabel, naturalCompare, type LocalTitle} from './model';
 import {localContentInfo, localContentLink} from './library';
+import {isWatched} from '../player/upNext';
 
 export interface LocalPlayback {
   episodeUri: string;
@@ -29,12 +30,12 @@ export function getLocalResume(title: LocalTitle, readProgress: (uri: string) =>
   if (index < 0) index = 0;
   const progressFor = (i: number) => saved?.episodeUri === episodes[i].uri ? saved : readProgress(episodes[i].uri);
   let progress = progressFor(index);
-  if (progress && progress.duration > 0 && progress.position / progress.duration > 0.85) {
+  if (isWatched(progress?.position, progress?.duration)) {
     if (movie) return null;
     let next = index + 1;
     while (next < episodes.length) {
       const watched = progressFor(next);
-      if (!watched || watched.duration <= 0 || watched.position / watched.duration <= 0.85) break;
+      if (!isWatched(watched?.position, watched?.duration)) break;
       next++;
     }
     if (next >= episodes.length) return null;
@@ -61,6 +62,7 @@ export function getLocalPlayerParams(title: LocalTitle, uri: string) {
   const episodes = title.episodes.filter(item => item.folder === episode.folder);
   return {
     localContent: true,
+    imdbId: title.metadata?.imdbId,
     providerValue: 'local',
     infoUrl: localContentLink(title.id),
     primaryTitle: title.metadata?.title || title.name,

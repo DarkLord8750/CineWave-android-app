@@ -1,3 +1,4 @@
+import {tvScrollAnimationEnabled} from '../lib/tv/performance';
 import {openExternalApp, usesExternalApp} from '../lib/externalApps';
 import {applyProviderEpisodeMetadata} from '../lib/providerEpisodeMetadata';
 import useMetadataOverrideStore, {metadataOverrideKey} from '../lib/zustand/metadataOverrideStore';
@@ -45,7 +46,7 @@ import {useM3Colors} from '../theme/M3PaletteContext';
 import MaterialDialogSurface from './ui/MaterialDialogSurface';
 import LoadingIndicator from './ui/LoadingIndicator';
 import Text from './ui/Text';
-import EpisodeRowContent from './EpisodeRowContent';
+import EpisodeRowContent, {getValidImageUri} from './EpisodeRowContent';
 import EpisodeDetailsDialog from './EpisodeDetailsDialog';
 import {
   episodesUpTo,
@@ -55,6 +56,8 @@ import {
 import {isAdultProvider} from '../lib/providers/adultProvider';
 import {TVFocusable, TVFocusGuide, TVTouchable} from './tv';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
+import {sameEpisodeLink} from '../lib/utils/providerLinks';
+import {matchesHistoryTitle} from '../lib/player/historyTitles';
 import useContinueWatchingStore from '../lib/zustand/continueWatchingStore';
 import {
   EpisodeRange,
@@ -80,11 +83,13 @@ import {torrentManager} from '../lib/torrentManager';
 import {releaseTorrent} from '../lib/torrentOwnership';
 import {splitStreamTags} from '../lib/streamTags';
 import {
+  TorrentDisabledError,
   isDummyTorrentLink,
   isTorrentStream,
   pickVideoFileIndex,
   resolveTorrentStream,
 } from '../lib/torrentStream';
+import {ensureTorrentEnabled} from '../lib/zustand/torrentConsentStore';
 
 // const CONTROL_OUTLINE = '#494240';
 
@@ -94,6 +99,7 @@ interface SeasonListProps {
     logo?: string;
     poster?: string;
     background?: string;
+    metaPoster?: string;
   };
   type: string;
   metaTitle: string;
@@ -105,7 +111,9 @@ interface SeasonListProps {
     poster?: string;
     refreshToken?: number;
   }>;
+  isAnime?: boolean;
   imdbId?: string;
+  tmdbId?: number | string;
   synopsis?: string;
   refreshVersion?: number;
   quickDownload?: boolean;
@@ -132,8 +140,8 @@ interface LastPlayed {
   title?: string;
 }
 
-const readProgress = (link: string): {position?: number; duration?: number} => {
-  return watchProgressStorage.getProgress(link) || {};
+const readProgress = (link: string, providerValue: string): {position?: number; duration?: number} => {
+  return watchProgressStorage.getProgress(link, providerValue) || {};
 };
 
 interface StickyMenuState {
@@ -191,6 +199,8 @@ interface EpisodeCardRowProps {
   onShowDetailsPressIn?: () => void;
   onShowDetails?: () => void;
   detailsPreferred?: boolean;
+  fallbackImage?: string;
+  compactThumbnail?: boolean;
   thumbnail?: React.ReactNode;
   downloadComponent?: React.ReactNode;
   /** Replaces the download button while selecting episodes. */
@@ -213,6 +223,8 @@ export const EpisodeCardRow: React.FC<EpisodeCardRowProps> = ({
   onShowDetailsPressIn,
   onShowDetails,
   detailsPreferred,
+  fallbackImage,
+  compactThumbnail,
   downloadComponent,
   thumbnail,
   selectionMark,
@@ -243,12 +255,15 @@ export const EpisodeCardRow: React.FC<EpisodeCardRowProps> = ({
         style={{opacity: isCompleted || isSticky ? 0.6 : 1}}>
         <View
           className="min-h-[78px] flex-row w-full items-center px-3 py-2.5"
+
           style={{
             backgroundColor: colors.surfaceContainer,
             borderRadius: 16,
             borderCurve: 'continuous',
             borderWidth: 1,
             borderColor: colors.outlineVariant,
+            gap: 4,
+            minHeight: 70,
           }}>
           <TouchableOpacity
             accessibilityRole="button"
@@ -266,6 +281,8 @@ export const EpisodeCardRow: React.FC<EpisodeCardRowProps> = ({
               title={displayTitle}
               description={item.description}
               image={item.image}
+              fallbackImage={fallbackImage}
+              compactThumbnail={compactThumbnail}
               thumbnail={thumbnail}
               accentColor={primary}
               textColor={colors.onSurface}
@@ -328,6 +345,8 @@ export const EpisodeCardRow: React.FC<EpisodeCardRowProps> = ({
             title={displayTitle}
             description={item.description}
             image={item.image}
+            fallbackImage={fallbackImage}
+            compactThumbnail={compactThumbnail}
             thumbnail={thumbnail}
             accentColor={primary}
             textColor={colors.onSurface}
@@ -478,7 +497,9 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
   providerValue,
   refreshing,
   routeParams,
+  isAnime,
   imdbId,
+  tmdbId,
   synopsis,
   refreshVersion,
   quickDownload,
@@ -708,7 +729,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
               groupTitle || activeSeason.title,
               manualMetadata,
             );
-            return {...withMeta, parentSeasonTitle: groupTitle};
+            return {...withMeta, parentSeasonTitle: groupTitle, originalTitle: rawTitle};
           });
       });
     }
@@ -731,6 +752,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
     activeSeason.title,
     manualMetadata,
   ]);
+  const useMovieStreamsButton = isMovie && validDirectLinks.length > 1;
   const chronologicalEpisodes = useMemo(
     () => toChronologicalEpisodes(validEpisodes, activeSeason?.title),
     [validEpisodes, activeSeason?.title],
@@ -818,6 +840,16 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
   // moves forward across range borders and regardless of display sort.
   const playableEpisodes = chronologicalEpisodes;
   const playableDirectLinks = chronologicalDirectLinks;
+  const fallbackThumbnail =
+    getValidImageUri(poster?.background) ?? getValidImageUri(poster?.poster);
+  const seasonHasAnyThumbnail = useMemo(
+    () => validEpisodes.some(episode => Boolean(getValidImageUri(episode?.image))),
+    [validEpisodes],
+  );
+  const directLinksHasAnyThumbnail = useMemo(
+    () => validDirectLinks.some(link => Boolean(getValidImageUri(link?.image))),
+    [validDirectLinks],
+  );
 
   // Select mode: pick episodes and copy their download links (#566).
   const selectableItems = useMemo(
@@ -859,6 +891,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       const downloads = Object.values(downloadsMap);
       const existing = findEpisodeDownload(downloads, {
         downloadId: baseDownloadId,
+        provider: providerValue,
         infoUrl: routeParams.link,
         link: episode.link,
         seasonTitle: activeSeason.title,
@@ -874,12 +907,19 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
         existing?.id ||
         resolveEpisodeDownloadId(baseDownloadId, downloadsMap, {
           downloadId: baseDownloadId,
+          provider: providerValue,
           infoUrl: routeParams.link,
           link: episode.link,
           seasonTitle: activeSeason.title,
           episodeName: episode.title,
         });
       const item = episode as EpisodeLink;
+      if (isTorrentStream(stream) && !settingsStorage.isTorrentEnabled()) {
+        const allowed = await ensureTorrentEnabled('download', {signal});
+        if (!allowed) {
+          throw new TorrentDisabledError();
+        }
+      }
       await queueQuickDownload(
         {
           downloadId,
@@ -889,7 +929,11 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
           seasonTitle: activeSeason.title,
           episodeIndex: index,
           mediaType: type === 'movie' ? 'movie' : 'series',
+          isAnime,
           imdbId,
+          tmdbId,
+          seasonNumber: list?.[index]?.seasonNumber ?? activeSeason.seasonNumber,
+          episodeNumber: list?.[index]?.episodeNumber,
           poster: poster.poster,
           background: poster.background,
           synopsis,
@@ -920,7 +964,10 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       type,
       metaTitle,
       routeParams.link,
+      isAnime,
       imdbId,
+      tmdbId,
+      activeSeason.seasonNumber,
       poster,
       synopsis,
       providerValue,
@@ -940,13 +987,13 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
   const [progressVersion, setProgressVersion] = useState(0);
   const isCompleted = useCallback(
     (link: string) => {
-      const watchProgress = watchProgressStorage.getProgress(link);
+      const watchProgress = watchProgressStorage.getProgress(link, providerValue);
       if (!watchProgress || !watchProgress.duration) return false;
       const percentage =
         (watchProgress.position / watchProgress.duration) * 100;
       return percentage > 85;
     },
-    [progressVersion],
+    [progressVersion, providerValue],
   );
 
   // Memoized toggle sort order
@@ -1086,6 +1133,12 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       }
       if (isDummyTorrentLink(stream.link)) {
         throw new Error('Invalid torrent link');
+      }
+      if (!settingsStorage.isTorrentEnabled()) {
+        const allowed = await ensureTorrentEnabled('play');
+        if (!allowed) {
+          return null;
+        }
       }
       Toast.show('Loading torrent...', Toast.SHORT);
 
@@ -1227,6 +1280,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
         Object.values(useDownloadsStore.getState().downloads),
         {
           downloadId,
+          provider: providerValue,
           infoUrl: routeParams.link,
           link,
           seasonTitle,
@@ -1248,7 +1302,13 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
 
       navigation.navigate('Player', {
         linkIndex,
-        episodeList: episodeData,
+        episodeList: episodeData.map(episode => ({
+          ...episode,
+          seasonNumber: episode.seasonNumber ?? activeSeason.seasonNumber,
+        })),
+        isAnime,
+        imdbId,
+        tmdbId,
         type: playbackType,
         primaryTitle: primaryTitle,
         secondaryTitle: seasonTitle,
@@ -1264,6 +1324,10 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       providerValue,
       metaTitle,
       handleExternalPlayer,
+      isAnime,
+      imdbId,
+      tmdbId,
+      activeSeason.seasonNumber,
       navigation,
       lastPlayedKey,
       episodeList,
@@ -1341,7 +1405,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       markEpisodes([episode], true, episode);
     } else {
       if (!isAdultProvider(providerValue)) {
-        watchProgressStorage.setProgress(stickyMenu.link, 1, 1);
+        watchProgressStorage.setProgress(stickyMenu.link, 1, 1, providerValue);
       }
       setProgressVersion(version => version + 1);
       setStickyMenu({active: false});
@@ -1366,7 +1430,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       markEpisodes([episode], false, episode);
     } else {
       if (!isAdultProvider(providerValue)) {
-        watchProgressStorage.setProgress(stickyMenu.link, 0, 1);
+        watchProgressStorage.setProgress(stickyMenu.link, 0, 1, providerValue);
       }
       setProgressVersion(version => version + 1);
       setStickyMenu({active: false});
@@ -1485,6 +1549,8 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
           isCompleted={isCompleted(item.link)}
           isSticky={stickyMenu.link === item.link}
           detailsPreferred={isTV && restoreDetailsLink === item.link}
+          fallbackImage={fallbackThumbnail}
+          compactThumbnail={!seasonHasAnyThumbnail}
           displayTitle={item.title}
           primary={primary}
           onPress={() => {
@@ -1541,7 +1607,11 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
               showName={metaTitle}
               seasonTitle={activeSeason.title}
               episodeName={item.title}
+              isAnime={isAnime}
               imdbId={imdbId}
+              tmdbId={tmdbId}
+              seasonNumber={item.seasonNumber ?? activeSeason.seasonNumber}
+              episodeNumber={item.episodeNumber}
               poster={poster.poster}
               background={poster.background}
               synopsis={synopsis}
@@ -1576,11 +1646,16 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       activeSeason.quickDownload,
       episodeList,
       playableEpisodes,
+      fallbackThumbnail,
+      seasonHasAnyThumbnail,
       onLongPressHandler,
       primary,
       providerValue,
       routeParams.link,
+      isAnime,
       imdbId,
+      tmdbId,
+      activeSeason.seasonNumber,
       poster.poster,
       poster.background,
       type,
@@ -1628,8 +1703,12 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
         isDirect: true,
         isSingleMovie,
       });
+      const rawDisplayTitle = useMovieStreamsButton
+        ? (item as {originalTitle?: string}).originalTitle?.trim() ||
+          item.title?.trim()
+        : item.title?.trim();
       const displayTitle =
-        item.title?.trim() ||
+        rawDisplayTitle ||
         (activeSeason?.directLinks?.length && activeSeason.directLinks.length > 1
           ? `${activeSeason?.title || 'Episode'} ${index + 1}`
           : activeSeason?.title && activeSeason.title.toLowerCase() !== 'default'
@@ -1666,6 +1745,8 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
           isCompleted={isCompleted(item.link)}
           isSticky={stickyMenu.link === item.link}
           detailsPreferred={isTV && restoreDetailsLink === item.link}
+          fallbackImage={fallbackThumbnail}
+          compactThumbnail={!directLinksHasAnyThumbnail}
           displayTitle={displayTitle}
           primary={primary}
           onPress={() => {
@@ -1722,7 +1803,11 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
               showName={metaTitle}
               seasonTitle={itemSeasonTitle}
               episodeName={item.title}
+              isAnime={isAnime}
               imdbId={imdbId}
+              tmdbId={tmdbId}
+              seasonNumber={item.seasonNumber ?? activeSeason.seasonNumber}
+              episodeNumber={item.episodeNumber}
               poster={poster.poster}
               background={poster.background}
               synopsis={synopsis}
@@ -1765,13 +1850,19 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       activeSeason.directLinks,
       activeSeason.quickDownload,
       canFlattenMovieStreams,
+      useMovieStreamsButton,
       validDirectLinks,
       playableDirectLinks,
+      fallbackThumbnail,
+      directLinksHasAnyThumbnail,
       onLongPressHandler,
       primary,
       providerValue,
       routeParams.link,
+      isAnime,
       imdbId,
+      tmdbId,
+      activeSeason.seasonNumber,
       poster.poster,
       poster.background,
       type,
@@ -1804,7 +1895,17 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
   );
 
   // Last played episode of this title, re-read whenever the screen regains focus.
-  const continueItems = useContinueWatchingStore(state => state.items);
+  const seriesEpisode = LinkList.find(group => group.directLinks?.length)?.directLinks?.[0]?.link;
+  const syncedContinueEpisodeKey = useContinueWatchingStore(state => {
+    const entry = state.items.find(
+      item =>
+        matchesHistoryTitle(item, providerValue, routeParams.link, seriesEpisode) &&
+        item.episode?.link,
+    );
+    return entry
+      ? `${entry.seasonTitle || ''}\0${entry.episode.sourceLink || entry.episode.link}\0${entry.episode.link}\0${entry.episode.title || ''}`
+      : '';
+  });
   const readLastPlayed = useCallback((): LastPlayed | null => {
     let stored: LastPlayed | null = null;
     try {
@@ -1814,10 +1915,9 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
     // Continue watching follows every episode played, here, in the player's
     // next-episode flow, and on synced devices. When it points elsewhere than
     // the local record, it is the newer one.
-    const item = continueItems.find(
+    const item = useContinueWatchingStore.getState().items.find(
       entry =>
-        entry.infoUrl === routeParams.link &&
-        entry.providerValue === providerValue &&
+        matchesHistoryTitle(entry, providerValue, routeParams.link, seriesEpisode) &&
         entry.episode?.link,
     );
     if (!item) return stored;
@@ -1831,7 +1931,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       link,
       title: item.episode.title,
     };
-  }, [lastPlayedKey, continueItems, routeParams.link, providerValue]);
+  }, [lastPlayedKey, syncedContinueEpisodeKey, routeParams.link, providerValue, seriesEpisode]);
   const [lastPlayed, setLastPlayed] = useState<LastPlayed | null>(readLastPlayed);
   useEffect(() => {
     setLastPlayed(readLastPlayed());
@@ -1867,11 +1967,13 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
             chronologicalItems: chronologicalSeasonItems,
             lastPlayed,
             lastSeason,
-            readProgress,
+            readProgress: link => readProgress(link, providerValue),
             fallbackTitle: metaTitle,
+            sameLink: (a, b) => sameEpisodeLink(a, b, providerValue),
           }),
-    [lastPlayed, lastSeason, progressVersion, chronologicalSeasonItems, metaTitle],
+    [lastPlayed, lastSeason, progressVersion, chronologicalSeasonItems, metaTitle, providerValue],
   );
+
 
   const playLink = useCallback(
     (link: string) => {
@@ -1927,19 +2029,20 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
     if (lastPlayed?.season && lastPlayed.season !== activeSeason?.title) return;
     setPendingResume(null);
     const index = chronologicalSeasonItems.findIndex(
-      item => item.link === pendingResume,
+      item => sameEpisodeLink(item.link, pendingResume, providerValue),
     );
     if (index < 0) {
       Toast.show('Episode not found in this season', Toast.SHORT);
       return;
     }
-    const {position = 0, duration = 0} = readProgress(pendingResume);
+    const {position = 0, duration = 0} = readProgress(pendingResume, providerValue);
     const next = chronologicalSeasonItems[index + 1];
     playLink(
-      duration > 0 && position / duration > 0.85 && next ? next.link : pendingResume,
+      duration > 0 && position / duration > 0.85 && next ? next.link : chronologicalSeasonItems[index].link,
     );
   }, [
     pendingResume,
+    providerValue,
     episodeLoading,
     lastPlayed,
     activeSeason?.title,
@@ -1947,7 +2050,6 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
     playLink,
   ]);
 
-  const useMovieStreamsButton = isMovie && validDirectLinks.length > 1;
   const movieStreamOptions = useMemo(
     () =>
       validDirectLinks.map((item, idx) => {
@@ -1984,7 +2086,9 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       <TVTouchable
         accessibilityRole="button"
         accessibilityLabel={`${accessibilityName}, ${label}`}
+        focusBorderColor={focusBorderColor}
         focusBorderRadius={14}
+
         onPress={onPress}
         style={{
           minHeight: 46,
@@ -2057,6 +2161,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
         <TVTouchable
           className="mt-2 p-2 rounded-md"
           style={{backgroundColor: colors.error}}
+          focusBorderColor={focusBorderColor}
           focusBorderRadius={6}
           onPress={() => refetchEpisodes()}>
           <Text className="text-center font-semibold" style={{color: colors.onError}}>Retry</Text>
@@ -2148,12 +2253,13 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
         {/* Episodes List */}
         {filteredAndSortedEpisodes.length > 0 && (
           <FlatList
+            scrollAnimationEnabled={tvScrollAnimationEnabled}
             data={filteredAndSortedEpisodes}
             keyExtractor={(item, index) => `episode-${item.link}-${index}`}
             renderItem={renderEpisodeItem}
             extraData={progressVersion}
-            maxToRenderPerBatch={10}
-            windowSize={10}
+            maxToRenderPerBatch={isTV ? 6 : 10}
+            windowSize={isTV ? 5 : 10}
             removeClippedSubviews={!isTV}
           />
         )}
@@ -2162,12 +2268,13 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
         {!useMovieStreamsButton && filteredAndSortedDirectLinks.length > 0 && (
           <View className="w-full mt-2">
             <FlatList
+              scrollAnimationEnabled={tvScrollAnimationEnabled}
               data={filteredAndSortedDirectLinks}
               keyExtractor={(item, index) => `direct-${item.link}-${index}`}
               renderItem={renderDirectLinkItem}
               extraData={progressVersion}
-              maxToRenderPerBatch={10}
-              windowSize={10}
+              maxToRenderPerBatch={isTV ? 6 : 10}
+              windowSize={isTV ? 5 : 10}
               removeClippedSubviews={!isTV}
             />
           </View>

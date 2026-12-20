@@ -14,15 +14,18 @@ import {
   Image,
   Platform,
   Pressable,
+  StyleSheet,
   Text,
 } from 'react-native';
 import {styles} from './styles';
+import {controlForegroundColor} from '../../../../lib/player/controlStyle';
 import {formatTime} from '../../utils';
 import type {SkipInterval} from '../../../../lib/providers/types';
 
 interface SeekbarProps {
   controlScale?: number;
   seekbarScale?: number;
+  controlOpacity?: number;
   seekerFillWidth: number;
   seekerPosition: number;
   seekColor: string;
@@ -51,6 +54,7 @@ export const Seekbar = ({
   seekColor,
   controlScale = 1,
   seekbarScale = 1,
+  controlOpacity = 1,
   seekerFillWidth,
   seekerPosition,
   cachedPosition,
@@ -93,7 +97,7 @@ export const Seekbar = ({
   const live = timeline?.isLive === true;
   const canSeek = timeline?.canSeek ?? duration > 0;
   const timestampStyle = {
-    color: 'rgba(255, 255, 255, 0.92)',
+    color: controlForegroundColor(controlOpacity),
     fontSize: 12 * controlScale,
     lineHeight: 16 * controlScale,
     includeFontPadding: false,
@@ -203,10 +207,29 @@ export const Seekbar = ({
             </View>
           </View>
         ) : null}
+        {/* Apply control opacity once to the whole bar so the track never shows through the knob. */}
+        {/* Offscreen compositing clips to bounds, so pad the layer past the
+            track ends and let the knob draw fully at 0% and 100%. */}
+        <View
+          style={{
+            position: 'absolute',
+            top: -12 * size,
+            bottom: -12 * size,
+            left: -12 * size,
+            right: -12 * size,
+            opacity: controlOpacity,
+          }}
+          needsOffscreenAlphaCompositing={controlOpacity < 1}
+          pointerEvents="none">
+        <View style={{flex: 1, margin: 12 * size}} pointerEvents="none">
         <View
           style={[
             styles.track,
-            {height: 2 * size, top: 9 * size, borderRadius: size},
+            {
+              height: 2 * size,
+              top: 9 * size,
+              borderRadius: size,
+            },
           ]}
           onLayout={event => {
             const width = event.nativeEvent.layout.width;
@@ -337,6 +360,8 @@ export const Seekbar = ({
             ]}
             pointerEvents="none"
           />
+        </View>
+        </View>
         </View>
       </View>
       {!live && <Pressable

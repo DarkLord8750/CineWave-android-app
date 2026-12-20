@@ -30,6 +30,7 @@ import {GlassTabBarItem, type GlassTabItem} from './GlassTabBarItem';
 import {useGlassTabBarGesture} from './useGlassTabBarGesture';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {isLightHex} from '../../theme/seeds';
+import {useAmbientBackdrop} from '../../theme/ThemeBackdropContext';
 import useThemeStore from '../../lib/zustand/themeStore';
 
 export type {GlassTabItem};
@@ -59,11 +60,13 @@ const GlassTabBarBackdrop = React.memo(function GlassTabBarBackdropComponent({
   blurTarget,
   isLight,
   blurStrength,
+  gradientColors,
 }: {
   blurActive: boolean;
   blurTarget?: View;
   isLight: boolean;
   blurStrength: number;
+  gradientColors?: readonly [string, string];
 }) {
   const blurTargetRef = useMemo(
     () => (blurTarget ? {current: blurTarget} : undefined),
@@ -84,7 +87,11 @@ const GlassTabBarBackdrop = React.memo(function GlassTabBarBackdropComponent({
       )}
       <LinearGradient
         colors={
-          isLight ? LIGHT_GLASS_GRADIENT_COLORS : DARK_GLASS_GRADIENT_COLORS
+          gradientColors
+            ? [...gradientColors]
+            : isLight
+              ? LIGHT_GLASS_GRADIENT_COLORS
+              : DARK_GLASS_GRADIENT_COLORS
         }
         style={StyleSheet.absoluteFill}
       />
@@ -131,6 +138,16 @@ export const GlassTabBar = React.memo(function GlassTabBarComponent({
   // Blur is opt-in, disabled in light mode, and bypassed when OS Reduce Transparency is enabled.
   const useBlur =
     blurSetting && !isLight && blurStrength > 0 && !reduceTransparency;
+
+  const ambientBackdrop = useAmbientBackdrop();
+  const backdropGradientColors = useMemo<readonly [string, string] | undefined>(
+    () =>
+      ambientBackdrop
+        ? [ambientBackdrop.glassSurface, ambientBackdrop.glassSurfaceBottom]
+        : undefined,
+    [ambientBackdrop],
+  );
+
   const insets = useSafeAreaInsets();
   const {width: windowWidth} = useWindowDimensions();
   const reducedMotion = Boolean(useReducedMotion());
@@ -283,6 +300,7 @@ export const GlassTabBar = React.memo(function GlassTabBarComponent({
           blurActive={useBlur && blurActive}
           blurTarget={blurTarget}
           isLight={isLight}
+          gradientColors={backdropGradientColors}
         />
         <View
           pointerEvents="none"
@@ -302,6 +320,9 @@ export const GlassTabBar = React.memo(function GlassTabBarComponent({
             onLayout={onBarLayout}
             style={[
               styles.glassBar,
+              isLight && styles.lightDockShell,
+              ambientBackdrop && {borderColor: ambientBackdrop.glassBorder},
+
               {
                 alignSelf: 'center',
                 height: pillHeight,
@@ -310,64 +331,41 @@ export const GlassTabBar = React.memo(function GlassTabBarComponent({
                 width: '100%',
               },
             ]}>
+
             <Animated.View
               pointerEvents="none"
               style={[
                 styles.glassSelection,
                 isLight && styles.lightGlassSelection,
+                ambientBackdrop && {
+                  backgroundColor: ambientBackdrop.glassSelection,
+                  borderColor: ambientBackdrop.glassSelectionBorder,
+                },
                 {width: tabWidth, borderRadius: selectionRadius},
                 lens,
               ]}>
               {!reduceTransparency && (
-                <>
-                  <LinearGradient
-                    colors={
-                      isLight
-                        ? [
-                            'rgba(255, 255, 255, 0.88)',
-                            'rgba(255, 255, 255, 0.34)',
-                            'rgba(210, 212, 218, 0.16)',
-                            'rgba(255, 255, 255, 0.60)',
-                          ]
-                        : [
-                            'rgba(255, 255, 255, 0.24)',
-                            'rgba(255, 255, 255, 0.08)',
-                            'rgba(255, 255, 255, 0.02)',
-                            'rgba(255, 255, 255, 0.14)',
-                          ]
-                    }
-                    locations={[0, 0.34, 0.7, 1]}
-                    start={{x: 0.15, y: 0}}
-                    end={{x: 0.85, y: 1}}
-                    style={[StyleSheet.absoluteFill, {borderRadius: selectionRadius}]}
-                  />
-                  <View
-                    style={{
-                      position: 'absolute',
-                      top: 1,
-                      left: 10,
-                      right: 10,
-                      height: 1.5,
-                      borderRadius: 999,
-                      backgroundColor: isLight
-                        ? 'rgba(255, 255, 255, 0.95)'
-                        : 'rgba(255, 255, 255, 0.56)',
-                    }}
-                  />
-                  <View
-                    style={{
-                      position: 'absolute',
-                      bottom: 1.5,
-                      left: 14,
-                      right: 14,
-                      height: 1,
-                      borderRadius: 999,
-                      backgroundColor: isLight
-                        ? 'rgba(255, 255, 255, 0.55)'
-                        : 'rgba(255, 255, 255, 0.22)',
-                    }}
-                  />
-                </>
+                <LinearGradient
+                  colors={
+                    isLight
+                      ? [
+                          'rgba(255, 255, 255, 0.88)',
+                          'rgba(255, 255, 255, 0.34)',
+                          'rgba(210, 212, 218, 0.16)',
+                          'rgba(255, 255, 255, 0.60)',
+                        ]
+                      : [
+                          'rgba(255, 255, 255, 0.24)',
+                          'rgba(255, 255, 255, 0.08)',
+                          'rgba(255, 255, 255, 0.02)',
+                          'rgba(255, 255, 255, 0.14)',
+                        ]
+                  }
+                  locations={[0, 0.34, 0.7, 1]}
+                  start={{x: 0.15, y: 0}}
+                  end={{x: 0.85, y: 1}}
+                  style={[StyleSheet.absoluteFill, {borderRadius: selectionRadius}]}
+                />
               )}
               <Animated.View
                 pointerEvents="none"

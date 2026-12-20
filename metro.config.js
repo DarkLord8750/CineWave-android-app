@@ -3,6 +3,22 @@ const {getDefaultConfig} = require('expo/metro-config');
 const {withNativeWind} = require('nativewind/metro');
 
 const baseConfig = getDefaultConfig(__dirname);
+const baseGetTransformOptions = baseConfig.transformer?.getTransformOptions;
+baseConfig.transformer = {
+  ...baseConfig.transformer,
+  getTransformOptions: async (entryPoints, options, getDependenciesOf) => {
+    const base = baseGetTransformOptions
+      ? await baseGetTransformOptions(entryPoints, options, getDependenciesOf)
+      : {};
+    return {
+      ...base,
+      transform: {
+        ...base?.transform,
+        inlineRequires: true,
+      },
+    };
+  },
+};
 const windConfig = withNativeWind(baseConfig, {input: './src/global.css'});
 const prevResolveRequest = windConfig.resolver?.resolveRequest;
 
@@ -41,6 +57,7 @@ const WEB_SHIMS = {
   'expo-video-thumbnails': 'src/platform/web/shims/expoVideoThumbnails.ts',
   'expo-document-picker': 'src/platform/web/shims/expoDocumentPicker.ts',
   'expo-updates': 'src/platform/web/shims/expoUpdates.ts',
+  'expo-sqlite': 'src/platform/web/shims/expoSqlite.ts',
   'expo-application': 'src/platform/web/shims/expoApplication.ts',
   'lottie-react-native': 'src/platform/web/shims/lottie.tsx',
   'react-native-haptic-feedback': 'src/platform/web/shims/hapticFeedback.ts',

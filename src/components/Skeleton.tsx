@@ -1,3 +1,4 @@
+import {isLowMemoryTV} from '../lib/tv/performance';
 import React, {useEffect, useMemo} from 'react';
 import {Animated, Easing, StyleSheet, View} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
@@ -31,8 +32,8 @@ const acquireShimmer = () => {
   shimmerLoop = Animated.loop(
     Animated.timing(shimmerValue, {
       toValue: 1,
-      duration: 1500,
-      easing: Easing.linear,
+      duration: 1350,
+      easing: Easing.inOut(Easing.ease),
       useNativeDriver: true,
     }),
   );
@@ -47,8 +48,8 @@ const releaseShimmer = () => {
   }
 };
 
-const LIGHT_COLORS = ['#E0E0E0', '#F5F5F5', '#E0E0E0'];
-const DARK_COLORS = ['#333333', '#444', '#333333'];
+const LIGHT_COLORS = ['#E5E5EA', '#F4F4F7', '#E5E5EA'];
+const DARK_COLORS = ['#141418', '#26262C', '#141418'];
 const GRADIENT_START = {x: 0, y: 0.5};
 const GRADIENT_END = {x: 1, y: 0.5};
 
@@ -68,7 +69,7 @@ const SkeletonLoader = ({
   const visible = !(children && !show);
 
   useEffect(() => {
-    if (!visible) {
+    if (!visible || isLowMemoryTV) {
       return;
     }
     acquireShimmer();
@@ -106,14 +107,14 @@ const SkeletonLoader = ({
         {backgroundColor: resolvedBaseColor, width, height, marginVertical},
         style,
       ]}>
-      <Animated.View style={[styles.shimmer, {transform: [{translateX}]}]}>
+      {!isLowMemoryTV && <Animated.View style={[styles.shimmer, {transform: [{translateX}]}]}>
         <LinearGradient
           colors={colors}
           start={GRADIENT_START}
           end={GRADIENT_END}
           style={styles.gradient}
         />
-      </Animated.View>
+      </Animated.View>}
     </View>
   );
 };
@@ -121,7 +122,7 @@ const SkeletonLoader = ({
 const styles = StyleSheet.create({
   skeleton: {
     overflow: 'hidden',
-    borderRadius: 5,
+    borderRadius: 10,
   },
   shimmer: {
     flex: 1,

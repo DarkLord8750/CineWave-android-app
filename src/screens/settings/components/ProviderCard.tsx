@@ -8,6 +8,11 @@ import {
 } from 'react-native';
 import {TVFocusable} from '../../../components/tv';
 import ProviderAdultBadge from '../../../components/ProviderAdultBadge';
+import ProviderCatalogBadge from '../../../components/ProviderCatalogBadge';
+import {
+  canBrowseProviderOnHome,
+  isCatalogOnlyProvider,
+} from '../../../lib/providers/capabilities';
 import type {ProviderExtension} from '../../../lib/storage/extensionStorage';
 import {useM3Colors} from '../../../theme/M3PaletteContext';
 import {useTVFocusBorderColor} from '../../../lib/tv/useTVFocusBorderColor';
@@ -25,6 +30,7 @@ export type {ProviderTestStatus};
 interface ProviderCardProps {
   provider: ProviderExtension;
   itemKey: string;
+  sourceLabel?: string;
   installed: boolean;
   active: boolean;
   installing: boolean;
@@ -46,6 +52,7 @@ interface ProviderCardProps {
 const ProviderCard = ({
   provider,
   itemKey,
+  sourceLabel,
   installed,
   active,
   installing,
@@ -66,6 +73,8 @@ const ProviderCard = ({
   const colors = useM3Colors();
   const focusBorderColor = useTVFocusBorderColor();
   const [isCardFocused, setIsCardFocused] = useState(false);
+  const resolvedSourceLabel =
+    sourceLabel?.trim() || provider.source?.author || provider.source?.url;
 
   return (
     <View
@@ -74,18 +83,29 @@ const ProviderCard = ({
         marginBottom: 12,
         overflow: 'hidden',
         backgroundColor: colors.surfaceContainerHigh,
-        borderColor: isCardFocused
-          ? focusBorderColor
-          : active && !isTV
-            ? colors.primary
-            : colors.outlineVariant,
+        borderColor: active ? colors.primary : colors.outlineVariant,
         borderRadius: 24,
-        borderWidth: isCardFocused ? 3 : active && !isTV ? 2 : 1,
-        transform: [{scale: isCardFocused && !isTV ? 1.02 : 1}],
+        borderWidth: active ? 2 : 1,
       }}>
+      {isTV && isCardFocused ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            borderRadius: 24,
+            borderWidth: 3,
+            borderColor: focusBorderColor,
+            zIndex: 20,
+          }}
+        />
+      ) : null}
       {/* Header section - Focusable on TV if installed to activate */}
       <TVFocusable
-        disabled={!installed}
+        disabled={!installed || !canBrowseProviderOnHome(provider)}
         onFocus={() => setIsCardFocused(true)}
         onBlur={() => setIsCardFocused(false)}
         onPress={onActivate}
@@ -155,6 +175,7 @@ const ProviderCard = ({
                 }}>
                 v{provider.version || 'Unknown'}
               </Text>
+              {isCatalogOnlyProvider(provider) && <ProviderCatalogBadge />}
               {provider.adult === true && <ProviderAdultBadge />}
             </View>
             {installed && hasUpdate && (
@@ -200,8 +221,12 @@ const ProviderCard = ({
                 flexWrap: 'wrap',
               }}>
               <MetadataChip icon="web" label={provider.type || 'Unknown'} />
-              {provider.source?.author && (
-                <MetadataChip icon="account" label={provider.source.author} />
+              {resolvedSourceLabel && (
+                <MetadataChip
+                  icon="account"
+                  label={resolvedSourceLabel}
+                  capitalize={false}
+                />
               )}
             </View>
             {installed && (

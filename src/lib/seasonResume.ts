@@ -22,12 +22,14 @@ export function computeResumeTarget({
   lastSeason,
   readProgress,
   fallbackTitle,
+  sameLink = (a, b) => a === b,
 }: {
   chronologicalItems: EpisodeLink[];
   lastPlayed?: LastPlayedEntry | null;
   lastSeason?: Link;
   readProgress: (link: string) => WatchProgressEntry;
   fallbackTitle?: string;
+  sameLink?: (a: string, b: string) => boolean;
 }): (ResumeTarget & {link?: string}) | null {
   if (lastPlayed && lastSeason) {
     // Last episode is in another season: switch to it on press.
@@ -38,7 +40,7 @@ export function computeResumeTarget({
     };
   }
   const index = lastPlayed
-    ? chronologicalItems.findIndex(item => item.link === lastPlayed.link)
+    ? chronologicalItems.findIndex(item => sameLink(item.link, lastPlayed.link))
     : -1;
   if (index >= 0) {
     const item = chronologicalItems[index];

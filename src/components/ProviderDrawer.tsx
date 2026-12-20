@@ -11,7 +11,7 @@ import {TVFocusable, TVFocusGuide} from './tv';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
 import ProviderIcon from './ProviderIcon';
 import ProviderAdultBadge from './ProviderAdultBadge';
-import {useBrowsingProvider, useVisibleInstalledProviders} from '../lib/hooks/useVisibleProviders';
+import {useBrowsingProvider, useHomeInstalledProviders} from '../lib/hooks/useVisibleProviders';
 import ReorderableProviderList from './ReorderableProviderList';
 import {useFloatingTabBarInset} from './navigation/FloatingTabBarInsetContext';
 import {BlurView} from 'expo-blur';
@@ -20,6 +20,12 @@ import useThemeStore from '../lib/zustand/themeStore';
 import useNavigationPreferencesStore from '../lib/zustand/navigationPreferencesStore';
 import {isLightHex} from '../theme/seeds';
 import BrandLogo from './ui/BrandLogo';
+import {
+  isProviderHomeCached,
+  prefetchProviderHomeData,
+  recordRecentProvider,
+} from '../lib/services/providerPrefetchService';
+import {useReduceTransparency} from '../lib/hooks/useReduceTransparency';
 
 interface ProviderDrawerProps {
   onClose: () => void;
@@ -37,13 +43,14 @@ const ProviderDrawer = ({
 }: ProviderDrawerProps) => {
   const provider = useBrowsingProvider();
   const setProvider = useContentStore(state => state.setProvider);
-  const installedProviders = useVisibleInstalledProviders();
+  const installedProviders = useHomeInstalledProviders();
   const hasSelectedProvider = installedProviders.some(
     item => item.value === provider.value,
   );
   const colors = useM3Colors();
   const blurSetting = useThemeStore(state => state.blurEnabled);
   const blurStrength = useThemeStore(state => state.blurStrength);
+  const reduceTransparency = useReduceTransparency();
   const glassTabBar = useNavigationPreferencesStore(state => state.glassTabBar);
   const primary = colors.primary;
   const insets = useSafeAreaInsets();
@@ -56,13 +63,14 @@ const ProviderDrawer = ({
   const [firstProviderNode, setFirstProviderNode] = React.useState<number | null>(null);
 
   const handleClose = React.useCallback(() => {
-    if (Date.now() - mountTimeRef.current < 350) return;
+    if (!isTV && Date.now() - mountTimeRef.current < 350) return;
     onClose();
   }, [onClose]);
 
   const handleSelectProvider = React.useCallback(
     (item: any) => {
-      if (Date.now() - mountTimeRef.current < 350) return;
+      if (!isTV && Date.now() - mountTimeRef.current < 350) return;
+      if (item?.value) recordRecentProvider(item.value);
       if (onSelectProvider) onSelectProvider(item);
       else {
         setProvider(item);
@@ -83,7 +91,13 @@ const ProviderDrawer = ({
   }, [handleClose, isOpen]);
 
   const drawerBlur =
-    glassTabBar && blurSetting && blurStrength > 0 && !isTV && !isLightHex(colors.background);
+    isOpen &&
+    glassTabBar &&
+    blurSetting &&
+    blurStrength > 0 &&
+    !reduceTransparency &&
+    !isTV &&
+    !isLightHex(colors.background);
   return (
     <TVFocusGuide
       trapFocusLeft={true}
@@ -187,21 +201,33 @@ const ProviderDrawer = ({
                   onLayout={index === 0 ? () => setFirstProviderNode(findNodeHandle(firstProviderRef.current)) : undefined}
                   nextFocusUp={index === 0 ? closeNode : undefined}
                   hasTVPreferredFocus={isPreferred}
+                  onFocus={() => {
+                    if (!isSelected) {
+                      prefetchProviderHomeData(item).catch(() => {});
+                    }
+                  }}
                   onPress={() => handleSelectProvider(item)}
-                  borderRadius={12}
+                  borderRadius={14}
                   focusScale={1.03}
                   focusBorderColor={focusBorderColor}
+                  focusedStyle={{
+                    backgroundColor: '#FFFFFF',
+                  }}
                   style={{
                     alignItems: 'center',
                     backgroundColor: isSelected
-                      ? colors.secondaryContainer
-                      : colors.surfaceContainer,
-                    borderRadius: 12,
+                      ? '#1C1C20'
+                      : 'rgba(255, 255, 255, 0.04)',
+                    borderColor: isSelected
+                      ? 'rgba(255, 255, 255, 0.22)'
+                      : 'rgba(255, 255, 255, 0.06)',
+                    borderRadius: 14,
+                    borderWidth: 1,
                     flexDirection: 'row',
                     justifyContent: 'space-between',
-                    marginVertical: 3,
+                    marginVertical: 4,
                     paddingHorizontal: 16,
-                    paddingVertical: 13,
+                    paddingVertical: 14,
                   }}>
                   {({focused}) => (
                     <>
@@ -211,30 +237,45 @@ const ProviderDrawer = ({
                           uri={item.icon}
                           name={item.display_name}
                           size={24}
-                          background={colors.surfaceContainerHigh}
-                          color={
-                            focused || isSelected
-                              ? colors.onSecondaryContainer
-                              : colors.onSurfaceVariant
+                          background={
+                            focused ? 'rgba(0, 0, 0, 0.10)' : 'rgba(255, 255, 255, 0.08)'
                           }
+                          color={focused ? '#000000' : '#FFFFFF'}
                         />
                         <Text
                           style={{
-                            color:
-                              focused || isSelected
-                                ? colors.onSecondaryContainer
-                                : colors.onSurface,
+                            color: focused
+                              ? '#000000'
+                              : isSelected
+                                ? '#FFFFFF'
+                                : 'rgba(245, 245, 247, 0.86)',
                             fontSize: 16.5,
                             fontWeight: focused || isSelected ? '700' : '500',
-                            marginLeft: 10,
+                            marginLeft: 12,
                           }}>
                           {item.display_name}
                         </Text>
                         {item.adult === true && <ProviderAdultBadge />}
                       </View>
-                      {isSelected && (
-                        <MaterialIcons name="check" size={22} color={primary} />
-                      )}
+                      {isSelected ? (
+                        <MaterialIcons
+                          name="check-circle"
+                          size={20}
+                          color={focused ? '#000000' : '#FFFFFF'}
+                        />
+                      ) : isProviderHomeCached(item) ? (
+                        <View
+                          accessibilityLabel="Ready for instant switch"
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: 3.5,
+                            backgroundColor: focused
+                              ? 'rgba(0, 0, 0, 0.55)'
+                              : 'rgba(255, 255, 255, 0.50)',
+                          }}
+                        />
+                      ) : null}
                     </>
                   )}
                 </TVFocusable>

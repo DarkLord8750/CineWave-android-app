@@ -1,4 +1,9 @@
-import React, {useCallback} from 'react';
+import React, {useCallback, useEffect} from 'react';
+import {
+  isProviderHomeCached,
+  recordRecentProvider,
+  scheduleBackgroundProviderPrefetch,
+} from '../lib/services/providerPrefetchService';
 import {
   Modal,
   Pressable,
@@ -50,10 +55,20 @@ const ProviderSwitcherSheet = ({
   const setProvider = useContentStore(state => state.setProvider);
   const isLight = isLightHex(colors.background);
 
+  useEffect(() => {
+    if (!visible || visibleProviders.length <= 1) return;
+    return scheduleBackgroundProviderPrefetch({
+      activeProviderValue: activeProvider.value,
+      providers: visibleProviders,
+      delayMs: 250,
+    });
+  }, [activeProvider.value, visible, visibleProviders]);
+
   const selectedKey = providerOrderKey(activeProvider);
 
   const handleSelect = useCallback(
     (item: ProviderExtension) => {
+      recordRecentProvider(item.value);
       if (settingsStorage.isHapticFeedbackEnabled()) {
         ReactNativeHapticFeedback.trigger('effectTick', {
           enableVibrateFallback: true,
@@ -296,16 +311,31 @@ const ProviderSwitcherSheet = ({
                       ) : (
                         <View
                           style={{
+                            alignItems: 'center',
                             borderColor: isLight
                               ? 'rgba(0, 0, 0, 0.24)'
                               : 'rgba(255, 255, 255, 0.24)',
                             borderRadius: 9,
                             borderWidth: 1.5,
                             height: 18,
+                            justifyContent: 'center',
                             marginLeft: 10,
                             width: 18,
-                          }}
-                        />
+                          }}>
+                          {isProviderHomeCached(item) ? (
+                            <View
+                              accessibilityLabel="Ready for instant switch"
+                              style={{
+                                backgroundColor: isLight
+                                  ? 'rgba(0, 0, 0, 0.55)'
+                                  : 'rgba(255, 255, 255, 0.72)',
+                                borderRadius: 3.5,
+                                height: 7,
+                                width: 7,
+                              }}
+                            />
+                          ) : null}
+                        </View>
                       )}
                     </View>
                   )}

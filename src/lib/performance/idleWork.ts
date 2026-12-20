@@ -106,11 +106,81 @@ export const scheduleDeferredRender = (render: () => void): (() => void) => {
   };
 };
 
+// Runs on idle after delayMs, or once delayMs + deadlineMs elapses if an
+// interaction or earlier background job holds the idle queue open.
+export const scheduleWhenIdleWithDeadline = (
+  run: Job['run'],
+  delayMs = 0,
+  deadlineMs = 5000,
+  foreground = false,
+): (() => void) => {
+  const controller = new AbortController();
+  let done = false;
+  let cancelIdle: (() => void) | undefined;
+  let deadlineTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const finish = () => {
+    if (done || controller.signal.aborted) {
+      return;
+    }
+    done = true;
+    if (deadlineTimer !== undefined) {
+      clearTimeout(deadlineTimer);
+      deadlineTimer = undefined;
+    }
+    cancelIdle?.();
+    return run(controller.signal);
+  };
+
+  deadlineTimer = setTimeout(() => {
+    Promise.resolve()
+      .then(() => finish())
+      .catch(error => {
+        if (!controller.signal.aborted) {
+          console.warn('Background work failed:', error);
+        }
+      });
+  }, delayMs + deadlineMs);
+
+  cancelIdle = scheduleWhenIdle(() => finish(), delayMs, foreground);
+
+  return () => {
+    done = true;
+    if (deadlineTimer !== undefined) {
+      clearTimeout(deadlineTimer);
+      deadlineTimer = undefined;
+    }
+    controller.abort();
+    cancelIdle?.();
+  };
+};
+
+const NAVIGATION_INTERACTION_TIMEOUT_MS = 800;
+const navigationTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
 export const navigationWorkListeners = {
-  transitionStart: (event: {target?: string}) =>
-    beginUIInteraction('navigation:' + event.target),
-  transitionEnd: (event: {target?: string}) =>
-    endUIInteraction('navigation:' + event.target),
+  transitionStart: (event: {target?: string}) => {
+    const key = 'navigation:' + event.target;
+    const existing = navigationTimers.get(key);
+    if (existing) clearTimeout(existing);
+    beginUIInteraction(key);
+    navigationTimers.set(
+      key,
+      setTimeout(() => {
+        navigationTimers.delete(key);
+        endUIInteraction(key);
+      }, NAVIGATION_INTERACTION_TIMEOUT_MS),
+    );
+  },
+  transitionEnd: (event: {target?: string}) => {
+    const key = 'navigation:' + event.target;
+    const existing = navigationTimers.get(key);
+    if (existing) {
+      clearTimeout(existing);
+      navigationTimers.delete(key);
+    }
+    endUIInteraction(key);
+  },
 };
 
 const interactionCommits = new Set<() => void>();

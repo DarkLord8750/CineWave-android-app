@@ -1,3 +1,4 @@
+import {tvScrollAnimationEnabled} from '../../lib/tv/performance';
 import {useStagedHomeRows} from '../../lib/hooks/useStagedHomeRows';
 import {scheduleWhenIdle} from '../../lib/performance/idleWork';
 import {type ProviderExtension} from '../../lib/storage/extensionStorage';
@@ -17,10 +18,13 @@ import {
   View,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
+import {StatusBar} from 'expo-status-bar';
 import {FlashList} from '@shopify/flash-list';
 import Slider from '../../components/Slider';
-import {useBrowsingProvider, useVisibleInstalledProviders} from '../../lib/hooks/useVisibleProviders';
+import {canBrowseProviderOnHome} from '../../lib/providers/capabilities';
+import {useBrowsingProvider, useHomeInstalledProviders} from '../../lib/hooks/useVisibleProviders';
 import useTitlePreviewStore from '../../lib/zustand/titlePreviewStore';
+import {effectiveProviderFilters} from '../../lib/feed/feedTypes';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useFocusEffect, useIsFocused} from '@react-navigation/native';
 import SoftTopBlur from '../../components/ui/SoftTopBlur';
@@ -31,7 +35,7 @@ import HeroOptimized, {HeroSourcePill, HeroTopButton} from '../../components/Her
 import BrandLogo from '../../components/ui/BrandLogo';
 import useContentStore from '../../lib/zustand/contentStore';
 import useHeroStore from '../../lib/zustand/herostore';
-import {syncFromSharedFolder} from '../../lib/sync/syncService';
+import {syncFromSharedFolder, syncFromSharedFolderIfDue} from '../../lib/sync/syncService';
 import {
   useHomePageData,
   getRandomHeroPosts,
@@ -43,10 +47,13 @@ import ProviderSwitcherSheet from '../../components/ProviderSwitcherSheet';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {HomeStackParamList} from '../../App';
 import {Drawer} from 'react-native-drawer-layout';
-import {Post} from '../../lib/providers/types';
+import {Post, type Catalog} from '../../lib/providers/types';
+import type {FeedCatalog, FeedCatalogFilters} from '../../lib/feed/feedTypes';
+import {mainStorage} from '../../lib/storage';
+import CatalogEditorModal from '../../components/feed/CatalogEditorModal';
 import Tutorial from '../../components/Touturial';
 import {QueryErrorBoundary} from '../../components/ErrorBoundary';
-import {StatusBar} from 'expo-status-bar';
+import FocusedStatusBar from '../../components/ui/FocusedStatusBar';
 import AppText from '../../components/ui/Text';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {useThemeBackdrop} from '../../theme/ThemeBackdropContext';
@@ -54,9 +61,11 @@ import {isLightHex} from '../../theme/seeds';
 import ContinueWatching from '../../components/ContinueWatching';
 import StatusBarScrim from '../../components/ui/StatusBarScrim';
 import {isTV} from '../../lib/tv/constants';
+import {TVFocusGuide} from '../../components/tv/TVFocusGuide';
 import useNavigationPreferencesStore from '../../lib/zustand/navigationPreferencesStore';
 import {useFloatingTabBarInset} from '../../components/navigation/FloatingTabBarInsetContext';
 import {useResponsiveLayout} from '../../lib/layout/responsive';
+import {scheduleBackgroundProviderPrefetch} from '../../lib/services/providerPrefetchService';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Home'>;
 
@@ -75,13 +84,18 @@ const EMPTY_HOME_DATA: HomePageData[] = [];
 
 const homeRowKey = (row: HomeRow) => row.key;
 
-// Phones share structural recycling types; TV retains its focus/scroll policy.
+// TV already uses its own provider modal. Avoid mounting the gesture drawer
+// and its animated scrim behind every frame of the catalog.
+const HomeDrawer = isTV
+  ? ({children}: React.ComponentProps<typeof Drawer>) => <>{children}</>
+  : Drawer;
+
 const homeRowType = (row: HomeRow) =>
-  isTV ? row.key : row.isLoading ? 'loading' : 'catalog';
+  row.isLoading ? 'loading' : 'catalog';
 
 // TV focus can only move to rows that are mounted. Keep about two rows ahead
 // ready so fast D-pad presses do not run past the rendered content.
-const HOME_DRAW_DISTANCE = isTV ? 800 : 250;
+const HOME_DRAW_DISTANCE = isTV ? 420 : 250;
 
 const Home = ({navigation}: Props) => {
   const holdPreviewActive = useTitlePreviewStore(state => state.activePreview?.dismissOnRelease === true);
@@ -163,22 +177,57 @@ const Home = ({navigation}: Props) => {
     },
     [commitPendingProvider],
   );
-  const installedProviders = useVisibleInstalledProviders();
-  const hasInstalledProviders = useContentStore(state => state.installedProviders.length > 0);
+  const installedProviders = useHomeInstalledProviders();
+  const hasInstalledProviders = useContentStore(state =>
+    state.installedProviders.some(canBrowseProviderOnHome),
+  );
   const setHeroes = useHeroStore(state => state.setHeroes);
+  const homeFiltersStorageKey = provider.value
+    ? `home-catalog-filters:${provider.source?.author || ''}:${provider.value}`
+    : '';
+  const [rowFiltersByProvider, setRowFiltersByProvider] = useState<
+    Record<string, Record<string, FeedCatalogFilters>>
+  >({});
+  const [editingRowCatalog, setEditingRowCatalog] = useState<FeedCatalog>();
+  const rowFilters = useMemo(() => {
+    if (!homeFiltersStorageKey) return undefined;
+    if (rowFiltersByProvider[homeFiltersStorageKey]) {
+      return rowFiltersByProvider[homeFiltersStorageKey];
+    }
+    const stored = mainStorage.getObject?.<Record<string, FeedCatalogFilters>>(
+      homeFiltersStorageKey,
+    );
+    return stored && typeof stored === 'object' ? stored : undefined;
+  }, [homeFiltersStorageKey, rowFiltersByProvider]);
 
   // React Query for home page data with better error handling
   const {
     data: homeData = EMPTY_HOME_DATA,
     isLoading,
+    isFetching,
     catalog: skeletonCatalog,
     error,
     refetch,
     // isStale,
   } = useHomePageData({
     provider,
+    rowFilters,
     enabled: !!(installedProviders?.length && provider?.value),
   });
+  const hideAdultProviders = useNavigationPreferencesStore(
+    state => state.hideAdultProviders,
+  );
+
+  useEffect(() => {
+    if (!isFocused || isFetching || !provider?.value || installedProviders.length <= 1) {
+      return;
+    }
+    return scheduleBackgroundProviderPrefetch({
+      activeProviderValue: provider.value,
+      providers: installedProviders,
+      hideAdult: hideAdultProviders,
+    });
+  }, [hideAdultProviders, installedProviders, isFetching, isFocused, provider?.value]);
 
   useEffect(
     () => () => {
@@ -199,6 +248,10 @@ const Home = ({navigation}: Props) => {
   // Memoized scroll handler
   const handleScroll = useCallback((event: any) => {
     const offsetY = event.nativeEvent?.contentOffset?.y ?? 0;
+    if (isTV) {
+      setHeroVisible(offsetY < 410);
+      return;
+    }
     if (pinned) {
       underlap.value = Math.max(0, Math.min(offsetY / 48, 1));
       overscrollPull.value = offsetY < 0 ? Math.min(-offsetY, 260) : 0;
@@ -221,7 +274,10 @@ const Home = ({navigation}: Props) => {
 
   useFocusEffect(
     useCallback(() => {
-      return scheduleWhenIdle(() => syncFromSharedFolder());
+      return scheduleWhenIdle(
+        () => (syncFromSharedFolderIfDue ?? syncFromSharedFolder)(),
+        1500,
+      );
     }, []),
   );
 
@@ -298,21 +354,6 @@ const Home = ({navigation}: Props) => {
     setSelectedCategory('all');
   }, [provider.value]);
 
-  const filterPills = useMemo(() => {
-    const seen = new Set<string>();
-    const options: Array<{key: string; label: string}> = [
-      {key: 'all', label: 'All Titles'},
-    ];
-    for (const row of allRows) {
-      const k = row.filter || row.title;
-      if (k && !seen.has(k)) {
-        seen.add(k);
-        options.push({key: k, label: row.title});
-      }
-    }
-    return options;
-  }, [allRows]);
-
   const rows = useMemo<HomeRow[]>(() => {
     if (selectedCategory === 'all') {
       return allRows;
@@ -325,23 +366,72 @@ const Home = ({navigation}: Props) => {
 
   const staged = useStagedHomeRows(rows, JSON.stringify([
     provider.source?.author, provider.source?.url, provider.value, provider.version,
-  ]), !isTV, isFocused);
+  ]), true, isFocused);
   const providerValue = provider?.value;
+  const catalogByFilter = useMemo(() => {
+    const map = new Map<string, Catalog>();
+    for (const entry of skeletonCatalog) {
+      map.set(entry.filter, entry);
+    }
+    return map;
+  }, [skeletonCatalog]);
+  const openRowFilter = useCallback(
+    (entry: Catalog) => {
+      if (!providerValue) return;
+      setEditingRowCatalog({
+        id: `home:${providerValue}:${entry.filter}`,
+        name: entry.title,
+        service: 'provider',
+        source: {
+          kind: 'provider-catalog',
+          providerValue,
+          providerName: provider.display_name || providerValue,
+          providerIcon: provider.icon || undefined,
+          filter: entry.filter,
+          categoryType: 'catalog',
+          hero: entry.hero,
+          filterConfig: entry.filters,
+          customFilters: entry.customFilters,
+        },
+        filters: rowFilters?.[entry.filter],
+        createdAt: 0,
+        updatedAt: 0,
+      });
+    },
+    [provider.display_name, provider.icon, providerValue, rowFilters],
+  );
   const renderRow = useCallback(
-    ({item}: {item: HomeRow}) => (
-      <Slider
-        isLoading={item.isLoading}
-        title={item.title}
-        posts={item.posts}
-        filter={item.filter}
-        providerValue={providerValue}
-        scrollKey={item.key}
-        error={item.error}
-        deferPosts={item.deferPosts}
-        enableHoldPreview
-      />
-    ),
-    [providerValue],
+    ({item}: {item: HomeRow}) => {
+      const definition = catalogByFilter.get(item.filter);
+      const hasConfigurableFilters = Boolean(
+        definition &&
+          (definition.filters || (definition.customFilters?.length ?? 0) > 0),
+      );
+      const activeFilters = rowFilters?.[item.filter];
+      return (
+        <Slider
+          isLoading={item.isLoading}
+          title={item.title}
+          posts={item.posts}
+          filter={item.filter}
+          providerValue={providerValue}
+          scrollKey={item.key}
+          error={item.error}
+          deferPosts={item.deferPosts}
+          enableHoldPreview
+          filters={effectiveProviderFilters(definition?.customFilters, activeFilters)}
+          hasActiveFilters={Boolean(
+            activeFilters && Object.keys(activeFilters).length > 0,
+          )}
+          onPressFilter={
+            hasConfigurableFilters && definition
+              ? () => openRowFilter(definition)
+              : undefined
+          }
+        />
+      );
+    },
+    [catalogByFilter, openRowFilter, providerValue, rowFilters],
   );
 
   const openDrawer = useCallback(() => {
@@ -395,6 +485,74 @@ const Home = ({navigation}: Props) => {
     );
   }, [error, isLoading, homeData.length]);
 
+  const renderDrawerContent = useCallback(
+    () =>
+      !disableDrawer && !isTV ? (
+        <ProviderDrawer
+          isOpen={isDrawerOpen}
+          onSelectProvider={selectProvider}
+          onClose={closeDrawer}
+        />
+      ) : null,
+    [closeDrawer, disableDrawer, isDrawerOpen, selectProvider],
+  );
+
+  const refreshControl = useMemo(
+    () => (
+      <RefreshControl
+        colors={[colors.primary]}
+        tintColor={pinned ? 'transparent' : colors.primary}
+        progressBackgroundColor={colors.surfaceContainer}
+        progressViewOffset={Platform.OS === 'android' ? top : 0}
+        refreshing={manualRefreshing}
+        onRefresh={handleRefresh}
+        enabled={isAtTop || manualRefreshing}
+      />
+    ),
+    [
+      colors.primary,
+      colors.surfaceContainer,
+      handleRefresh,
+      isAtTop,
+      manualRefreshing,
+      pinned,
+      top,
+    ],
+  );
+
+  const listHeader = useMemo(
+    () => (
+      <>
+        <HeroOptimized
+          externalControls={pinned}
+          isDrawerOpen={isTV ? isDrawerOpen : drawerSceneActive}
+          isVisible={heroVisible && !searchOpen}
+          onOpenDrawer={openDrawer}
+        />
+        {showContinueWatching && <ContinueWatching />}
+      </>
+    ),
+    [
+      drawerSceneActive,
+      heroVisible,
+      isDrawerOpen,
+      openDrawer,
+      pinned,
+      searchOpen,
+      showContinueWatching,
+    ],
+  );
+
+  const listFooter = useMemo(
+    () => (
+      <View className="pb-8">
+        {errorComponent}
+        <View className="h-8" />
+      </View>
+    ),
+    [errorComponent],
+  );
+
   const topIconColor = lightSurface && !isAtTop ? colors.onBackground : '#fff';
 
   // Early return for no providers
@@ -406,7 +564,7 @@ const Home = ({navigation}: Props) => {
     return (
       <View className="flex-1 bg-m3-background">
         <ThemeBackdrop />
-        {isFocused && <StatusBar style={lightSurface ? 'dark' : 'light'} />}
+        <FocusedStatusBar style={lightSurface ? 'dark' : 'light'} />
         <ScrollView contentContainerStyle={{flexGrow: 1, paddingTop: isTV ? 12 : 32, paddingBottom: isTV ? 0 : floatingTabBarInset}}>
           {showContinueWatching && <ContinueWatching localOnly />}
           <View
@@ -434,7 +592,7 @@ const Home = ({navigation}: Props) => {
       <View style={{flex: 1}}>
         <View className="flex-1 bg-m3-background">
           <ThemeBackdrop />
-          <Drawer
+          <HomeDrawer
             open={!isTV && isDrawerOpen}
             onOpen={openDrawer}
             onClose={acknowledgeNativeClose}
@@ -456,16 +614,9 @@ const Home = ({navigation}: Props) => {
             }}
             swipeEdgeWidth={0}
             swipeEnabled={false}
-            renderDrawerContent={() =>
-              !disableDrawer && !isTV ? (
-                <ProviderDrawer
-                  isOpen={isDrawerOpen}
-                  onSelectProvider={selectProvider}
-                  onClose={closeDrawer}
-                />
-              ) : null
-            }>
+            renderDrawerContent={renderDrawerContent}>
             {isFocused && <StatusBar style={lightSurface && statusBarScrimVisible ? 'dark' : 'light'} />}
+
 
             {!pinned && !isTV && statusBarScrimVisible && (
               <Animated.View
@@ -503,7 +654,14 @@ const Home = ({navigation}: Props) => {
               </Animated.View>
             )}
 
+            <TVFocusGuide
+              trapFocusLeft={false}
+              trapFocusUp={true}
+              trapFocusDown={true}
+              trapFocusRight={true}
+              style={{flex: 1}}>
             <FlashList
+              scrollAnimationEnabled={tvScrollAnimationEnabled}
               contentInsetAdjustmentBehavior="never"
               scrollEnabled={!holdPreviewActive}
               data={staged.rows}
@@ -512,120 +670,22 @@ const Home = ({navigation}: Props) => {
               keyExtractor={homeRowKey}
               getItemType={homeRowType}
               drawDistance={HOME_DRAW_DISTANCE}
-              maxItemsInRecyclePool={isTV ? undefined : 4}
+              maxItemsInRecyclePool={isTV ? 2 : 4}
               onScrollBeginDrag={() => beginUIInteraction('home-scroll')}
               onScrollEndDrag={() => endUIInteraction('home-scroll')}
               onMomentumScrollBegin={() => beginUIInteraction('home-momentum')}
               onMomentumScrollEnd={() => endUIInteraction('home-momentum')}
               onScroll={handleScroll}
-              scrollEventThrottle={16}
+              scrollEventThrottle={isTV ? 100 : 16}
               showsVerticalScrollIndicator={false}
               style={{backgroundColor: 'transparent'}}
               contentContainerStyle={{paddingBottom: isTV ? 120 : 32 + floatingTabBarInset}}
-              refreshControl={
-                <RefreshControl
-                  colors={[colors.primary]}
-                  tintColor={pinned ? 'transparent' : colors.primary}
-                  progressBackgroundColor={colors.surfaceContainer}
-                  progressViewOffset={Platform.OS === 'android' ? top : 0}
-                  refreshing={manualRefreshing}
-                  onRefresh={handleRefresh}
-                  enabled={isAtTop || manualRefreshing}
-                />
-              }
-              ListHeaderComponent={
-                <>
-                  <HeroOptimized
-                    externalControls={pinned}
-                    isDrawerOpen={isTV ? isDrawerOpen : drawerSceneActive || isSwitcherOpen}
-                    isVisible={heroVisible && !searchOpen}
-                    onOpenDrawer={openDrawer}
-                    onOpenSwitcher={openSwitcher}
-                  />
-                  {!isTV && filterPills.length > 1 ? (
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      contentContainerStyle={{
-                        flexDirection: 'row',
-                        gap: 8,
-                        paddingBottom: 4,
-                        paddingHorizontal: layout.horizontalPadding,
-                        paddingTop: 14,
-                      }}>
-                      {filterPills.map(option => {
-                        const active = selectedCategory === option.key;
-                        return (
-                          <Pressable
-                            key={option.key}
-                            accessibilityRole="button"
-                            accessibilityState={{selected: active}}
-                            onPress={() => setSelectedCategory(option.key)}>
-                            {({pressed}) => (
-                              <View
-                                style={{
-                                  alignItems: 'center',
-                                  backgroundColor: active
-                                    ? lightSurface
-                                      ? '#111113'
-                                      : '#FFFFFF'
-                                    : pressed
-                                      ? 'rgba(255, 255, 255, 0.14)'
-                                      : lightSurface
-                                        ? 'rgba(0, 0, 0, 0.06)'
-                                        : 'rgba(255, 255, 255, 0.06)',
-                                  borderColor: active
-                                    ? 'transparent'
-                                    : lightSurface
-                                      ? 'rgba(0, 0, 0, 0.08)'
-                                      : 'rgba(255, 255, 255, 0.10)',
-                                  borderCurve: 'continuous',
-                                  borderRadius: 999,
-                                  borderWidth: StyleSheet.hairlineWidth,
-                                  height: 36,
-                                  justifyContent: 'center',
-                                  paddingHorizontal: 16,
-                                }}>
-                                <AppText
-                                  role="labelMediumEmphasized"
-                                  numberOfLines={1}
-                                  style={{
-                                    color: active
-                                      ? lightSurface
-                                        ? '#FFFFFF'
-                                        : '#000000'
-                                      : lightSurface
-                                        ? colors.onSurfaceVariant
-                                        : '#D4D4D8',
-                                    fontWeight: active ? '700' : '500',
-                                    letterSpacing: -0.1,
-                                  }}>
-                                  {option.label}
-                                </AppText>
-                              </View>
-                            )}
-                          </Pressable>
-                        );
-                      })}
-                    </ScrollView>
-                  ) : null}
-                  {showContinueWatching && <ContinueWatching />}
-                </>
-              }
-              ListFooterComponent={
-                <View className="pb-8">
-                  {errorComponent}
-                  <View className="h-8" />
-                </View>
-              }
+              refreshControl={isTV ? undefined : refreshControl}
+              ListHeaderComponent={listHeader}
+              ListFooterComponent={listFooter}
             />
-            {!pinned && !isTV && statusBarScrimVisible && (
-              <Animated.View
-                pointerEvents="none"
-                style={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 25}}>
-                <SoftTopBlur solidHeight={top + 8} featherHeight={12} />
-              </Animated.View>
-            )}
+            </TVFocusGuide>
+
             {pinned && (
               <View pointerEvents="box-none" style={{position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top + 6, paddingBottom: 10}}>
                 {statusBarScrimVisible && (
@@ -669,7 +729,7 @@ const Home = ({navigation}: Props) => {
                 <HomeProviderSearch searchActive={searchOpen} setSearchActive={setSearchOpen} />
               </View>
             )}
-          </Drawer>
+          </HomeDrawer>
 
           {!isTV ? (
             <ProviderSwitcherSheet
@@ -713,7 +773,34 @@ const Home = ({navigation}: Props) => {
             </Modal>
           ) : null}
         </View>
-        {Platform.OS !== 'ios' && <StatusBarScrim visible={statusBarScrimVisible} />}
+        {Platform.OS !== 'ios' && !isTV && <StatusBarScrim visible={statusBarScrimVisible} />}
+        <CatalogEditorModal
+          visible={Boolean(editingRowCatalog)}
+          editingCatalog={editingRowCatalog}
+          onClose={() => setEditingRowCatalog(undefined)}
+          onSaveNew={() => {}}
+          onSaveEdit={(_catalogId, patch) => {
+            if (!editingRowCatalog || !homeFiltersStorageKey) return;
+            const filterKey =
+              editingRowCatalog.source.kind === 'provider-catalog'
+                ? editingRowCatalog.source.filter
+                : undefined;
+            if (filterKey === undefined) return;
+            const next: Record<string, FeedCatalogFilters> = {
+              ...(rowFilters ?? {}),
+            };
+            if (patch.filters && Object.keys(patch.filters).length > 0) {
+              next[filterKey] = patch.filters;
+            } else {
+              delete next[filterKey];
+            }
+            mainStorage.setObject(homeFiltersStorageKey, next);
+            setRowFiltersByProvider(prev => ({
+              ...prev,
+              [homeFiltersStorageKey]: next,
+            }));
+          }}
+        />
       </View>
     </QueryErrorBoundary>
   );

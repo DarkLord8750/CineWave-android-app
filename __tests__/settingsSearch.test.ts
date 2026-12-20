@@ -4,6 +4,9 @@ import {searchSettings} from '../src/screens/settings/settingsSearch';
 describe('settingsSearch', () => {
   const androidOnlyLabels = [
     'DNS',
+    'Discord Presence',
+    'Discord activity',
+    "Show what I'm watching",
     'Custom schedule',
     'Check on Wi-Fi only',
     'Last background check',
@@ -16,7 +19,11 @@ describe('settingsSearch', () => {
     'Ambient spread',
     'Ambient responsiveness',
     'Volume boost',
+    'Enable P2P torrents',
+    'Allow torrent seeding',
     'Download full torrent',
+    'Route torrents via WARP',
+    'Torrent WARP kill switch',
     'Forward buffer',
     'Back buffer',
     'Faster playback on slow servers',

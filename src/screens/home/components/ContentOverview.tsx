@@ -6,6 +6,8 @@ import {Image, Linking, StyleSheet, View, findNodeHandle} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import {useResponsiveLayout} from '../../../lib/layout/responsive';
 import {useM3Colors} from '../../../theme/M3PaletteContext';
+import type {ResolvedAmbientBackdrop} from '../../../theme/ambientPalette';
+import {AmbientHeroScrim} from '../../../theme/AmbientBackdrop';
 import SkeletonLoader from '../../../components/Skeleton';
 import AppText from '../../../components/ui/Text';
 import SynopsisText from './SynopsisText';
@@ -34,7 +36,7 @@ export const shouldShowSearchInOverview = ({
 };
 
 interface ContentOverviewProps {
-  backgroundImage?: string;
+  ambientBackdrop?: ResolvedAmbientBackdrop | null;
   /** Sharp artwork fitted at its original ratio over the blurred backdrop. */
   headerPoster?: string;
   headerPosterAspectRatio?: number;
@@ -44,6 +46,9 @@ interface ContentOverviewProps {
   isLoading: boolean;
   logo?: string;
   onBack: () => void;
+  onTrack?: () => void;
+  trackingLabel?: string;
+  isTracked?: boolean;
   onFollowShow?: () => void;
   onOpenMenu?: () => void;
   backButtonRef?: React.RefObject<View | null>;
@@ -74,7 +79,7 @@ const HeaderIconButton = ({
   onPress,
   focusRef,
   onLayout,
-  preferredFocus = true,
+  preferredFocus = false,
 }: {
   icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   label: string;
@@ -83,6 +88,8 @@ const HeaderIconButton = ({
   onLayout?: () => void;
   preferredFocus?: boolean;
 }) => {
+
+
   return (
     <TVFocusable
       ref={focusRef}
@@ -119,17 +126,20 @@ const InfoAction = ({
   label,
   onPress,
   focusRef,
+  preferredFocus = false,
 }: {
   icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   label: string;
   onPress: () => void;
   focusRef?: React.RefObject<View | null>;
+  preferredFocus?: boolean;
 }) => {
   const colors = useM3Colors();
 
   return (
     <TVFocusable
       ref={focusRef}
+      hasTVPreferredFocus={isTV && preferredFocus}
       onFocus={() => {
         if (isTV && focusRef?.current) {
           const handle = findNodeHandle(focusRef.current);
@@ -172,12 +182,19 @@ const InfoAction = ({
 };
 
 const ContentOverview = ({
+  ambientBackdrop,
+  headerPoster,
+  headerPosterAspectRatio,
+
   genres,
   inLibrary,
   isFollowing = false,
   isLoading,
   logo,
   onBack,
+  onTrack,
+  trackingLabel,
+  isTracked = false,
   onFollowShow,
   onOpenMenu,
   backButtonRef,
@@ -203,6 +220,7 @@ const ContentOverview = ({
   const insets = useSafeAreaInsets();
   const layout = useResponsiveLayout();
   const backdropHeight = layout.backdropHeight;
+
   const colors = useM3Colors();
   const [logoFailed, setLogoFailed] = useState(false);
   const useTwoColumn =
@@ -243,6 +261,23 @@ const ContentOverview = ({
           overflow: 'hidden',
           width: '100%',
         }}>
+        {headerPoster && headerPosterAspectRatio ? (
+          <View
+            pointerEvents="none"
+            style={{
+              height: 0,
+              opacity: 0,
+              overflow: 'hidden',
+              width: 0,
+            }}
+          />
+        ) : null}
+        {ambientBackdrop ? (
+          <AmbientHeroScrim
+            backdrop={ambientBackdrop}
+            heroHeight={backdropHeight}
+          />
+        ) : (
         <LinearGradient
           colors={[
             'rgba(0,0,0,0.44)',
@@ -259,6 +294,8 @@ const ContentOverview = ({
             top: 0,
           }}
         />
+        )}
+
 
         {onOpenMenu && (
           <View
@@ -391,7 +428,7 @@ const ContentOverview = ({
 
       <View
         style={{
-          backgroundColor: colors.background,
+          backgroundColor: ambientBackdrop ? 'transparent' : colors.background,
           paddingHorizontal: layout.horizontalPadding,
           paddingTop: useTwoColumn ? 10 : 4,
         }}>
@@ -439,6 +476,13 @@ const ContentOverview = ({
                   onPress={onFollowShow}
                 />
               ) : null}
+              {onTrack ? (
+                <InfoAction
+                  icon={isTracked ? 'check-circle' : 'bookmark-multiple-outline'}
+                  label={trackingLabel || 'Track'}
+                  onPress={onTrack}
+                />
+              ) : null}
               {showSearchInline && onSearchTitle ? (
                 <InfoAction icon="magnify" label="Search" onPress={onSearchTitle} />
               ) : null}
@@ -472,6 +516,7 @@ const ContentOverview = ({
             </View>
           ) : null}
         </View>
+
       </View>
     </View>
   );

@@ -3,8 +3,6 @@ import useThemeStore from '../zustand/themeStore';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {isTV} from './constants';
 
-const WHITE_ACCENT_FOCUS_GRAY = '#9E9E9E';
-
 const FORBIDDEN_FOCUS_HEXES = new Set([
   '#E50914',
   '#FFB4A8',
@@ -53,7 +51,7 @@ const useTVBorderColor = (overrideColor?: string): string => {
       accentSource === 'custom' &&
       themePrimary?.trim().toUpperCase() === '#FFFFFF'
     ) {
-      return WHITE_ACCENT_FOCUS_GRAY;
+      return '#FFFFFF';
     }
 
     if (overrideColor && !isForbiddenColor(overrideColor)) {

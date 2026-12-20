@@ -1,7 +1,14 @@
+import {Platform} from 'react-native';
 import {normalizePlayerControlStyle, PlayerControlStyle} from '../player/controlStyle';
 import {mainStorage} from './StorageService';
 import {SettingsKeys} from './settingsKeys';
 import {normalizePlayerControlLayout, PlayerControlLayout, PlayerControlId, PLAYER_CONTROL_IDS} from '../player/controlLayout';
+import {
+  normalizeHiddenNavigationTabs,
+  normalizeNavigationTabOrder,
+  type HideableNavigationTabId,
+  type NavigationTabId,
+} from '../navigation/navigationTabs';
 import {
   DownloadLocationConfig,
   getDownloadLocationDisplayValue,
@@ -9,8 +16,14 @@ import {
   serializeDownloadLocation,
 } from '../downloadLocation';
 import {
+  type AmbientFluidMode,
   type BackgroundPresetId,
+  type BaseBackgroundPresetId,
+  isAmbientBackground,
+  isValidAmbientFluidMode,
   isValidBackgroundPresetId,
+  normalizeBaseBackgroundStyle,
+  resolveLegacyAmbientFluidMode,
 } from '../../theme/backgrounds';
 
 export {SettingsKeys};
@@ -145,6 +158,26 @@ export class SettingsStorage {
     mainStorage.setBool(SettingsKeys.TORRENT_FULL_DOWNLOAD, enabled);
   }
 
+  /** P2P torrenting is opt-in (off by default) to avoid exposing the user's IP. */
+  isTorrentEnabled(): boolean {
+    if (Platform.OS === 'ios') {
+      return false;
+    }
+    return mainStorage.getBool(SettingsKeys.TORRENT_ENABLED, false);
+  }
+
+  setTorrentEnabled(enabled: boolean): void {
+    mainStorage.setBool(SettingsKeys.TORRENT_ENABLED, enabled);
+  }
+
+  isTorrentSeedingEnabled(): boolean {
+    return mainStorage.getBool(SettingsKeys.TORRENT_SEEDING_ENABLED, true);
+  }
+
+  setTorrentSeedingEnabled(enabled: boolean): void {
+    mainStorage.setBool(SettingsKeys.TORRENT_SEEDING_ENABLED, enabled);
+  }
+
   isSyncEnabled(): boolean {
     return mainStorage.getBool(SettingsKeys.SYNC_ENABLED, true);
   }
@@ -173,13 +206,43 @@ export class SettingsStorage {
     mainStorage.setString(SettingsKeys.THEME_MODE, mode);
   }
 
-  getBackgroundStyle(): BackgroundPresetId {
+  getBackgroundStyle(): BaseBackgroundPresetId {
     const value = mainStorage.getString(SettingsKeys.THEME_BACKGROUND);
-    return isValidBackgroundPresetId(value) ? value : 'default';
+    return isValidBackgroundPresetId(value)
+      ? normalizeBaseBackgroundStyle(value)
+      : 'default';
   }
 
   setBackgroundStyle(style: BackgroundPresetId): void {
+    if (isAmbientBackground(style)) {
+      this.setAmbientFluidMode('all');
+      return;
+    }
+    const storedStyle = mainStorage.getString(SettingsKeys.THEME_BACKGROUND);
+    const storedMode = mainStorage.getString(SettingsKeys.AMBIENT_FLUID_MODE);
+    if (
+      isAmbientBackground(storedStyle) &&
+      !isValidAmbientFluidMode(storedMode)
+    ) {
+      this.setAmbientFluidMode(this.getAmbientFluidMode());
+    }
     mainStorage.setString(SettingsKeys.THEME_BACKGROUND, style);
+  }
+
+  getAmbientFluidMode(): AmbientFluidMode {
+    const mode = mainStorage.getString(SettingsKeys.AMBIENT_FLUID_MODE);
+    if (isValidAmbientFluidMode(mode)) {
+      return mode;
+    }
+    return resolveLegacyAmbientFluidMode(
+      mainStorage.getString(SettingsKeys.THEME_BACKGROUND),
+      mainStorage.getBool(SettingsKeys.AMBIENT_FLUID_INFO_ONLY, false),
+    );
+  }
+
+  setAmbientFluidMode(mode: AmbientFluidMode): void {
+    mainStorage.setString(SettingsKeys.AMBIENT_FLUID_MODE, mode);
+    mainStorage.setBool(SettingsKeys.AMBIENT_FLUID_INFO_ONLY, mode === 'info');
   }
 
   isCustomTheme(): boolean {
@@ -212,6 +275,24 @@ export class SettingsStorage {
     mainStorage.setString(SettingsKeys.ACCENT_SOURCE, source);
   }
 
+  /** Discord Rich Presence. Off by default. */
+  isDiscordPresenceEnabled(): boolean {
+    return mainStorage.getBool(SettingsKeys.DISCORD_PRESENCE, false);
+  }
+
+  setDiscordPresenceEnabled(enabled: boolean): void {
+    mainStorage.setBool(SettingsKeys.DISCORD_PRESENCE, enabled);
+  }
+
+  /** Show title, episode, poster, and progress on Discord when enabled. */
+  isDiscordPresenceDetailsEnabled(): boolean {
+    return mainStorage.getBool(SettingsKeys.DISCORD_PRESENCE_DETAILS, true);
+  }
+
+  setDiscordPresenceDetailsEnabled(enabled: boolean): void {
+    mainStorage.setBool(SettingsKeys.DISCORD_PRESENCE_DETAILS, enabled);
+  }
+
   isDynamicInfoAccentEnabled(): boolean {
     return mainStorage.getBool(SettingsKeys.DYNAMIC_INFO_ACCENT, true);
   }
@@ -238,7 +319,7 @@ export class SettingsStorage {
 
   // UI preferences
   showTabBarLabels(): boolean {
-    return mainStorage.getBool(SettingsKeys.SHOW_TAB_BAR_LABELS, true);
+    return mainStorage.getBool(SettingsKeys.SHOW_TAB_BAR_LABELS, false);
   }
 
   setShowTabBarLabels(show: boolean): void {
@@ -264,12 +345,50 @@ export class SettingsStorage {
     mainStorage.setBool(SettingsKeys.HIDE_GLASS_TAB_BAR_IN_SUBPAGES, hide);
   }
 
+  getNavigationTabOrder(): NavigationTabId[] {
+    return normalizeNavigationTabOrder(
+      mainStorage.getArray<string>(SettingsKeys.NAVIGATION_TAB_ORDER),
+    );
+  }
+
+  setNavigationTabOrder(order: readonly NavigationTabId[]): void {
+    mainStorage.setArray(
+      SettingsKeys.NAVIGATION_TAB_ORDER,
+      normalizeNavigationTabOrder(order),
+    );
+  }
+
+  getHiddenNavigationTabs(): HideableNavigationTabId[] {
+    const stored = mainStorage.getArray<string>(
+      SettingsKeys.HIDDEN_NAVIGATION_TABS,
+    );
+    if (Array.isArray(stored)) {
+      return normalizeHiddenNavigationTabs(stored);
+    }
+    return mainStorage.getBool(SettingsKeys.HIDE_DOWNLOADS_TAB, false)
+      ? ['DownloadsStack']
+      : [];
+  }
+
+  setHiddenNavigationTabs(tabs: readonly HideableNavigationTabId[]): void {
+    const normalized = normalizeHiddenNavigationTabs(tabs);
+    mainStorage.setArray(SettingsKeys.HIDDEN_NAVIGATION_TABS, normalized);
+    mainStorage.setBool(
+      SettingsKeys.HIDE_DOWNLOADS_TAB,
+      normalized.includes('DownloadsStack'),
+    );
+  }
+
   hideDownloadsTab(): boolean {
-    return mainStorage.getBool(SettingsKeys.HIDE_DOWNLOADS_TAB, false);
+    return this.getHiddenNavigationTabs().includes('DownloadsStack');
   }
 
   setHideDownloadsTab(hide: boolean): void {
-    mainStorage.setBool(SettingsKeys.HIDE_DOWNLOADS_TAB, hide);
+    const current = this.getHiddenNavigationTabs();
+    const next = hide
+      ? [...current, 'DownloadsStack' as const]
+      : current.filter(tab => tab !== 'DownloadsStack');
+    this.setHiddenNavigationTabs(next);
   }
 
   /** Continue watching row on Home. Playback positions are saved either way. */
@@ -948,6 +1067,28 @@ export class SettingsStorage {
 
   setWarpEnabled(enabled: boolean): void {
     mainStorage.setBool(SettingsKeys.WARP_ENABLED, enabled);
+  }
+
+  isTorrentRouteViaWarp(): boolean {
+    if (Platform.OS === 'ios') {
+      return false;
+    }
+    return mainStorage.getBool(SettingsKeys.TORRENT_ROUTE_VIA_WARP, true);
+  }
+
+  setTorrentRouteViaWarp(enabled: boolean): void {
+    mainStorage.setBool(SettingsKeys.TORRENT_ROUTE_VIA_WARP, enabled);
+  }
+
+  isTorrentWarpKillSwitchEnabled(): boolean {
+    if (Platform.OS === 'ios') {
+      return false;
+    }
+    return mainStorage.getBool(SettingsKeys.TORRENT_WARP_KILL_SWITCH, false);
+  }
+
+  setTorrentWarpKillSwitchEnabled(enabled: boolean): void {
+    mainStorage.setBool(SettingsKeys.TORRENT_WARP_KILL_SWITCH, enabled);
   }
 
   // ByeDPI Anti-DPI

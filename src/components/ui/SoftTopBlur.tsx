@@ -3,6 +3,7 @@ import {StyleSheet, View} from 'react-native';
 import {BlurView} from 'expo-blur';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {isLightHex} from '../../theme/seeds';
+import {useReduceTransparency} from '../../lib/hooks/useReduceTransparency';
 
 const hexToRgba = (hex: string, alpha: number, fallbackRgb: string): string => {
   if (typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex)) {
@@ -33,6 +34,7 @@ const SoftTopBlur = ({
   separator = true,
 }: SoftTopBlurProps) => {
   const colors = useM3Colors();
+  const reduceTransparency = useReduceTransparency();
   const isLight = isLightHex(colors.background);
   const tint = isLight ? 'light' : 'dark';
   const baseHeight = Math.max(0, solidHeight);
@@ -46,7 +48,7 @@ const SoftTopBlur = ({
 
   const veilColor = hexToRgba(
     colors.background,
-    isLight ? 0.62 : 0.64,
+    reduceTransparency ? 0.96 : isLight ? 0.62 : 0.64,
     fallbackRgb,
   );
   const separatorColor = isLight
@@ -57,11 +59,13 @@ const SoftTopBlur = ({
     <View
       pointerEvents="none"
       style={{height: totalHeight, width: '100%', overflow: 'hidden'}}>
-      <BlurView
-        tint={tint}
-        intensity={intensity}
-        style={StyleSheet.absoluteFill}
-      />
+      {!reduceTransparency && (
+        <BlurView
+          tint={tint}
+          intensity={intensity}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
       <View
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, {backgroundColor: veilColor}]}

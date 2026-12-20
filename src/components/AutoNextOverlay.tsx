@@ -7,6 +7,7 @@ import {readableOnColor} from '../theme/seeds';
 interface AutoNextOverlayProps {
   seconds: number;
   focusColor: string;
+  focusBorderColor?: string;
   onPlayNow: () => void;
   onCancel: () => void;
 }
@@ -16,6 +17,7 @@ interface AutoNextOverlayProps {
 const AutoNextOverlay = ({
   seconds,
   focusColor,
+  focusBorderColor,
   onPlayNow,
   onCancel,
 }: AutoNextOverlayProps) => {
@@ -50,26 +52,46 @@ const AutoNextOverlay = ({
     return () => subscription.remove();
   }, []);
 
+  const progressRatio = seconds > 0 ? Math.max(0, Math.min(1, (seconds - remaining) / seconds)) : 1;
+
   return (
     <View
       accessibilityLiveRegion="polite"
       style={{
-        backgroundColor: 'rgba(20, 20, 20, 0.85)',
-        borderColor: 'rgba(255, 255, 255, 0.28)',
+        backgroundColor: 'rgba(14, 14, 18, 0.92)',
+        borderColor: 'rgba(255, 255, 255, 0.18)',
         borderWidth: 1,
-        borderRadius: 16,
-        paddingVertical: 12,
-        paddingHorizontal: 16,
+        borderRadius: 20,
+        paddingVertical: 14,
+        paddingHorizontal: 18,
         gap: 10,
+        minWidth: isTV ? 236 : 204,
       }}>
       <Text
         style={{
-          color: 'rgba(255, 255, 255, 0.95)',
+          color: '#FFFFFF',
           fontWeight: '700',
           fontSize: 14,
+          letterSpacing: -0.2,
         }}>
         {`Next episode in ${remaining}s`}
       </Text>
+      <View
+        style={{
+          height: 3,
+          borderRadius: 1.5,
+          backgroundColor: 'rgba(255, 255, 255, 0.16)',
+          overflow: 'hidden',
+        }}>
+        <View
+          style={{
+            height: 3,
+            borderRadius: 1.5,
+            width: `${Math.round(progressRatio * 100)}%`,
+            backgroundColor: '#FFFFFF',
+          }}
+        />
+      </View>
       <TVFocusGuide
         trapFocusLeft
         trapFocusRight
@@ -79,6 +101,7 @@ const AutoNextOverlay = ({
         <OverlayButton
           label="Play now"
           focusColor={focusColor}
+          focusBorderColor={focusBorderColor}
           primary
           preferredFocus
           onPress={onPlayNow}
@@ -86,6 +109,7 @@ const AutoNextOverlay = ({
         <OverlayButton
           label="Cancel"
           focusColor={focusColor}
+          focusBorderColor={focusBorderColor}
           onPress={onCancel}
         />
       </TVFocusGuide>
@@ -96,17 +120,21 @@ const AutoNextOverlay = ({
 const OverlayButton = ({
   label,
   focusColor,
+  focusBorderColor,
   primary = false,
   preferredFocus = false,
   onPress,
 }: {
   label: string;
   focusColor: string;
+  focusBorderColor?: string;
   primary?: boolean;
   preferredFocus?: boolean;
   onPress: () => void;
 }) => {
   const [focused, setFocused] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const ringColor = focusBorderColor || focusColor;
   return (
     <Pressable
       accessibilityRole="button"
@@ -115,16 +143,23 @@ const OverlayButton = ({
       isTVSelectable
       hasTVPreferredFocus={isTV && preferredFocus}
       onPress={onPress}
+      onPressIn={isTV ? () => setPressed(true) : undefined}
+      onPressOut={isTV ? () => setPressed(false) : undefined}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}>
       <View
         style={{
-          backgroundColor: primary ? focusColor : 'rgba(255, 255, 255, 0.12)',
-          borderColor: focused ? '#FFFFFF' : 'transparent',
-          borderWidth: 2,
+          backgroundColor: primary
+            ? focusColor
+            : isTV
+              ? 'rgba(255, 255, 255, 0.14)'
+              : 'rgba(255, 255, 255, 0.12)',
+          borderColor: focused ? (isTV ? ringColor : '#FFFFFF') : 'transparent',
+          borderWidth: isTV ? 2.5 : 2,
           borderRadius: 20,
-          paddingVertical: 6,
-          paddingHorizontal: 14,
+          paddingVertical: isTV ? 7 : 6,
+          paddingHorizontal: isTV ? 15 : 14,
+          ...(isTV ? {transform: [{scale: pressed ? 0.95 : focused ? 1.07 : 1}]} : {}),
         }}>
         <Text
           numberOfLines={1}

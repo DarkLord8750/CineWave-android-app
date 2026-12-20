@@ -6,35 +6,35 @@ import {QueryClient, useQuery, useQueryClient} from '@tanstack/react-query';
 import {getHomePageData, HomePageData} from '../getHomepagedata';
 import {Content} from '../zustand/contentStore';
 import {cacheStorage} from '../storage';
-import {deduplicatePosts} from '../providers/deduplicatePosts';
 import type {Post} from '../providers/types';
-
-const normalizeHomePosts = (data: HomePageData[]) =>
-  data.map(category => ({
-    ...category,
-    Posts: deduplicatePosts(category.Posts || []),
-  }));
+import type {FeedCatalogFilters} from '../feed/feedTypes';
+import {
+  HOME_CACHE_GC_MS,
+  HOME_CATALOG_STALE_MS,
+  HOME_DATA_STALE_MS,
+  buildHomeCatalogQueryKey,
+  buildHomeDataCacheKey,
+  buildHomeDataQueryKey,
+  normalizeHomePosts,
+  parseCachedHomeData,
+} from '../homeCacheKeys';
 
 interface UseHomePageDataOptions {
   provider: Content['provider'];
   enabled?: boolean;
+  rowFilters?: Record<string, FeedCatalogFilters>;
 }
 
 export const useHomePageData = ({
   provider,
   enabled = true,
+  rowFilters,
 }: UseHomePageDataOptions) => {
   const queryClient = useQueryClient();
-  const scope = [
-    provider.source?.author || '',
-    provider.source?.url || '',
-    provider.value,
-    provider.version,
-  ];
-  const cacheKey = 'homeData:' + JSON.stringify(scope);
-  const queryKey = ['homePageData', ...scope];
+  const cacheKey = buildHomeDataCacheKey(provider, rowFilters);
+  const queryKey = buildHomeDataQueryKey(provider, rowFilters);
   const catalogOptions = {
-    queryKey: ['homeCatalog', ...scope],
+    queryKey: buildHomeCatalogQueryKey(provider),
     queryFn: async ({signal}: {signal: AbortSignal}) => {
       const {providerManager} = await import('../services/ProviderManager');
       return providerManager.getCatalog({
@@ -42,8 +42,8 @@ export const useHomePageData = ({
         signal,
       });
     },
-    staleTime: 5 * 60 * 1000,
-    gcTime: 60 * 60 * 1000,
+    staleTime: HOME_CATALOG_STALE_MS,
+    gcTime: HOME_CACHE_GC_MS,
   };
   const catalogQuery = useQuery({
     ...catalogOptions,
@@ -57,6 +57,7 @@ export const useHomePageData = ({
       return getHomePageData(provider, signal, {
         catalogs,
         previousData: queryClient.getQueryData<HomePageData[]>(queryKey),
+        rowFilters,
         onCategory: data => {
           // Cancellation retains manual cache writes. Keep partial results
           // stale so returning resumes unfinished rows immediately; query
@@ -67,18 +68,10 @@ export const useHomePageData = ({
       });
     },
     enabled: enabled && !!provider.value,
-    staleTime: 60 * 1000,
-    gcTime: 60 * 60 * 1000,
+    staleTime: HOME_DATA_STALE_MS,
+    gcTime: HOME_CACHE_GC_MS,
     retry: (count, error) => error.name !== 'AbortError' && count < 2,
-    initialData: () => {
-      const stored = cacheStorage.getString(cacheKey);
-      if (!stored) return undefined;
-      try {
-        return JSON.parse(stored);
-      } catch {
-        return undefined;
-      }
-    },
+    initialData: () => parseCachedHomeData(cacheStorage.getString(cacheKey)),
     initialDataUpdatedAt: 0,
     refetchOnWindowFocus: false,
   });

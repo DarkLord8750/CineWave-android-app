@@ -1,3 +1,4 @@
+import {sameTitleLink} from '../utils/providerLinks';
 import type {RootStackParamList} from '../../App';
 import {downloadOutputExists} from '../downloadDestination';
 import {sortDownloadedEpisodes} from '../downloadLibrary';
@@ -26,7 +27,8 @@ const getSeasonDownloadItems = (
       return false;
     }
     const sameShow =
-      (target.infoUrl && item.infoUrl === target.infoUrl) ||
+      ((!target.provider || !item.provider || item.provider === target.provider) &&
+        sameTitleLink(item.infoUrl, target.infoUrl, target.provider, item.sourceLink, target.sourceLink)) ||
       ((target.showName || target.title) &&
         (item.showName || item.title) === (target.showName || target.title));
     if (!sameShow) {
@@ -66,11 +68,16 @@ export const buildOfflinePlayerParamsForDownload = (
   const metadata = playableItems[0] || target;
 
   return {
+    isAnime: target.isAnime,
+    imdbId: target.imdbId,
+    tmdbId: target.tmdbId,
     episodeList: playableItems.map(candidate => ({
       id: candidate.id,
       title: candidate.episodeName || candidate.title,
       link: candidate.filePath,
       sourceLink: candidate.sourceLink,
+      seasonNumber: candidate.seasonNumber,
+      episodeNumber: candidate.episodeNumber,
       skip: candidate.skip,
     })),
     linkIndex,
@@ -109,7 +116,7 @@ export const findCompletedDownloadForInfo = (
   const matching = Object.values(downloads).filter(
     item =>
       isCompletedVideoDownload(item) &&
-      item.infoUrl === infoUrl &&
+      sameTitleLink(item.infoUrl, infoUrl, providerValue, item.sourceLink) &&
       (!providerValue || !item.provider || item.provider === providerValue),
   );
   return sortDownloadedEpisodes(matching)[0];
@@ -137,6 +144,7 @@ export const resolveContinueWatchingOfflinePlayback = async (
 
   const completedPath = getCompletedDownloadPathSync(item.episode, {
     primaryTitle: item.title,
+    providerValue: item.providerValue,
     secondaryTitle: item.seasonTitle,
     infoUrl: item.infoUrl,
   });
@@ -175,6 +183,8 @@ export const resolveContinueWatchingOfflinePlayback = async (
         title: item.episodeTitle || item.episode.title || item.title,
         link: completedPath,
         sourceLink: item.episode.sourceLink || item.episode.link,
+        seasonNumber: item.episode.seasonNumber,
+        episodeNumber: item.episode.episodeNumber,
         skip: item.episode.skip,
       },
     ],

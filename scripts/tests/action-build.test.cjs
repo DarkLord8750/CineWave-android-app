@@ -34,24 +34,23 @@ function fixture({draft = true, existing = true, latest = 'commit', missingAab =
   return {calls, args};
 }
 
-test('action build cancels previous runs and builds both TV variants with keystore fallback', () => {
+test('main pushes cancel previous runs and use nightly signing for both TV variants', () => {
   const workflow = yaml.parse(fs.readFileSync(path.join(__dirname, '../../.github/workflows/action-build.yml'), 'utf8'));
-  assert.ok(workflow.on.workflow_dispatch);
-  assert.equal(workflow.on.push, undefined);
+  assert.deepEqual(workflow.on.push.branches, ['main']);
   assert.equal(workflow.concurrency['cancel-in-progress'], true);
   const job = workflow.jobs.build;
   assert.equal(job.environment, 'nightly');
   assert.equal(job.env.EXPO_TV, '1');
-  const androidSetup = job.steps.find(step => step.uses?.startsWith('android-actions/setup-android@'));
+  const androidSetup = job.steps.find(step => step.uses === 'android-actions/setup-android@v3');
   assert.equal(androidSetup.with.packages, 'platform-tools');
   assert.equal(Object.values(job.env).some(value => String(value).includes('runner.')), false);
   const signing = job.steps.find(step => step.name === 'Load nightly signing credentials');
-  assert.ok(signing.run.includes('STORE_FILE="$RUNNER_TEMP/action-build.keystore"'));
+  assert.ok(signing.run.includes('export MYAPP_UPLOAD_STORE_FILE="$RUNNER_TEMP/action-build.keystore"'));
   assert.ok(signing.run.includes('>> "$GITHUB_ENV"'));
-  assert.equal(signing.env.KEYSTORE_BASE64, '${{ secrets.KEYSTORE_BASE64 }}');
-  assert.equal(signing.env.KEYSTORE_PASSWORD, '${{ secrets.KEYSTORE_PASSWORD }}');
-  assert.equal(signing.env.KEY_ALIAS, '${{ secrets.KEY_ALIAS }}');
-  assert.equal(signing.env.KEY_PASSWORD, '${{ secrets.KEY_PASSWORD }}');
+  assert.equal(job.env.MYAPP_UPLOAD_STORE_PASSWORD, '${{ secrets.KEYSTORE_PASSWORD }}');
+  assert.equal(job.env.MYAPP_UPLOAD_KEY_ALIAS, '${{ secrets.KEY_ALIAS }}');
+  assert.equal(job.env.MYAPP_UPLOAD_KEY_PASSWORD, '${{ secrets.KEY_PASSWORD }}');
+  assert.equal(job.steps.find(step => step.name === 'Load nightly signing credentials').env.KEYSTORE_BASE64, '${{ secrets.KEYSTORE_BASE64 }}');
   const apk = job.steps.find(step => step.run?.includes(':app:assembleRelease'));
   const aab = job.steps.find(step => step.run?.includes(':app:bundleRelease'));
   assert.equal(apk.env.APP_VARIANT, 'tv');
@@ -104,22 +103,36 @@ test('a missing build preserves the previous draft and assets', async () => {
   assert.deepEqual(f.calls, []);
 });
 
-for (const [kind, packageName] of [['apk', 'com.cinewave'], ['aab', 'cinewave.app']]) {
+for (const [kind, packageName] of [['apk', 'com.vega'], ['aab', 'vega.app']]) {
+  const playStoreFlag = kind === 'aab' ? 'true' : 'false';
   for (const quote of ["'", '"']) {
-    test(`collector accepts ${kind} with ${quote} quoted applicationId and rejects wrong package`, () => {
+    test(`collector accepts ${kind} with ${quote} quoted applicationId and rejects wrong package or distribution flag`, () => {
       const {spawnSync} = require('node:child_process');
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vega-collector-'));
       try {
         const gradle = path.join(root, 'android/app/build.gradle');
         const output = path.join(root, 'android/app/build/outputs', kind === 'apk' ? 'apk/release' : 'bundle/release');
         fs.mkdirSync(output, {recursive: true});
-        fs.writeFileSync(gradle, `android {\n defaultConfig {\n applicationId ${quote}${packageName}${quote}\n }\n}`);
+        fs.writeFileSync(
+          gradle,
+          `android {\n defaultConfig {\n applicationId ${quote}${packageName}${quote}\n buildConfigField ${quote}boolean${quote}, ${quote}IS_PLAYSTORE_BUILD${quote}, ${quote}${playStoreFlag}${quote}\n }\n}`,
+        );
         fs.writeFileSync(path.join(output, `app-release.${kind}`), 'signed build');
         const destination = path.join(root, `collected.${kind}`);
         const script = path.resolve(__dirname, '../collect-action-build.cjs');
         const result = spawnSync(process.execPath, [script, kind, destination], {cwd: root, encoding: 'utf8'});
         assert.equal(result.status, 0, result.stderr);
         assert.equal(fs.readFileSync(destination, 'utf8'), 'signed build');
+
+        const flippedFlag = playStoreFlag === 'true' ? 'false' : 'true';
+        fs.writeFileSync(
+          gradle,
+          `android {\n defaultConfig {\n applicationId ${quote}${packageName}${quote}\n buildConfigField ${quote}boolean${quote}, ${quote}IS_PLAYSTORE_BUILD${quote}, ${quote}${flippedFlag}${quote}\n }\n}`,
+        );
+        const wrongFlag = spawnSync(process.execPath, [script, kind, destination], {cwd: root, encoding: 'utf8'});
+        assert.notEqual(wrongFlag.status, 0);
+        assert.match(wrongFlag.stderr, /Wrong distribution flag/);
+
         fs.writeFileSync(gradle, `applicationId ${quote}wrong.package${quote}`);
         const rejected = spawnSync(process.execPath, [script, kind, destination], {cwd: root, encoding: 'utf8'});
         assert.notEqual(rejected.status, 0);

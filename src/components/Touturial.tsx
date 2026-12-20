@@ -10,6 +10,10 @@ import {
 } from '@react-navigation/native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {settingsStorage} from '../lib/storage';
+import {
+  navigateToSettingsScreen,
+  navigateToTabDestination,
+} from '../lib/navigation/navigationTabs';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import {RootStackParamList} from '../App';
 import {useM3Colors} from '../theme/M3PaletteContext';
@@ -17,6 +21,84 @@ import * as DocumentPicker from 'expo-document-picker';
 import {TVFocusable} from './tv';
 import {isTV} from '../lib/tv/constants';
 import BrandLogo from './ui/BrandLogo';
+
+type TutorialActionButtonProps = {
+  label: string;
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  onPress: () => void;
+  primary?: boolean;
+  buttonRef?: React.RefObject<View | null>;
+  hasTVPreferredFocus?: boolean;
+  focusBorderColor?: string;
+  marginTop?: number;
+};
+
+const TutorialActionButton = ({
+  label,
+  icon,
+  onPress,
+  primary = false,
+  buttonRef,
+  hasTVPreferredFocus = false,
+  focusBorderColor,
+  marginTop = 0,
+}: TutorialActionButtonProps) => {
+  const colors = useM3Colors();
+  const backgroundColor = primary
+    ? colors.primary
+    : colors.secondaryContainer;
+  const foregroundColor = primary
+    ? colors.onPrimary
+    : colors.onSecondaryContainer;
+
+  return (
+    <TVFocusable
+      ref={buttonRef}
+      onPress={onPress}
+      hasTVPreferredFocus={hasTVPreferredFocus}
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      borderRadius={12}
+      focusBorderColor={focusBorderColor}
+      style={{width: '100%', marginTop}}>
+      <View
+        className="px-6 py-3 rounded-xl w-full flex-row items-center justify-center"
+        style={
+          primary
+            ? {backgroundColor}
+            : {
+                backgroundColor,
+                borderColor: colors.outline,
+                borderWidth: 1,
+              }
+        }>
+        <MaterialCommunityIcons
+          name={icon}
+          size={20}
+          color={foregroundColor}
+        />
+        <Text
+          style={{
+            color: foregroundColor,
+            fontSize: 16,
+            fontWeight: '600',
+            marginLeft: 8,
+          }}>
+          {label}
+        </Text>
+      </View>
+    </TVFocusable>
+  );
+};
+
+const triggerClickHaptic = () => {
+  if (settingsStorage.isHapticFeedbackEnabled()) {
+    ReactNativeHapticFeedback.trigger('effectClick', {
+      enableVibrateFallback: true,
+      ignoreAndroidSystemSettings: false,
+    });
+  }
+};
 
 const Tutorial = () => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
@@ -62,27 +144,27 @@ const Tutorial = () => {
     }
   }, [installedProviders, currentProvider]);
 
-  const handleGoToExtensions = () => {
-    // Add haptic feedback
-    if (settingsStorage.isHapticFeedbackEnabled()) {
-      ReactNativeHapticFeedback.trigger('effectClick', {
-        enableVibrateFallback: true,
-        ignoreAndroidSystemSettings: false,
-      });
+  const navigateToTabScreen = (tab: 'SettingsStack' | 'WatchListStack', screen: string) => {
+    triggerClickHaptic();
+    if (tab === 'SettingsStack') {
+      navigateToSettingsScreen(navigation as any, screen);
+      return;
     }
+    const hidden = settingsStorage.getHiddenNavigationTabs?.();
+    navigateToTabDestination(
+      navigation as any,
+      'WatchListStack',
+      {screen, initial: false},
+      hidden,
+    );
+  };
 
-    const parentNav = navigation.getParent();
-    if (parentNav) {
-      (parentNav as any).navigate('SettingsStack', {
-        screen: 'Extensions',
-        initial: false,
-      });
-    } else {
-      (navigation as any).navigate('SettingsStack', {
-        screen: 'Extensions',
-        initial: false,
-      });
-    }
+  const handleGoToExtensions = () => {
+    navigateToTabScreen('SettingsStack', 'Extensions');
+  };
+
+  const handleImportLocalMedia = () => {
+    navigateToTabScreen('WatchListStack', 'LocalContent');
   };
 
   const handlePlayLocalFile = async () => {
@@ -150,66 +232,30 @@ const Tutorial = () => {
             marginBottom: 24,
             lineHeight: 24,
           }}>
-          Connect your cloud provider to play network streams or play local
-          content.
+          Connect your cloud provider to play network streams, or play and
+          import local media.
         </Text>
-        <TVFocusable
-          ref={installButtonRef}
-          onPress={handleGoToExtensions}
-          hasTVPreferredFocus={true}
-          accessibilityLabel="Install Cloud Providers"
-          accessibilityRole="button"
-          borderRadius={12}
+        <TutorialActionButton
+          buttonRef={installButtonRef}
+          label="Install Cloud Providers"
+          icon="download"
+          primary
+          hasTVPreferredFocus
           focusBorderColor={colors.onPrimary}
-          style={{width: '100%'}}>
-          <View
-            className="px-6 py-3 rounded-xl w-full flex-row items-center justify-center"
-            style={{backgroundColor: colors.primary}}>
-            <MaterialCommunityIcons
-              name="download"
-              size={20}
-              color={colors.onPrimary}
-            />
-            <Text
-              style={{
-                color: colors.onPrimary,
-                fontSize: 16,
-                fontWeight: '600',
-                marginLeft: 8,
-              }}>
-              Install Cloud Providers
-            </Text>
-          </View>
-        </TVFocusable>
-        <TVFocusable
+          onPress={handleGoToExtensions}
+        />
+        <TutorialActionButton
+          label="Play local file"
+          icon="play-circle-outline"
+          marginTop={12}
           onPress={handlePlayLocalFile}
-          accessibilityLabel="Play local file"
-          accessibilityRole="button"
-          borderRadius={12}
-          style={{width: '100%', marginTop: 12}}>
-          <View
-            className="px-6 py-3 rounded-xl w-full flex-row items-center justify-center"
-            style={{
-              backgroundColor: colors.secondaryContainer,
-              borderColor: colors.outline,
-              borderWidth: 1,
-            }}>
-            <MaterialCommunityIcons
-              name="play-circle-outline"
-              size={20}
-              color={colors.onSecondaryContainer}
-            />
-            <Text
-              style={{
-                color: colors.onSecondaryContainer,
-                fontSize: 16,
-                fontWeight: '600',
-                marginLeft: 8,
-              }}>
-              Play local file
-            </Text>
-          </View>
-        </TVFocusable>
+        />
+        <TutorialActionButton
+          label="Import local media"
+          icon="folder-play-outline"
+          marginTop={12}
+          onPress={handleImportLocalMedia}
+        />
       </Animated.View>
     </View>
   ) : null;

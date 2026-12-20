@@ -5,6 +5,7 @@ import {
 } from './downloadLocation';
 import {scheduleQueuedDownloads} from './downloadManager';
 import {settingsStorage} from './storage';
+import {isTorrentUrl} from './torrentStream';
 import useDownloadsStore, {
   DownloadMediaInput,
   DownloadSubtitle,
@@ -14,7 +15,7 @@ import useDownloadsStore, {
 import type {SkipInterval} from './providers/types';
 
 const getSourceType = (url: string, fileType: string): DownloadSourceType => {
-  if (fileType === 'torrent' || url.startsWith('magnet:')) {
+  if (fileType === 'torrent' || isTorrentUrl(url)) {
     return 'torrent';
   }
   if (fileType === 'm3u8') {
@@ -32,7 +33,11 @@ export const downloadManager = async ({
   seasonTitle,
   episodeIndex,
   mediaType,
+  isAnime,
   imdbId,
+  tmdbId,
+  seasonNumber,
+  episodeNumber,
   poster,
   background,
   synopsis,
@@ -57,7 +62,11 @@ export const downloadManager = async ({
   seasonTitle?: string;
   episodeIndex?: number;
   mediaType: 'movie' | 'series';
+  isAnime?: boolean;
   imdbId?: string;
+  tmdbId?: number | string;
+  seasonNumber?: number;
+  episodeNumber?: number;
   poster?: string;
   background?: string;
   synopsis?: string;
@@ -88,7 +97,14 @@ export const downloadManager = async ({
   }
   settingsStorage.setDownloadLocation(downloadLocation);
 
-  const outputFileType = fileType === 'm3u8' ? 'mp4' : fileType;
+  // Torrent downloads save the video inside the torrent, not a .torrent file.
+  // MKV covers most torrent releases, and players read the real container.
+  const outputFileType =
+    fileType === 'm3u8'
+      ? 'mp4'
+      : getSourceType(url, fileType) === 'torrent'
+        ? 'mkv'
+        : fileType;
   const media: DownloadMediaInput = {
     id: downloadId,
     title,
@@ -97,7 +113,11 @@ export const downloadManager = async ({
     seasonTitle,
     episodeIndex,
     type: mediaType,
+    isAnime,
     imdbId,
+    tmdbId,
+    seasonNumber,
+    episodeNumber,
     poster,
     background,
     synopsis,

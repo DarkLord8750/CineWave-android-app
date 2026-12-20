@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import {useFocusEffect, useIsFocused, useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {StatusBar} from 'expo-status-bar';
+import FocusedStatusBar from '../../components/ui/FocusedStatusBar';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
@@ -14,6 +14,7 @@ import ReactNativeHapticFeedback, {
   HapticFeedbackTypes,
 } from 'react-native-haptic-feedback';
 import type {DownloadsStackParamList} from '../../App';
+import {navigateToTabDestination} from '../../lib/navigation/navigationTabs';
 import MediaPosterCard from '../../components/MediaPosterCard';
 import LiquidGlassTopBar from '../../components/ui/LiquidGlassTopBar';
 import AppText from '../../components/ui/Text';
@@ -52,6 +53,8 @@ import {
   useResponsiveLayout,
 } from '../../lib/layout/responsive';
 
+const useTVIsFocused = isTV ? useIsFocused : () => false;
+
 const Downloads = () => {
   const insets = useSafeAreaInsets();
   const colors = useM3Colors();
@@ -61,7 +64,7 @@ const Downloads = () => {
   const focusBorderColor = useTVFocusBorderColor();
   const navigation =
     useNavigation<NativeStackNavigationProp<DownloadsStackParamList>>();
-  const screenFocused = useIsFocused();
+  const screenFocused = useTVIsFocused();
   useDownloadsMaintenance();
   const completed = useDownloadsStore(useShallow(selectCompletedDownloads));
   const currentDownloads = useDownloadsStore(useShallow(selectCurrentDownloads));
@@ -94,6 +97,7 @@ const Downloads = () => {
   const [exploreButtonNode, setExploreButtonNode] = useState<number | null>(null);
 
   const isSelectionMode = isSelectionModeActive || selectedGroupIds.size > 0;
+  const [initialCardFocused, setInitialCardFocused] = useState(false);
 
   const layout = useResponsiveLayout();
   const containerPadding = layout.isTablet || isTV ? layout.horizontalPadding : 12;
@@ -107,6 +111,7 @@ const Downloads = () => {
     minColumns: 2,
     maxColumns: isTV ? 7 : 6,
   });
+
 
   const updateSelectButtonNode = useCallback(() => {
     if (!isTV) return;
@@ -327,15 +332,16 @@ const Downloads = () => {
 
   return (
     <TVFocusGuide
-      key={isTV ? (screenFocused ? 'downloads-active' : 'downloads-inactive') : undefined}
       autoFocus={true}
+      trapFocusUp={true}
+      trapFocusDown={true}
       trapFocusRight={true}
       destinations={currentDownloads.length > 0
         ? [currentDownloadActionRef]
         : hasCards ? [firstCardRef] : [exploreButtonRef]}
       style={{flex: 1, backgroundColor: colors.background, paddingTop: isSelectionMode && !isTV ? insets.top : 0}}>
       <ThemeBackdrop />
-      {screenFocused && <StatusBar style={statusBarStyle} />}
+      <FocusedStatusBar style={statusBarStyle} />
 
       {isSelectionMode ? (
         <DownloadsSelectionHeader
@@ -446,7 +452,13 @@ const Downloads = () => {
               subtitle={`${item.items.length} ${
                 item.items.length === 1 ? 'Download' : 'Downloads'
               }`}
-              hasTVPreferredFocus={isTV && screenFocused && !isSelectionMode && index === 0}
+              hasTVPreferredFocus={
+                isTV &&
+                screenFocused &&
+                !isSelectionMode &&
+                index === 0 &&
+                !initialCardFocused
+              }
               nextFocusUp={
                 isTopRow ? (selectButtonNode ?? undefined) : undefined
               }
@@ -456,6 +468,9 @@ const Downloads = () => {
                   : undefined
               }
               onFocus={() => {
+                if (!initialCardFocused) {
+                  setInitialCardFocused(true);
+                }
                 if (index === 0 && firstCardNode) {
                   useTVNavigationStore.getState().setActiveScreenFocusHandle(firstCardNode);
                 }
@@ -497,7 +512,18 @@ const Downloads = () => {
                     title={item.title}
                     poster={item.poster}
                     width={cardWidth}
-                    hasTVPreferredFocus={isTV && screenFocused && !isSelectionMode && isFirstCard}
+                    hasTVPreferredFocus={
+                      isTV &&
+                      screenFocused &&
+                      !isSelectionMode &&
+                      isFirstCard &&
+                      !initialCardFocused
+                    }
+                    onFocus={() => {
+                      if (!initialCardFocused) {
+                        setInitialCardFocused(true);
+                      }
+                    }}
                     selected={selectedGroupIds.has(item.link)}
                     selectionMode={isSelectionMode}
                     onLongPress={() => handleCardLongPress(item.link)}
@@ -519,7 +545,12 @@ const Downloads = () => {
               onExploreLayout={updateExploreButtonNode}
               preferredFocus={currentDownloads.length === 0}
               onExplore={() => {
-                navigation.getParent<any>()?.navigate('HomeStack');
+                navigateToTabDestination(
+                  navigation as any,
+                  'HomeStack',
+                  undefined,
+                  settingsStorage.getHiddenNavigationTabs?.(),
+                );
               }}
             />
           ) : null

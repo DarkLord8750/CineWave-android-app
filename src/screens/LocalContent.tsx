@@ -13,24 +13,27 @@ import {
   Modal,
   Platform,
   ScrollView,
-  StyleSheet,
   View,
 } from 'react-native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import type {WatchListStackParamList} from '../App';
-import LiquidGlassTopBar, {getLiquidGlassHeaderHeight} from '../components/ui/LiquidGlassTopBar';
+import type {FeedStackParamList, WatchListStackParamList} from '../App';
 import AppText from '../components/ui/Text';
 import {TVFocusable, TVFocusGuide} from '../components/tv';
 import {isTV} from '../lib/tv/constants';
+import {useResponsiveLayout} from '../lib/layout/responsive';
 import {useM3Colors, useM3HostTheme} from '../theme/M3PaletteContext';
 import {listLocalFolder, pickLocalFolder} from '../lib/localContent/files';
+import {localContentLink} from '../lib/localContent/library';
+import {canonicalAttachmentKeys} from '../lib/library/externalListTypes';
 import {prepareLocalImport, type LocalTitle} from '../lib/localContent/model';
+import useExternalListStore, {
+  linkExternalItemToTracker,
+} from '../lib/zustand/externalListStore';
 import useLocalContentStore from '../lib/zustand/localContentStore';
 import useWatchListStore from '../lib/zustand/watchListStore';
 import {DEFAULT_COLLECTION_ID} from '../lib/storage/WatchListStorage';
-import {releasePersistableUriPermission} from '../lib/uriPermission';
-import {settingsStorage} from '../lib/storage/SettingsStorage';
+import {releaseUnusedRoot} from '../lib/localContent/releaseUnusedRoot';
 
 function ImportReview({
   title,
@@ -308,23 +311,13 @@ function ImportReview({
   );
 }
 
-function releaseUnusedRoot(root?: string) {
-  if (
-    !root ||
-    useLocalContentStore.getState().titles.some(title => title.rootUri === root)
-  )
-    return;
-  const downloads = settingsStorage.getDownloadLocationConfig();
-  if (downloads?.type === 'saf' && downloads.uri === root) return;
-  releasePersistableUriPermission(root);
-}
-
 export default function LocalContent({
   navigation,
   route,
-}: NativeStackScreenProps<WatchListStackParamList, 'LocalContent'>) {
+}: NativeStackScreenProps<WatchListStackParamList | FeedStackParamList, 'LocalContent'>) {
   const colors = useM3Colors();
   const insets = useSafeAreaInsets();
+  const layout = useResponsiveLayout();
   const GuideContainer = isTV ? TVFocusable : View;
   const [review, setReview] = useState<LocalTitle[]>([]);
   const [index, setIndex] = useState(0);
@@ -408,42 +401,88 @@ export default function LocalContent({
       return;
     }
     useLocalContentStore.getState().saveTitles(staged.current);
+    const savedForAttachment = staged.current[0];
+    const attachExternalItem = route.params?.attachExternalItem;
     staged.current = [];
     setReview([]);
     releaseUnusedRoot(root.current);
     root.current = undefined;
+    if (attachExternalItem && savedForAttachment) {
+      const link = localContentLink(savedForAttachment.id);
+      const attachmentTitle =
+        savedForAttachment.metadata?.title || savedForAttachment.name;
+      const attachmentPoster =
+        savedForAttachment.metadata?.poster || attachExternalItem.poster;
+      useExternalListStore.getState().attachItem(
+        attachExternalItem.key,
+        {
+          provider: 'local',
+          link,
+          title: attachmentTitle,
+          poster: attachmentPoster,
+        },
+        canonicalAttachmentKeys(attachExternalItem),
+      );
+      linkExternalItemToTracker(attachExternalItem, {provider: 'local', link});
+      navigation.replace('Info', {
+        link,
+        provider: 'local',
+        poster: attachmentPoster,
+        externalItem: attachExternalItem,
+      });
+      return;
+    }
     if (route.params?.editId || navigation.canGoBack?.()) navigation.goBack();
-    else navigation.navigate('WatchList');
+    else {
+      const routeNames: readonly string[] | undefined =
+        navigation.getState?.()?.routeNames;
+      if (routeNames?.includes('Feed')) {
+        navigation.navigate('Feed' as never);
+      } else {
+        navigation.navigate('WatchList' as never);
+      }
+    }
   };
   return (
     <View
       style={{
         flex: 1,
         backgroundColor: colors.background,
+        paddingTop: insets.top + 16,
+        paddingHorizontal: layout.horizontalPadding,
         paddingBottom: insets.bottom + 20,
+        gap: 24,
+        alignSelf: 'center',
+        width: '100%',
+        maxWidth: isTV ? layout.tvContentMaxWidth : layout.detailMaxWidth,
       }}>
       {review.length === 0 && (
-        <TVFocusGuide autoFocus trapFocusRight style={{flex: 1}}>
+        <TVFocusGuide autoFocus trapFocusRight style={{flex: 1, gap: 24}}>
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
+            <ImportAction
+              preferredFocus
+              label="Back"
+              onPress={() => navigation.goBack()}
+            />
+            <AppText
+              role="headlineSmall"
+              style={{color: colors.onSurface, flex: 1}}>
+              Import local content
+            </AppText>
+          </View>
           <ScrollView
             focusable={false}
             accessible={false}
             style={{flex: 1}}
-            contentContainerStyle={{
-              gap: 20,
-              paddingTop: getLiquidGlassHeaderHeight(insets.top) + 10,
-              paddingHorizontal: 20,
-              paddingBottom: 24,
-            }}>
+            contentContainerStyle={{gap: 24, paddingBottom: 12}}>
             <AppText style={{color: colors.onSurfaceVariant}}>
               Add your movies and series to Library. Choose their artwork and a
               library category after selecting the folder.
             </AppText>
             <View
               style={{
-                backgroundColor: colors.surfaceContainerLow,
-                borderColor: colors.outlineVariant,
-                borderWidth: StyleSheet.hairlineWidth,
-                borderRadius: 20,
+                backgroundColor: colors.surfaceContainer,
+                borderRadius: 24,
                 padding: 20,
                 gap: 12,
               }}>
@@ -454,7 +493,6 @@ export default function LocalContent({
                 Select its folder. Subfolders become seasons.
               </AppText>
               <ImportAction
-                preferredFocus
                 label="Import folder"
                 primary
                 disabled={!!busy}
@@ -465,10 +503,8 @@ export default function LocalContent({
             </View>
             <View
               style={{
-                backgroundColor: colors.surfaceContainerLow,
-                borderColor: colors.outlineVariant,
-                borderWidth: StyleSheet.hairlineWidth,
-                borderRadius: 20,
+                backgroundColor: colors.surfaceContainer,
+                borderRadius: 24,
                 padding: 20,
                 gap: 12,
               }}>
@@ -543,12 +579,6 @@ export default function LocalContent({
               </AppText>
             )}
           </ScrollView>
-          <LiquidGlassTopBar
-            title="Import local content"
-            subtitle="Add local movies and series folders"
-            hasTVPreferredFocus={false}
-            onBack={() => navigation.goBack()}
-          />
         </TVFocusGuide>
       )}
       <Modal

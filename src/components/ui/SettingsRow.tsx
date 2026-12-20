@@ -9,7 +9,10 @@ import AppText from './Text';
 import {rippleColor} from './rippleColor';
 
 import useTVNavigationStore from '../../lib/zustand/tvNavigationStore';
-import {useSafeIsNavFocused} from '../../lib/tv/useTVNavFocusMemory';
+import {
+  useSafeIsNavFocused,
+  useTVNavFocusMemory,
+} from '../../lib/tv/useTVNavFocusMemory';
 
 interface SettingsRowProps {
   title: string;
@@ -111,26 +114,35 @@ const TVSettingsRow = React.forwardRef<View, SettingsRowProps>(({
   const rowRef = (ref as React.RefObject<View>) || internalRowRef;
   const [rowHandle, setRowHandle] = React.useState<number | null>(null);
   const isNavFocused = useSafeIsNavFocused();
+  const {
+    preferredFocus,
+    onFocus: rememberFocus,
+    onBlur: forgetFocus,
+  } = useTVNavFocusMemory({
+    ref: rowRef,
+    isNavFocused,
+    hasTVPreferredFocus: Boolean(hasTVPreferredFocus),
+  });
 
   const onLayout = React.useCallback(() => {
     if (rowRef.current) {
       const handle = findNodeHandle(rowRef.current);
       setRowHandle(handle);
-      if (hasTVPreferredFocus && handle && isNavFocused) {
+      if (
+        hasTVPreferredFocus &&
+        handle &&
+        isNavFocused &&
+        !useTVNavigationStore.getState().activeScreenFocusHandle
+      ) {
         useTVNavigationStore.getState().setActiveScreenFocusHandle(handle);
       }
     }
   }, [rowRef, hasTVPreferredFocus, isNavFocused]);
 
   const handleFocus = React.useCallback(() => {
-    if (rowRef.current) {
-      const handle = findNodeHandle(rowRef.current);
-      if (handle) {
-        useTVNavigationStore.getState().setActiveScreenFocusHandle(handle);
-      }
-    }
+    rememberFocus();
     onFocus?.();
-  }, [onFocus, rowRef]);
+  }, [onFocus, rememberFocus]);
 
   if (!onPress) {
     return (
@@ -153,9 +165,10 @@ const TVSettingsRow = React.forwardRef<View, SettingsRowProps>(({
       onLayout={onLayout}
       onPress={onPress}
       onFocus={handleFocus}
-      hasTVPreferredFocus={hasTVPreferredFocus}
+      onBlur={forgetFocus}
+      hasTVPreferredFocus={preferredFocus}
       nextFocusRight={rowHandle}
-      focusScale={1.02}
+      focusScale={1}
       borderRadius={12}
       accessibilityRole="button"
       accessibilityLabel={title}

@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import {Platform, View, TouchableOpacity, Pressable, UIManager, findNodeHandle} from 'react-native';
 import {Toast} from '../platform/feedback';
 import {isTorrentStream} from '../lib/torrentStream';
+import {ensureTorrentEnabled} from '../lib/zustand/torrentConsentStore';
 import { ifExists } from '../lib/file/ifExists';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Octicons from '@expo/vector-icons/Octicons';
@@ -135,7 +136,11 @@ type PendingDownload = {
   seasonTitle?: string;
   episodeIndex?: number;
   mediaType: 'movie' | 'series';
+  isAnime?: boolean;
   imdbId?: string;
+  tmdbId?: number | string;
+  seasonNumber?: number;
+  episodeNumber?: number;
   poster?: string;
   background?: string;
   synopsis?: string;
@@ -166,7 +171,11 @@ const DownloadComponent = ({
   episodeName,
   seasonTitle,
   episodeIndex,
+  isAnime,
   imdbId,
+  tmdbId,
+  seasonNumber,
+  episodeNumber,
   poster,
   background,
   synopsis,
@@ -185,7 +194,11 @@ const DownloadComponent = ({
   episodeName?: string;
   seasonTitle?: string;
   episodeIndex?: number;
+  isAnime?: boolean;
   imdbId?: string;
+  tmdbId?: number | string;
+  seasonNumber?: number;
+  episodeNumber?: number;
   poster?: string;
   background?: string;
   synopsis?: string;
@@ -201,6 +214,7 @@ const DownloadComponent = ({
   const videoDownload = useDownloadsStore(state =>
     findEpisodeDownload(Object.values(state.downloads), {
       downloadId,
+      provider: providerValue || provider.value,
       infoUrl,
       link,
       seasonTitle,
@@ -213,6 +227,7 @@ const DownloadComponent = ({
       findEpisodeSubtitleDownloads(Object.values(state.downloads), {
         downloadId,
         videoDownloadId: videoDownload?.id,
+        provider: providerValue || provider.value,
         infoUrl,
         link,
         seasonTitle,
@@ -228,6 +243,7 @@ const DownloadComponent = ({
       useDownloadsStore.getState().downloads,
       {
         downloadId,
+        provider: providerValue || provider.value,
         infoUrl,
         link,
         seasonTitle,
@@ -451,7 +467,12 @@ const DownloadComponent = ({
     );
   };
 
-  const downloadSingleVideoStream = async (server: Stream, downloadConnections?: number) => {
+  const downloadSingleVideoStream = async (server: Stream, downloadConnections?: number): Promise<boolean> => {
+    if (isTorrentStream(server) && !settingsStorage.isTorrentEnabled()) {
+      const allowed = await ensureTorrentEnabled('download');
+      if (!allowed) return false;
+    }
+
     const resolvedSkip =
       server.skip && server.skip.length > 0
         ? server.skip
@@ -472,7 +493,11 @@ const DownloadComponent = ({
       seasonTitle,
       episodeIndex,
       mediaType,
+      isAnime,
       imdbId,
+      tmdbId,
+      seasonNumber,
+      episodeNumber,
       poster,
       background,
       synopsis,
@@ -493,10 +518,12 @@ const DownloadComponent = ({
       })),
       deleteDownload: deleteVideoDownload,
     });
+    return true;
   };
 
   const downloadQuickStream = async (server: Stream, connections?: number) => {
-    await downloadSingleVideoStream(server, connections);
+    const started = await downloadSingleVideoStream(server, connections);
+    if (!started) return;
 
     if (server.subtitles && server.subtitles.length > 0) {
       const sub = server.subtitles[0];
@@ -509,7 +536,11 @@ const DownloadComponent = ({
         seasonTitle,
         episodeIndex,
         mediaType,
+        isAnime,
         imdbId,
+        tmdbId,
+        seasonNumber,
+        episodeNumber,
         poster,
         background,
         synopsis,
@@ -601,7 +632,11 @@ const DownloadComponent = ({
     headers?: Record<string, string>,
   ) => {
     try {
-      const torrent = targetType === 'torrent' || targetLink.startsWith('magnet:');
+      const torrent = isTorrentStream({link: targetLink, type: targetType});
+      if (torrent && !settingsStorage.isTorrentEnabled()) {
+        const allowed = await ensureTorrentEnabled('download', {external: true});
+        if (!allowed) return;
+      }
       await launchDownloadApp('downloader', targetLink, torrent ? null : 'application/octet-stream', headers);
     } catch (error) {
       Toast.show(error instanceof Error ? error.message : 'Could not open downloader', Toast.LONG);
@@ -808,7 +843,11 @@ const DownloadComponent = ({
             episodeName,
             seasonTitle,
             mediaType,
+            isAnime,
             imdbId,
+            tmdbId,
+            seasonNumber,
+            episodeNumber,
             poster,
             background,
             synopsis,

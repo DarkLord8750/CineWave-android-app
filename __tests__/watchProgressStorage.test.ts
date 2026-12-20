@@ -55,6 +55,7 @@ jest.mock('react-native-mmkv-storage', () => {
 });
 
 import {
+  WatchProgressStorage,
   WATCH_PROGRESS_MIGRATED_KEY,
   isWatchProgressValue,
   migrateWatchProgressFromCacheStorage,
@@ -84,6 +85,24 @@ describe('watchProgressStorage', () => {
 
     watchProgressStorage.removeProgress('ep1');
     expect(watchProgressStorage.getProgress('ep1')).toBeNull();
+  });
+
+  it('reuses persisted Kitsu progress across changing links without mixing episodes', () => {
+    mainStorage.setArray('installedProviders', [{value: 'vega', linkIdentity: {titleField: 'malId', titlePrefix: 'mal:', episodeField: 'kitsuId', episodePrefix: 'kitsu:', seriesSeparator: ':'}}]);
+    const original = JSON.stringify({kitsuId: 'kitsu:42:10', title: 'JoJo'});
+    const feed = JSON.stringify({kitsuId: 'kitsu:42:10', malId: '123', title: 'JOJO'});
+    const next = JSON.stringify({kitsuId: 'kitsu:42:11', malId: '123'});
+    new WatchProgressStorage().setProgress(original, 125, 1200);
+    const restored = new WatchProgressStorage();
+    expect(restored.getProgress(feed, 'other')).toBeNull();
+    expect(restored.getProgress(feed, 'vega')?.position).toBe(125);
+    expect(restored.getProgress(next)).toBeNull();
+    restored.setProgress(feed, 150, 1200, 'vega');
+    restored.setProgress(next, 20, 1200);
+    expect(restored.getProgress(original)?.position).toBe(150);
+    restored.removeProgress(original);
+    expect(restored.getProgress(original)).toBeNull();
+    expect(restored.getProgress(next)?.position).toBe(20);
   });
 
   it('clears all progress entries', () => {
@@ -219,6 +238,54 @@ describe('watchProgressStorage', () => {
       );
       expect(watchProgressStorage.getProgress('https://example.com/ep3')).toBeNull();
     });
+  });
+
+  it('skips redundant MMKV writes, __keys__ rewrites, and notifications for unchanged progress', () => {
+    watchProgressStorage.clearAllProgress();
+    const store = getMockStores().get('watch-progress')!;
+    const listener = jest.fn();
+    const unsubscribe = watchProgressStorage.subscribe(listener);
+
+    watchProgressStorage.setProgress('dedupe-ep1', 10, 100);
+    const versionAfterFirst = watchProgressStorage.getVersion();
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    // Replace __keys__ with a sentinel to detect unnecessary rewrites.
+    store.set('__keys__', 'sentinel');
+
+    // Identical write via setProgress: no version bump, no listener, no __keys__ rewrite.
+    watchProgressStorage.setProgress('dedupe-ep1', 10, 100);
+    expect(watchProgressStorage.getVersion()).toBe(versionAfterFirst);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(store.get('__keys__')).toBe('sentinel');
+
+    // Changed position on already-known key: notifies, bumps version, does not rewrite __keys__.
+    watchProgressStorage.setProgress('dedupe-ep1', 25, 100);
+    expect(watchProgressStorage.getVersion()).toBe(versionAfterFirst + 1);
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(store.get('__keys__')).toBe('sentinel');
+
+    // Identical batch write via setAllProgress: no-op.
+    watchProgressStorage.setAllProgress({
+      'dedupe-ep1': {position: 25, duration: 100},
+    });
+    expect(watchProgressStorage.getVersion()).toBe(versionAfterFirst + 1);
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(store.get('__keys__')).toBe('sentinel');
+
+    // Adding a new key via setAllProgress rewrites __keys__ once.
+    watchProgressStorage.setAllProgress({
+      'dedupe-ep1': {position: 25, duration: 100},
+      'dedupe-ep2': {position: 5, duration: 50},
+    });
+    expect(watchProgressStorage.getVersion()).toBe(versionAfterFirst + 2);
+    expect(listener).toHaveBeenCalledTimes(3);
+    expect(JSON.parse(store.get('__keys__'))).toEqual([
+      'dedupe-ep1',
+      'dedupe-ep2',
+    ]);
+
+    unsubscribe();
   });
 
   it('clears watch progress when clearAllMMKVStorage is called', () => {

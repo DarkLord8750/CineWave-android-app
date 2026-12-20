@@ -47,6 +47,7 @@ jest.mock('../src/lib/zustand/contentStore', () => ({
     select({setProvider: mockSetProvider}),
 }));
 jest.mock('../src/lib/storage', () => ({
+  cacheStorage: {getString: () => undefined, setString: () => {}},
   settingsStorage: {isHapticFeedbackEnabled: () => false},
 }));
 jest.mock('../src/theme/M3PaletteContext', () => ({
