@@ -48,7 +48,7 @@ const readNavigationPreferences = () => {
       ? settingsStorage.getHiddenNavigationTabs()
       : settingsStorage.hideDownloadsTab()
         ? (['DownloadsStack'] as HideableNavigationTabId[])
-        : [];
+        : (['FeedStack'] as HideableNavigationTabId[]);
   const navigationTabOrder =
     typeof settingsStorage.getNavigationTabOrder === 'function'
       ? settingsStorage.getNavigationTabOrder()
@@ -60,7 +60,7 @@ const readNavigationPreferences = () => {
     showTabBarLabels:
       typeof settingsStorage.showTabBarLabels === 'function'
         ? settingsStorage.showTabBarLabels()
-        : false,
+        : true,
     navigationTabOrder,
     hiddenNavigationTabs,
     hideDownloadsTab: hiddenNavigationTabs.includes('DownloadsStack'),

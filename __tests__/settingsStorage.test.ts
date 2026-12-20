@@ -56,8 +56,8 @@ describe('settings defaults', () => {
   it('keeps intentional default-off preferences disabled', () => {
     expect(settingsStorage.hideAdultProviders()).toBe(false);
     expect(settingsStorage.hideDownloadsTab()).toBe(false);
-    expect(settingsStorage.showTabBarLabels()).toBe(false);
-    expect(settingsStorage.showHeroLibraryButton()).toBe(false);
+    expect(settingsStorage.showTabBarLabels()).toBe(true);
+    expect(settingsStorage.showHeroLibraryButton()).toBe(true);
     expect(settingsStorage.isAutoDownloadEnabled()).toBe(true); // Auto update defaults to on.
     expect(settingsStorage.hideSeekButtons()).toBe(false);
     expect(settingsStorage.isEnable2xGestureEnabled()).toBe(false);
@@ -310,6 +310,7 @@ describe('settings defaults', () => {
     expect(settingsStorage.hideDownloadsTab()).toBe(true);
     expect(mockBooleanValues.get(SettingsKeys.HIDE_DOWNLOADS_TAB)).toBe(true);
     expect(settingsStorage.getHiddenNavigationTabs()).toEqual([
+      'FeedStack',
       'DownloadsStack',
     ]);
   });
@@ -323,7 +324,7 @@ describe('settings defaults', () => {
       'DownloadsStack',
       'SettingsStack',
     ]);
-    expect(settingsStorage.getHiddenNavigationTabs()).toEqual([]);
+    expect(settingsStorage.getHiddenNavigationTabs()).toEqual(['FeedStack']);
 
     settingsStorage.setNavigationTabOrder([
       'FeedStack',
@@ -354,6 +355,7 @@ describe('settings defaults', () => {
   it('migrates legacy hideDownloadsTab flag when hiddenNavigationTabs is unset', () => {
     mockBooleanValues.set(SettingsKeys.HIDE_DOWNLOADS_TAB, true);
     expect(settingsStorage.getHiddenNavigationTabs()).toEqual([
+      'FeedStack',
       'DownloadsStack',
     ]);
   });

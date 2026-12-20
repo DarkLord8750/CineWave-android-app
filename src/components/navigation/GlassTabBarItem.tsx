@@ -69,7 +69,7 @@ export const GlassTabBarItem = React.memo(function GlassTabBarItemComponent({
           name={item.icon}
           active={isFocused}
           color={itemColor}
-          size={22}
+          size={24}
         />
         {showLabels ? (
           <AppText
@@ -85,7 +85,7 @@ export const GlassTabBarItem = React.memo(function GlassTabBarItemComponent({
               lineHeight: compactText ? 13 : 14,
               letterSpacing: compactText ? 0.1 : 0.15,
               fontWeight: isFocused ? '600' : '500',
-              marginTop: 2,
+              marginTop: 3,
               textAlign: 'center',
               alignSelf: 'stretch',
             }}>

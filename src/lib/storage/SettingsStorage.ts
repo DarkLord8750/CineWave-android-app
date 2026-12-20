@@ -319,7 +319,7 @@ export class SettingsStorage {
 
   // UI preferences
   showTabBarLabels(): boolean {
-    return mainStorage.getBool(SettingsKeys.SHOW_TAB_BAR_LABELS, false);
+    return mainStorage.getBool(SettingsKeys.SHOW_TAB_BAR_LABELS, true);
   }
 
   setShowTabBarLabels(show: boolean): void {
@@ -366,8 +366,8 @@ export class SettingsStorage {
       return normalizeHiddenNavigationTabs(stored);
     }
     return mainStorage.getBool(SettingsKeys.HIDE_DOWNLOADS_TAB, false)
-      ? ['DownloadsStack']
-      : [];
+      ? ['FeedStack', 'DownloadsStack']
+      : ['FeedStack'];
   }
 
   setHiddenNavigationTabs(tabs: readonly HideableNavigationTabId[]): void {

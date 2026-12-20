@@ -1,4 +1,3 @@
-import {getEmbeddedAppExtra} from '../appBuildConfig';
 import {externalItemKey} from '../library/externalListTypes';
 import {settingsStorage} from '../storage/SettingsStorage';
 import {resolveTmdbGenreId} from './feedFilterOptions';
@@ -41,11 +40,10 @@ interface TmdbListResponse {
   results?: TmdbMediaRaw[];
 }
 
+import {resolveDefaultTmdbApiKey} from '../tmdbDefaultKey';
+
 export function getOptionalTmdbApiKey(): string {
-  return (
-    settingsStorage.getTmdbApiKey() ||
-    String(getEmbeddedAppExtra().tmdbApiKey || '').trim()
-  );
+  return settingsStorage.getTmdbApiKey() || resolveDefaultTmdbApiKey();
 }
 
 function requireTmdbKey(): string {

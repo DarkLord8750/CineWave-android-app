@@ -372,9 +372,11 @@ describe('feed store, fetchers, cache, attachments & backup', () => {
     );
 
     mockExtra.tmdbApiKey = '';
-    await expect(
-      fetchFeedCatalogPage(useFeedStore.getState().catalogs[0], 1),
-    ).rejects.toThrow('TMDB API key');
+    const fallbackRes = await fetchFeedCatalogPage(
+      useFeedStore.getState().catalogs[0],
+      1,
+    );
+    expect(fallbackRes.items.length).toBeGreaterThan(0);
   });
 
   it('fetches Trakt, AniList, and MyAnimeList discovery catalogs cleanly', async () => {

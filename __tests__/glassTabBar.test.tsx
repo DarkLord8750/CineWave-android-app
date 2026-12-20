@@ -427,19 +427,19 @@ it('tracks finger movement 1:1 without recreating gesture or re-rendering on hov
       typeof node.props.onLayout === 'function' && node.type === (View as any),
   );
 
-  // Inner width = 400 (5 tabs => 80px each) with 4px horizontal padding on both sides.
+  // Inner width = 400 (5 tabs => 80px each) with 6px horizontal padding on both sides.
   act(() => {
-    barView.props.onLayout({nativeEvent: {layout: {width: 408}}});
+    barView.props.onLayout({nativeEvent: {layout: {width: 412}}});
   });
 
   const rendersAfterLayout = onRender.mock.calls.length;
   const getItemOpacity = (index: number) =>
     mockItemOpacityStyleFns.slice(-FIVE_ITEMS.length)[index]().opacity;
 
-  // Start drag over tab 0 (center x = 4 + 40 = 44)
+  // Start drag over tab 0 (center x = 6 + 40 = 46)
   act(() => {
     latestPanBuilder.begin();
-    latestPanBuilder.start({x: 44});
+    latestPanBuilder.start({x: 46});
   });
   const startLens = latestAnimatedStyleFn!();
   expect(getTranslateX(startLens)).toBeCloseTo(0, 5);
@@ -447,9 +447,9 @@ it('tracks finger movement 1:1 without recreating gesture or re-rendering on hov
   expect('backgroundColor' in startLens).toBe(false);
   expect(mockHapticTrigger).not.toHaveBeenCalled();
 
-  // Sub-pixel/mid-tab drag at x = 84 => index unit = 0.5 => translateX = 40px
+  // Sub-pixel/mid-tab drag at x = 86 => index unit = 0.5 => translateX = 40px
   act(() => {
-    latestPanBuilder.update({x: 84});
+    latestPanBuilder.update({x: 86});
   });
   expect(getTranslateX(latestAnimatedStyleFn!())).toBeCloseTo(40, 5);
   expect(mockHapticTrigger).toHaveBeenCalledTimes(1);
@@ -461,9 +461,9 @@ it('tracks finger movement 1:1 without recreating gesture or re-rendering on hov
   expect(getItemOpacity(1)).toBeCloseTo(0.78, 5);
   expect(getItemOpacity(2)).toBeCloseTo(0.56, 5);
 
-  // Continue dragging to tab 2 (center x = 4 + 200 = 204)
+  // Continue dragging to tab 2 (center x = 6 + 200 = 206)
   act(() => {
-    latestPanBuilder.update({x: 204});
+    latestPanBuilder.update({x: 206});
   });
   expect(getTranslateX(latestAnimatedStyleFn!())).toBeCloseTo(160, 5);
   expect(mockHapticTrigger).toHaveBeenCalledTimes(2);
@@ -473,7 +473,7 @@ it('tracks finger movement 1:1 without recreating gesture or re-rendering on hov
 
   // Release on tab 2 => skips duplicate navigation haptic
   act(() => {
-    latestPanBuilder.end({x: 204}, true);
+    latestPanBuilder.end({x: 206}, true);
     latestPanBuilder.finalize({}, true);
   });
   expect(onSelect).toHaveBeenCalledWith(2, {skipHaptic: true});
@@ -543,8 +543,8 @@ it('sizes labels and bubble geometry cleanly for 5-tab and 4-tab layouts', () =>
     node =>
       typeof node.props.onLayout === 'function' && node.type === (View as any),
   );
-  expect(StyleSheet.flatten(bar5.props.style).height).toBe(64);
-  expect(GLASS_BAR_PADDING).toBe(4);
+  expect(StyleSheet.flatten(bar5.props.style).height).toBe(72);
+  expect(GLASS_BAR_PADDING).toBe(6);
 
   const labels5 = tree.root.findAllByType(Text);
   for (const label of labels5) {
@@ -612,8 +612,8 @@ it('hides floating GlassTabBar when keyboard opens and restores when hidden', ()
 });
 
 it('computes positive floating tab bar clearance and defaults context inset to 0', () => {
-  expect(getGlassTabBarClearance(16, true)).toBe(98);
-  expect(getGlassTabBarClearance(0, false)).toBe(80);
+  expect(getGlassTabBarClearance(16, true)).toBe(112);
+  expect(getGlassTabBarClearance(0, false)).toBe(94);
 
   let measured = -1;
   const Reader = () => {

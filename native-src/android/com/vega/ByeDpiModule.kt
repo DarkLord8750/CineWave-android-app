@@ -58,12 +58,12 @@ class ByeDpiModule(reactContext: ReactApplicationContext) :
     fun startByeDpi(customArgs: String?, promise: Promise) {
         CommonProxyServer.executeBackground {
             try {
-                val port = try {
-                    CommonProxyService.startByeDpiInProxyProcess(reactApplicationContext, customArgs)
-                } catch (e: Exception) {
-                    VegaLog.w(TAG, "Failed to start ByeDPI in :proxy, falling back in-process: ${e.message}")
-                    ByeDpiRunner.start(reactApplicationContext, customArgs)
-                }
+                // Run in-process so process death always clears DohOkHttpFactory.byeDpiProxyPort
+                // immediately instead of stranding requests on a dead :proxy port.
+                try {
+                    CommonProxyService.stopByeDpiInProxyProcess(reactApplicationContext)
+                } catch (_: Exception) {}
+                val port = ByeDpiRunner.start(reactApplicationContext, customArgs)
                 currentPort = port
                 DohOkHttpFactory.instance?.byeDpiProxyPort = port
                 flushConnections()

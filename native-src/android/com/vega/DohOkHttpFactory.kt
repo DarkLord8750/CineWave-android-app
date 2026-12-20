@@ -162,15 +162,37 @@ class DohOkHttpFactory(private val cacheDir: File) : OkHttpClientFactory {
                 }
 
                 override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) {
-                    // One failed site is not a dead proxy; WarpModule clears the port when the
-                    // proxy process exits.
-                    VegaLog.w(TAG, "Proxy connection failed for $uri: ${ioe?.message}")
+                    val warpPort = warpProxyPort
+                    val inet = sa as? InetSocketAddress
+                    val isLoopbackWarp = warpPort != null &&
+                        warpPort > 0 &&
+                        inet?.port == warpPort &&
+                        (inet.address?.isLoopbackAddress == true || inet.hostString == "127.0.0.1")
+                    if (isLoopbackWarp && !isLocalPortReachable(warpPort)) {
+                        VegaLog.w(TAG, "Local WARP proxy port $warpPort is unreachable; clearing stale proxy route")
+                        warpProxyPort = null
+                        TorrentModule.updateWarpProxyPort(null)
+                        evictConnections()
+                    } else {
+                        VegaLog.w(TAG, "Proxy connection failed for $uri: ${ioe?.message}")
+                    }
                 }
             })
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .build()
+    }
+
+    internal fun isLocalPortReachable(port: Int, timeoutMs: Int = 150): Boolean {
+        return try {
+            Socket().use { probe ->
+                probe.connect(InetSocketAddress("127.0.0.1", port), timeoutMs)
+                true
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 }
 
@@ -226,9 +248,14 @@ class ByeDpiSocket : Socket() {
             // 1. Connect underlying socket to local ByeDPI proxy
             super.connect(InetSocketAddress("127.0.0.1", byeDpiPort), timeout)
         } catch (e: Exception) {
-            // ByeDpiModule clears the port when the process exits; a failure here must not
-            // silently switch every later connection to direct.
-            VegaLog.w(TAG, "ByeDPI connection failed on port $byeDpiPort: ${e.message}")
+            val factory = DohOkHttpFactory.instance
+            if (factory != null && !factory.isLocalPortReachable(byeDpiPort)) {
+                VegaLog.w(TAG, "Local ByeDPI proxy port $byeDpiPort is unreachable; clearing stale proxy route")
+                factory.byeDpiProxyPort = null
+                factory.evictConnections()
+            } else {
+                VegaLog.w(TAG, "ByeDPI connection failed on port $byeDpiPort: ${e.message}")
+            }
             throw e
         }
 

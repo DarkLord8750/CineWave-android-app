@@ -54,12 +54,13 @@ class WarpModule(reactContext: ReactApplicationContext) :
     fun startWarp(promise: Promise) {
         CommonProxyServer.executeBackground {
             try {
-                val res = try {
-                    CommonProxyService.startWarpInProxyProcess(reactApplicationContext)
-                } catch (e: Exception) {
-                    VegaLog.w(TAG, "Failed to start WARP in :proxy, falling back in-process: ${e.message}")
-                    WarpRunner.start(reactApplicationContext)
-                }
+                // Run in-process (matching pre-6.0.0 behavior) so process death always clears
+                // DohOkHttpFactory.warpProxyPort immediately instead of stranding requests on
+                // a dead :proxy port (ECONNREFUSED 127.0.0.1:<port>).
+                try {
+                    CommonProxyService.stopWarpInProxyProcess(reactApplicationContext)
+                } catch (_: Exception) {}
+                val res = WarpRunner.start(reactApplicationContext)
                 currentPort = res.port
                 DohOkHttpFactory.instance?.warpProxyPort = res.port
                 TorrentModule.updateWarpProxyPort(res.port)

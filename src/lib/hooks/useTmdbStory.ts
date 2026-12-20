@@ -117,9 +117,10 @@ export const getProxyApiUrl = (): string =>
       '',
   ).trim();
 
+import {resolveDefaultTmdbApiKey} from '../tmdbDefaultKey';
+
 export const getTmdbApiKey = (): string =>
-  settingsStorage.getTmdbApiKey() ||
-  String(getEmbeddedAppExtra().tmdbApiKey || '').trim();
+  settingsStorage.getTmdbApiKey() || resolveDefaultTmdbApiKey();
 
 const getPreferredMediaType = (type?: string): TmdbMediaType =>
   type?.toLowerCase() === 'series' || type?.toLowerCase() === 'tv'
@@ -663,8 +664,8 @@ export const fetchStoryData = async (
   }
 
   // Fallback to TMDB if proxy is not configured in env or if proxy failed / no imdbId
-  const envKey = String(getEmbeddedAppExtra().tmdbApiKey || '').trim();
-  if (envKey || userTmdbKey) {
+  const defaultKey = resolveDefaultTmdbApiKey();
+  if (defaultKey || userTmdbKey) {
     return fetchTmdbStory(options);
   }
 

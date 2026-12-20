@@ -256,8 +256,9 @@ export const GlassTabBar = React.memo(function GlassTabBarComponent({
     : GLASS_BAR_HEIGHT_COMPACT;
   const selectionRadius = 999;
   const compactText = items.length >= 5 || windowWidth < 360;
-  const dockBottomPadding = Math.max(insets.bottom, 6);
-  const dockMaxWidth = windowWidth >= 600 ? 640 : undefined;
+  const sideMargin = windowWidth < 360 ? 10 : 16;
+  const dockBottomPadding = Math.max(insets.bottom, 10) + 2;
+  const dockMaxWidth = windowWidth >= 600 ? 480 : undefined;
   const tabWidth =
     barWidth > 0
       ? Math.max(0, barWidth - GLASS_BAR_PADDING * 2) /
@@ -272,9 +273,9 @@ export const GlassTabBar = React.memo(function GlassTabBarComponent({
       style={[
         styles.overlay,
         {
-          paddingBottom: 0,
-          paddingLeft: 0,
-          paddingRight: 0,
+          paddingBottom: dockBottomPadding,
+          paddingLeft: sideMargin,
+          paddingRight: sideMargin,
         },
         subpageStyle,
       ]}>
@@ -282,17 +283,21 @@ export const GlassTabBar = React.memo(function GlassTabBarComponent({
         style={[
           styles.dockShell,
           isLight && styles.lightDockShell,
+          ambientBackdrop && {borderColor: ambientBackdrop.glassBorder},
           {
-            paddingBottom: dockBottomPadding,
+            alignSelf: 'center',
+            borderRadius: 999,
+            maxWidth: dockMaxWidth,
+            width: '100%',
             backgroundColor: reduceTransparency
               ? isLight
                 ? '#F2F2F7'
-                : '#09090B'
+                : '#111114'
               : useBlur && (Platform.OS === 'ios' || blurTarget)
                 ? 'transparent'
                 : isLight
-                  ? 'rgba(248, 248, 250, 0.96)'
-                  : 'rgba(9, 9, 11, 0.94)',
+                  ? 'rgba(248, 248, 250, 0.90)'
+                  : 'rgba(14, 14, 18, 0.86)',
           },
         ]}>
         <GlassTabBarBackdrop
@@ -302,31 +307,14 @@ export const GlassTabBar = React.memo(function GlassTabBarComponent({
           isLight={isLight}
           gradientColors={backdropGradientColors}
         />
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: StyleSheet.hairlineWidth,
-            backgroundColor: isLight
-              ? 'rgba(0, 0, 0, 0.12)'
-              : 'rgba(255, 255, 255, 0.16)',
-          }}
-        />
         <GestureDetector gesture={gesture}>
           <View
             onLayout={onBarLayout}
             style={[
               styles.glassBar,
-              isLight && styles.lightDockShell,
-              ambientBackdrop && {borderColor: ambientBackdrop.glassBorder},
-
               {
                 alignSelf: 'center',
                 height: pillHeight,
-                maxWidth: dockMaxWidth,
                 paddingHorizontal: GLASS_BAR_PADDING,
                 width: '100%',
               },
@@ -409,14 +397,17 @@ const styles = StyleSheet.create({
   dockShell: {
     width: '100%',
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.20)',
     shadowColor: '#000',
-    shadowOffset: {width: 0, height: -4},
-    shadowOpacity: 0.32,
-    shadowRadius: 12,
-    elevation: 12,
+    shadowOffset: {width: 0, height: 10},
+    shadowOpacity: 0.48,
+    shadowRadius: 22,
+    elevation: 16,
   },
   lightDockShell: {
-    shadowOpacity: 0.08,
+    borderColor: 'rgba(20, 20, 24, 0.14)',
+    shadowOpacity: 0.14,
   },
   glassBar: {
     alignItems: 'center',

@@ -1,10 +1,10 @@
 import React from 'react';
 
-export const GLASS_BAR_HEIGHT_WITH_LABELS = 64;
-export const GLASS_BAR_HEIGHT_COMPACT = 52;
-export const GLASS_BAR_BOTTOM_MARGIN = 6;
+export const GLASS_BAR_HEIGHT_WITH_LABELS = 72;
+export const GLASS_BAR_HEIGHT_COMPACT = 60;
+export const GLASS_BAR_BOTTOM_MARGIN = 12;
 export const GLASS_BAR_MIN_BOTTOM_INSET = 10;
-export const GLASS_BAR_PADDING = 4;
+export const GLASS_BAR_PADDING = 6;
 
 export function getGlassTabBarClearance(
   bottomInset: number,

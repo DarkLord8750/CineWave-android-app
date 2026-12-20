@@ -546,20 +546,15 @@ describe('navigation tabs customization', () => {
       tree!.root.findAllByProps({accessibilityLabel: 'Hide Settings tab'}),
     ).toHaveLength(0);
 
-    // Toggle Downloads and Feed hidden
+    // Toggle Downloads hidden (Feed starts hidden by default in CineWave)
     await act(async () => {
       tree!.root
         .findByProps({accessibilityLabel: 'Hide Downloads tab'})
         .props.onPress();
     });
-    await act(async () => {
-      tree!.root
-        .findByProps({accessibilityLabel: 'Hide Feed tab'})
-        .props.onPress();
-    });
     expect(useNavigationPreferencesStore.getState().hiddenNavigationTabs).toEqual([
-      'DownloadsStack',
       'FeedStack',
+      'DownloadsStack',
     ]);
     expect(useNavigationPreferencesStore.getState().hideDownloadsTab).toBe(true);
 

@@ -87,60 +87,54 @@ const HeaderIconButton = ({
   focusRef?: React.RefObject<View | null>;
   onLayout?: () => void;
   preferredFocus?: boolean;
-}) => {
-
-
-  return (
-    <TVFocusable
-      ref={focusRef}
-      onLayout={onLayout}
-      onFocus={() => {
-        if (isTV && focusRef?.current) {
-          const handle = findNodeHandle(focusRef.current);
-          if (handle) useTVNavigationStore.getState().setActiveScreenFocusHandle(handle);
+}) => (
+  <TVFocusable
+    ref={focusRef}
+    onLayout={onLayout}
+    onFocus={() => {
+      if (isTV && focusRef?.current) {
+        const handle = findNodeHandle(focusRef.current);
+        if (handle) {
+          useTVNavigationStore.getState().setActiveScreenFocusHandle(handle);
         }
-      }}
-      hasTVPreferredFocus={isTV && preferredFocus}
-      focusScale={1.1}
-      borderRadius={22}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={{
-        alignItems: 'center',
-        backgroundColor: 'rgba(20, 20, 22, 0.74)',
-        borderColor: 'rgba(255, 255, 255, 0.18)',
-        borderRadius: 22,
-        borderWidth: StyleSheet.hairlineWidth,
-        height: 44,
-        justifyContent: 'center',
-        width: 44,
-      }}>
-      <MaterialCommunityIcons name={icon} size={23} color="#FFFFFF" />
-    </TVFocusable>
-  );
-};
+      }
+    }}
+    hasTVPreferredFocus={isTV && preferredFocus}
+    focusScale={1.08}
+    focusBorderColor="#FFFFFF"
+    borderRadius={22}
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    onPress={onPress}
+    style={styles.headerCircleBtn}>
+    <MaterialCommunityIcons name={icon} size={22} color="#FFFFFF" />
+  </TVFocusable>
+);
 
-const InfoAction = ({
+const InfoActionChip = ({
   icon,
   label,
+  active = false,
   onPress,
   focusRef,
   preferredFocus = false,
 }: {
   icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   label: string;
+  active?: boolean;
   onPress: () => void;
   focusRef?: React.RefObject<View | null>;
   preferredFocus?: boolean;
 }) => {
-  const colors = useM3Colors();
+  const [focused, setFocused] = useState(false);
+  const ink = focused || active ? '#000000' : '#F5F5F7';
 
   return (
     <TVFocusable
       ref={focusRef}
       hasTVPreferredFocus={isTV && preferredFocus}
       onFocus={() => {
+        setFocused(true);
         if (isTV && focusRef?.current) {
           const handle = findNodeHandle(focusRef.current);
           if (handle) {
@@ -148,35 +142,32 @@ const InfoAction = ({
           }
         }
       }}
-      borderRadius={12}
-      focusScale={1.04}
+      onBlur={() => setFocused(false)}
+      borderRadius={999}
+      focusScale={1.05}
+      focusBorderColor="#FFFFFF"
       focusedStyle={{
-        backgroundColor: colors.surfaceContainerHigh ?? 'rgba(255, 255, 255, 0.14)',
+        backgroundColor: '#FFFFFF',
       }}
+      accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={active ? {selected: true} : undefined}
       onPress={onPress}
-      style={{
-        alignItems: 'center',
-        borderCurve: 'continuous',
-        borderRadius: 12,
-        flex: 1,
-        flexDirection: 'row',
-        gap: 6,
-        justifyContent: 'center',
-        minHeight: 44,
-        paddingHorizontal: 8,
-        paddingVertical: 8,
-      }}>
-      <MaterialCommunityIcons name={icon} size={18} color={colors.primary} />
-      <AppText
-        role="labelMediumEmphasized"
-        numberOfLines={1}
-        style={{
-          color: colors.onSurface ?? colors.onBackground,
-          fontWeight: '600',
-        }}>
-        {label}
-      </AppText>
+      style={[styles.actionChip, active && styles.actionChipActive]}>
+      <View style={styles.actionChipInner}>
+        <MaterialCommunityIcons name={icon} size={17} color={ink} />
+        <AppText
+          role="labelMediumEmphasized"
+          numberOfLines={1}
+          style={{
+            color: ink,
+            fontSize: 13,
+            fontWeight: focused || active ? '700' : '600',
+            letterSpacing: -0.1,
+          }}>
+          {label}
+        </AppText>
+      </View>
     </TVFocusable>
   );
 };
@@ -185,7 +176,6 @@ const ContentOverview = ({
   ambientBackdrop,
   headerPoster,
   headerPosterAspectRatio,
-
   genres,
   inLibrary,
   isFollowing = false,
@@ -220,19 +210,20 @@ const ContentOverview = ({
   const insets = useSafeAreaInsets();
   const layout = useResponsiveLayout();
   const backdropHeight = layout.backdropHeight;
-
   const colors = useM3Colors();
   const [logoFailed, setLogoFailed] = useState(false);
+
   const useTwoColumn =
     !isTV && layout.isTablet && layout.isLandscape && Boolean(rightColumn);
   const contentContainerMaxWidth = useTwoColumn
     ? Math.max(
         layout.detailMaxWidth,
-        Math.min(layout.width - layout.horizontalPadding * 2, 1140),
+        Math.min(layout.width - layout.horizontalPadding * 2, 1180),
       )
     : isTV
       ? layout.tvContentMaxWidth
       : layout.detailMaxWidth;
+
   const metadata = useMemo(
     () =>
       normalizeContentTags([year, runtime, ...(genres ?? []), ...(tags ?? [])])
@@ -272,47 +263,39 @@ const ContentOverview = ({
             }}
           />
         ) : null}
+
         {ambientBackdrop ? (
           <AmbientHeroScrim
             backdrop={ambientBackdrop}
             heroHeight={backdropHeight}
           />
         ) : (
-        <LinearGradient
-          colors={[
-            'rgba(0,0,0,0.44)',
-            'rgba(0,0,0,0.06)',
-            'rgba(0,0,0,0.58)',
-            colors.background,
-          ]}
-          locations={[0, 0.28, 0.68, 1]}
-          style={{
-            height: backdropHeight,
-            left: 0,
-            position: 'absolute',
-            right: 0,
-            top: 0,
-          }}
-        />
-        )}
-
-
-        {onOpenMenu && (
-          <View
+          <LinearGradient
+            colors={[
+              'rgba(0,0,0,0.46)',
+              'rgba(0,0,0,0.06)',
+              'rgba(0,0,0,0.52)',
+              'rgba(0,0,0,0.90)',
+              colors.background,
+            ]}
+            locations={[0, 0.24, 0.58, 0.84, 1]}
             style={{
+              height: backdropHeight,
+              left: 0,
               position: 'absolute',
-              right: isTV ? layout.tvOverscanHorizontal : layout.horizontalPadding,
-              top: isTV ? 28 : insets.top + 12,
-              zIndex: 2,
-            }}>
-            <HeaderIconButton icon="dots-vertical" label="More options" onPress={onOpenMenu} preferredFocus={false} />
-          </View>
+              right: 0,
+              top: 0,
+            }}
+          />
         )}
+
         <View
           style={{
             alignItems: 'center',
             flexDirection: 'row',
-            left: isTV ? layout.horizontalPadding : Math.max(12, layout.horizontalPadding - 4),
+            left: isTV
+              ? layout.horizontalPadding
+              : Math.max(12, layout.horizontalPadding - 2),
             position: 'absolute',
             top: isTV ? 28 : insets.top + 12,
             zIndex: 2,
@@ -326,9 +309,25 @@ const ContentOverview = ({
           />
         </View>
 
+        {onOpenMenu ? (
+          <View
+            style={{
+              position: 'absolute',
+              right: isTV ? layout.tvOverscanHorizontal : layout.horizontalPadding,
+              top: isTV ? 28 : insets.top + 12,
+              zIndex: 2,
+            }}>
+            <HeaderIconButton
+              icon="dots-vertical"
+              label="More options"
+              onPress={onOpenMenu}
+            />
+          </View>
+        ) : null}
+
         <View
           style={{
-            bottom: 12,
+            bottom: 14,
             left: layout.horizontalPadding,
             position: 'absolute',
             right: layout.horizontalPadding,
@@ -339,29 +338,26 @@ const ContentOverview = ({
               maxWidth: contentContainerMaxWidth,
               width: '100%',
             }}>
-            <AppText
-              role="labelSmallEmphasized"
-              numberOfLines={1}
-              style={{
-                color: colors.onSurfaceVariant,
-                fontSize: 10.5,
-                fontWeight: '700',
-                letterSpacing: 1.8,
-                marginBottom: 6,
-                textTransform: 'uppercase',
-              }}>
-              {providerName}
-            </AppText>
-            <View
-              style={{
-                alignItems: 'flex-end',
-                flexDirection: 'row',
-                gap: 12,
-                justifyContent: 'space-between',
-              }}>
+            <View style={styles.sourcePill}>
+              <View style={styles.sourceDot} />
+              <AppText
+                role="labelSmallEmphasized"
+                numberOfLines={1}
+                style={styles.sourceText}>
+                {providerName}
+              </AppText>
+            </View>
+
+            <View style={styles.titleRow}>
               <View style={{flex: 1, minWidth: 0}}>
                 {isLoading ? (
-                  <SkeletonLoader show height={34} width={190} marginVertical={0} />
+                  <SkeletonLoader
+                    show
+                    height={36}
+                    width={220}
+                    marginVertical={0}
+                    style={{borderRadius: 10}}
+                  />
                 ) : logo && !logoFailed ? (
                   <Image
                     source={{uri: logo}}
@@ -369,58 +365,56 @@ const ContentOverview = ({
                     resizeMode="contain"
                     resizeMethod="resize"
                     style={
-                      layout.isTablet
-                        ? {alignSelf: 'flex-start', height: 72, width: 260}
-                        : {alignSelf: 'flex-start', height: 58, width: 210}
+                      layout.isTablet || isTV
+                        ? {alignSelf: 'flex-start', height: 74, width: 280}
+                        : {alignSelf: 'flex-start', height: 60, width: 224}
                     }
                   />
                 ) : (
                   <AppText
-                    role="headlineMediumEmphasized"
+                    role="headlineLargeEmphasized"
                     numberOfLines={2}
-                    style={{
-                      color: colors.onBackground,
-                      fontWeight: '800',
-                      letterSpacing: -0.5,
-                    }}>
+                    style={[
+                      styles.heroTitle,
+                      {
+                        color: colors.onBackground,
+                        fontSize: isTV ? 36 : layout.isTablet ? 32 : 28,
+                        lineHeight: isTV ? 42 : layout.isTablet ? 38 : 34,
+                      },
+                    ]}>
                     {title || 'Unknown title'}
                   </AppText>
                 )}
               </View>
-              {normalizedRating ? (
-                <View
-                  style={{
-                    alignItems: 'center',
-                    backgroundColor: 'rgba(20, 20, 22, 0.78)',
-                    borderColor: 'rgba(255, 255, 255, 0.16)',
-                    borderCurve: 'continuous',
-                    borderRadius: 999,
-                    borderWidth: StyleSheet.hairlineWidth,
-                    flexDirection: 'row',
-                    gap: 4,
-                    paddingHorizontal: 10,
-                    paddingVertical: 5,
-                  }}>
-                  <MaterialCommunityIcons name="star" size={14} color="#F5F5F7" />
-                  <AppText
-                    role="labelLargeEmphasized"
-                    style={{color: '#F5F5F7', fontWeight: '700'}}>
-                    {normalizedRating}
-                  </AppText>
-                </View>
-              ) : null}
             </View>
-            {metadata.length > 0 ? (
-              <AppText
-                role="labelMedium"
-                numberOfLines={1}
-                style={{
-                  color: colors.onSurfaceVariant,
-                  letterSpacing: 0.2,
-                  marginTop: 6,
-                }}>
-                {metadata.join('  •  ')}
-              </AppText>
+
+            {normalizedRating || metadata.length > 0 ? (
+              <View style={styles.metaRow}>
+                {normalizedRating ? (
+                  <View style={styles.ratingBadge}>
+                    <MaterialCommunityIcons
+                      name="star"
+                      size={13}
+                      color="#FFFFFF"
+                    />
+                    <AppText
+                      role="labelMediumEmphasized"
+                      style={styles.ratingText}>
+                      {normalizedRating}
+                    </AppText>
+                  </View>
+                ) : null}
+                {metadata.map(item => (
+                  <View key={item} style={styles.metaChip}>
+                    <AppText
+                      role="labelSmallEmphasized"
+                      numberOfLines={1}
+                      style={styles.metaChipText}>
+                      {item}
+                    </AppText>
+                  </View>
+                ))}
+              </View>
             ) : null}
           </View>
         </View>
@@ -430,25 +424,49 @@ const ContentOverview = ({
         style={{
           backgroundColor: ambientBackdrop ? 'transparent' : colors.background,
           paddingHorizontal: layout.horizontalPadding,
-          paddingTop: useTwoColumn ? 10 : 4,
+          paddingTop: useTwoColumn ? 12 : 8,
         }}>
         <View
           style={{
             alignItems: useTwoColumn ? 'flex-start' : 'stretch',
             alignSelf: 'center',
             flexDirection: useTwoColumn ? 'row' : 'column',
-            gap: useTwoColumn ? 28 : 0,
+            gap: useTwoColumn ? 32 : 0,
             maxWidth: contentContainerMaxWidth,
             width: '100%',
           }}>
           <View style={useTwoColumn ? {flex: 0.42, minWidth: 0} : undefined}>
             {synopsisLoading ? (
-              <View style={{gap: 6, marginTop: 4, maxWidth: isTV ? 820 : undefined}}>
-                <SkeletonLoader show height={16} width="100%" marginVertical={0} />
-                <SkeletonLoader show height={16} width="88%" marginVertical={0} />
+              <View
+                style={{
+                  gap: 8,
+                  marginTop: 4,
+                  maxWidth: isTV ? 820 : 680,
+                }}>
+                <SkeletonLoader
+                  show
+                  height={15}
+                  width="100%"
+                  marginVertical={0}
+                  style={{borderRadius: 6}}
+                />
+                <SkeletonLoader
+                  show
+                  height={15}
+                  width="90%"
+                  marginVertical={0}
+                  style={{borderRadius: 6}}
+                />
+                <SkeletonLoader
+                  show
+                  height={15}
+                  width="64%"
+                  marginVertical={0}
+                  style={{borderRadius: 6}}
+                />
               </View>
             ) : (
-              <View style={{maxWidth: isTV ? 820 : undefined}}>
+              <View style={{maxWidth: isTV ? 820 : 680}}>
                 <SynopsisText
                   synopsis={synopsis}
                   expanded={readMore}
@@ -459,67 +477,182 @@ const ContentOverview = ({
 
             <FocusGuide
               trapFocusRight={true}
-              style={{
-                backgroundColor: colors.surfaceContainerLow ?? 'rgba(255, 255, 255, 0.05)',
-                borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.10)',
-                borderCurve: 'continuous',
-                borderRadius: 14,
-                borderWidth: StyleSheet.hairlineWidth,
-                flexDirection: 'row',
-                marginTop: 14,
-                padding: 4,
-              }}>
+              style={styles.actionsRow}>
               {onFollowShow ? (
-                <InfoAction
+                <InfoActionChip
                   icon={isFollowing ? 'bell-ring' : 'bell-plus-outline'}
                   label={isFollowing ? 'Following' : 'Follow'}
+                  active={isFollowing}
                   onPress={onFollowShow}
                 />
               ) : null}
               {onTrack ? (
-                <InfoAction
+                <InfoActionChip
                   icon={isTracked ? 'check-circle' : 'bookmark-multiple-outline'}
                   label={trackingLabel || 'Track'}
+                  active={isTracked}
                   onPress={onTrack}
                 />
               ) : null}
               {showSearchInline && onSearchTitle ? (
-                <InfoAction icon="magnify" label="Search" onPress={onSearchTitle} />
+                <InfoActionChip
+                  icon="magnify"
+                  label="Search"
+                  onPress={onSearchTitle}
+                />
               ) : null}
               {onOpenWeb ? (
-                <InfoAction icon="web" label="Web" onPress={onOpenWeb} />
+                <InfoActionChip
+                  icon="web"
+                  label="Web"
+                  onPress={onOpenWeb}
+                />
               ) : null}
               {onOpenStory ? (
-                <InfoAction
-                  icon="book-open-page-variant-outline"
+                <InfoActionChip
+                  icon="compass-outline"
                   label="Explore"
                   focusRef={exploreRef}
                   onPress={onOpenStory}
                 />
               ) : trimmedTrailerUrl ? (
-                <InfoAction
+                <InfoActionChip
                   icon="movie-play-outline"
                   label="Trailer"
                   onPress={() => Linking.openURL(trimmedTrailerUrl)}
                 />
               ) : null}
-              <InfoAction
+              <InfoActionChip
                 icon={inLibrary ? 'bookmark-check' : 'bookmark-plus-outline'}
                 label={inLibrary ? 'Saved' : 'Save'}
+                active={inLibrary}
                 onPress={onToggleLibrary}
               />
             </FocusGuide>
           </View>
+
           {useTwoColumn ? (
             <View style={{flex: 0.58, minWidth: 0, paddingTop: 2}}>
               {rightColumn}
             </View>
           ) : null}
         </View>
-
       </View>
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  headerCircleBtn: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(14, 14, 18, 0.72)',
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  sourcePill: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(18, 18, 22, 0.68)',
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  sourceDot: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 2.5,
+    height: 5,
+    opacity: 0.85,
+    width: 5,
+  },
+  sourceText: {
+    color: 'rgba(245, 245, 247, 0.88)',
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+    textTransform: 'uppercase',
+  },
+  titleRow: {
+    alignItems: 'flex-end',
+    flexDirection: 'row',
+    gap: 12,
+    justifyContent: 'space-between',
+  },
+  heroTitle: {
+    fontWeight: '800',
+    letterSpacing: -0.7,
+  },
+  metaRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 10,
+  },
+  ratingBadge: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderColor: 'rgba(255, 255, 255, 0.24)',
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  ratingText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  metaChip: {
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  metaChipText: {
+    color: 'rgba(245, 245, 247, 0.82)',
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 16,
+    marginBottom: 6,
+  },
+  actionChip: {
+    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderCurve: 'continuous',
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'center',
+    minHeight: 42,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
+  },
+  actionChipActive: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
+  },
+  actionChipInner: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+});
 
 export default ContentOverview;

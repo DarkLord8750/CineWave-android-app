@@ -75,9 +75,39 @@ const TmdbApiKeyPreference = ({draft}: {draft?: {
             lineHeight: 19,
             marginTop: 4,
           }}>
-          A custom TMDB API v3 key takes priority over the key bundled with
-          CineWave. Clear it to return to the default.
+          Add your own TMDB API v3 key to override CineWave’s built-in default.
+          Clear it anytime to revert to the default.
         </AppText>
+        <View
+          style={{
+            alignSelf: 'flex-start',
+            backgroundColor: savedKey
+              ? 'rgba(255, 255, 255, 0.12)'
+              : 'rgba(255, 255, 255, 0.06)',
+            borderColor: 'rgba(255, 255, 255, 0.14)',
+            borderRadius: 999,
+            borderWidth: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            marginTop: 10,
+            paddingHorizontal: 10,
+            paddingVertical: 4,
+          }}>
+          <View
+            style={{
+              width: 6,
+              height: 6,
+              borderRadius: 3,
+              backgroundColor: savedKey ? '#FFFFFF' : 'rgba(255, 255, 255, 0.65)',
+            }}
+          />
+          <AppText
+            role="labelSmallEmphasized"
+            style={{color: colors.onSurfaceVariant, fontSize: 11}}>
+            {savedKey ? 'Using your custom key' : 'Built-in default active'}
+          </AppText>
+        </View>
 
         <View
           style={{

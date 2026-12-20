@@ -1,12 +1,7 @@
-import {
-  ContainedLoadingIndicator,
-  Host,
-  LoadingIndicator as NativeLoadingIndicator,
-} from '@expo/ui/jetpack-compose';
-import { size } from '@expo/ui/jetpack-compose/modifiers';
 import React from 'react';
-import { View, ViewStyle } from 'react-native';
-import { useM3Colors, useM3HostTheme } from '../../theme/M3PaletteContext';
+import {View, type ViewStyle} from 'react-native';
+import {useM3Colors} from '../../theme/M3PaletteContext';
+import StreamLoader from './StreamLoader';
 
 interface LoadingIndicatorProps {
   contained?: boolean;
@@ -15,18 +10,46 @@ interface LoadingIndicatorProps {
   style?: ViewStyle;
 }
 
+/**
+ * Unified modern monochrome arc spinner used across all CineWave screens,
+ * sheets, and dialogs (replacing the legacy Jetpack Compose wavy blob).
+ */
 const LoadingIndicator = ({
   contained = false,
-  size: indicatorSize = 45,
+  size: indicatorSize = 38,
   color,
   style,
 }: LoadingIndicatorProps) => {
   const colors = useM3Colors();
-  const hostTheme = useM3HostTheme();
-  const indicatorColor = color || colors.primary;
-  const Indicator = contained
-    ? ContainedLoadingIndicator
-    : NativeLoadingIndicator;
+  const indicatorColor = color || colors.primary || '#FFFFFF';
+
+  if (contained) {
+    const outer = indicatorSize + 20;
+    return (
+      <View
+        collapsable={false}
+        style={[
+          {
+            alignItems: 'center',
+            alignSelf: 'center',
+            backgroundColor: 'rgba(20, 20, 24, 0.72)',
+            borderColor: 'rgba(255, 255, 255, 0.14)',
+            borderRadius: outer / 2,
+            borderWidth: 1,
+            height: outer,
+            justifyContent: 'center',
+            width: outer,
+          },
+          style,
+        ]}>
+        <StreamLoader
+          size={Math.max(18, Math.round(indicatorSize * 0.78))}
+          color={indicatorColor}
+          trackColor="rgba(255, 255, 255, 0.14)"
+        />
+      </View>
+    );
+  }
 
   return (
     <View
@@ -41,16 +64,11 @@ const LoadingIndicator = ({
         },
         style,
       ]}>
-      <Host
-        matchContents
-        {...hostTheme}
-        style={{ height: indicatorSize, width: indicatorSize }}>
-        <Indicator
-          color={indicatorColor}
-          containerColor={contained ? colors.primaryContainer : undefined}
-          modifiers={[size(indicatorSize, indicatorSize)]}
-        />
-      </Host>
+      <StreamLoader
+        size={indicatorSize}
+        color={indicatorColor}
+        trackColor="rgba(255, 255, 255, 0.14)"
+      />
     </View>
   );
 };

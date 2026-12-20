@@ -528,6 +528,7 @@ const Home = ({navigation}: Props) => {
           isDrawerOpen={isTV ? isDrawerOpen : drawerSceneActive}
           isVisible={heroVisible && !searchOpen}
           onOpenDrawer={openDrawer}
+          onOpenSwitcher={openSwitcher}
         />
         {showContinueWatching && <ContinueWatching />}
       </>
@@ -537,6 +538,7 @@ const Home = ({navigation}: Props) => {
       heroVisible,
       isDrawerOpen,
       openDrawer,
+      openSwitcher,
       pinned,
       searchOpen,
       showContinueWatching,
