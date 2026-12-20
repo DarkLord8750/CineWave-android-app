@@ -14,6 +14,8 @@ export interface UpdateInfo {
 class UpdateProvidersService {
   private isUpdating = false;
   private updateCheckInterval: NodeJS.Timeout | null = null;
+  private initialCheckTimeout: NodeJS.Timeout | null = null;
+  private readonly initialCheckDelayMs = 12 * 1000;
   private readonly updateCheckIntervalMs = 6 * 60 * 60 * 1000;
 
   private ensureInstalledProvidersHaveSource(
@@ -255,14 +257,15 @@ class UpdateProvidersService {
    * Start automatic update checking
    */
   startAutomaticUpdateCheck(): void {
-    if (this.updateCheckInterval) {
-      clearInterval(this.updateCheckInterval);
-    }
+    this.stopAutomaticUpdateCheck();
 
-    // Check immediately.
-    this.checkForUpdatesAndAutoUpdate().catch(error => {
-      console.warn('Automatic provider update check failed:', error);
-    });
+    // Defer the initial network sweep so cold-start home feeds load uncontended.
+    this.initialCheckTimeout = setTimeout(() => {
+      this.initialCheckTimeout = null;
+      this.checkForUpdatesAndAutoUpdate().catch(error => {
+        console.warn('Automatic provider update check failed:', error);
+      });
+    }, this.initialCheckDelayMs);
 
     // Continue checking periodically in the background.
     this.updateCheckInterval = setInterval(() => {
@@ -276,6 +279,10 @@ class UpdateProvidersService {
    * Stop automatic update checking
    */
   stopAutomaticUpdateCheck(): void {
+    if (this.initialCheckTimeout) {
+      clearTimeout(this.initialCheckTimeout);
+      this.initialCheckTimeout = null;
+    }
     if (this.updateCheckInterval) {
       clearInterval(this.updateCheckInterval);
       this.updateCheckInterval = null;

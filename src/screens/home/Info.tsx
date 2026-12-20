@@ -421,6 +421,36 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
     hasExploreOrTrailer: hasStory || Boolean(trimmedTrailerUrl),
   });
 
+  const useTwoColumnDetails = !isTV && layout.isTablet && layout.isLandscape;
+  const detailsBodyContent =
+    isLoading && !info ? (
+      <View style={{gap: 12}}>
+        <SkeletonLoader show height={28} width={120} />
+        <SkeletonLoader show height={72} width="100%" />
+      </View>
+    ) : localTitle ? (
+      <LocalEpisodeList title={localTitle} />
+    ) : (
+      <SeasonList
+        refreshing={refreshing}
+        refreshVersion={refreshVersion}
+        providerValue={providerValue}
+        LinkList={filteredLinkList}
+        poster={{
+          logo: displayLogo,
+          poster: posterImage,
+          background: backgroundImage,
+        }}
+        type={info?.type || 'series'}
+        metaTitle={displayTitle}
+        imdbId={info?.imdbId}
+        synopsis={synopsis}
+        routeParams={route.params}
+        quickDownload={info?.quickDownload}
+        onActiveSeasonChange={handleActiveSeasonChange}
+      />
+    );
+
   return (
     <QueryErrorBoundary>
       <M3PaletteContext.Provider value={detailColors}>
@@ -494,48 +524,25 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
                   title={displayTitle}
                   trailerUrl={trimmedTrailerUrl}
                   year={meta?.year}
+                  rightColumn={useTwoColumnDetails ? detailsBodyContent : undefined}
                 />
-                <View
-                  style={{
-                    backgroundColor: detailColors.background,
-                    paddingHorizontal: layout.horizontalPadding,
-                    paddingTop: 14,
-                  }}>
+                {!useTwoColumnDetails ? (
                   <View
                     style={{
-                      alignSelf: 'center',
-                      maxWidth: isTV ? layout.tvContentMaxWidth : layout.detailMaxWidth,
-                      width: '100%',
+                      backgroundColor: detailColors.background,
+                      paddingHorizontal: layout.horizontalPadding,
+                      paddingTop: 14,
                     }}>
-                    {isLoading && !info ? (
-                      <View style={{gap: 12}}>
-                        <SkeletonLoader show height={28} width={120} />
-                        <SkeletonLoader show height={72} width="100%" />
-                      </View>
-                    ) : localTitle ? (
-                      <LocalEpisodeList title={localTitle} />
-                    ) : (
-                      <SeasonList
-                        refreshing={refreshing}
-                        refreshVersion={refreshVersion}
-                        providerValue={providerValue}
-                        LinkList={filteredLinkList}
-                        poster={{
-                          logo: displayLogo,
-                          poster: posterImage,
-                          background: backgroundImage,
-                        }}
-                        type={info?.type || 'series'}
-                        metaTitle={displayTitle}
-                        imdbId={info?.imdbId}
-                        synopsis={synopsis}
-                        routeParams={route.params}
-                        quickDownload={info?.quickDownload}
-                        onActiveSeasonChange={handleActiveSeasonChange}
-                      />
-                    )}
+                    <View
+                      style={{
+                        alignSelf: 'center',
+                        maxWidth: isTV ? layout.tvContentMaxWidth : layout.detailMaxWidth,
+                        width: '100%',
+                      }}>
+                      {detailsBodyContent}
+                    </View>
                   </View>
-                </View>
+                ) : null}
               </>
             }
             ListFooterComponent={

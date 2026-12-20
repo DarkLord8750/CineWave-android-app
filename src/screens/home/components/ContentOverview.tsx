@@ -64,6 +64,8 @@ interface ContentOverviewProps {
   title?: string;
   trailerUrl?: string;
   year?: string;
+  /** Optional right-column content (episodes/streams) for wide tablet landscape layouts. */
+  rightColumn?: React.ReactNode;
 }
 
 const HeaderIconButton = ({
@@ -196,12 +198,23 @@ const ContentOverview = ({
   title,
   trailerUrl,
   year,
+  rightColumn,
 }: ContentOverviewProps) => {
   const insets = useSafeAreaInsets();
   const layout = useResponsiveLayout();
   const backdropHeight = layout.backdropHeight;
   const colors = useM3Colors();
   const [logoFailed, setLogoFailed] = useState(false);
+  const useTwoColumn =
+    !isTV && layout.isTablet && layout.isLandscape && Boolean(rightColumn);
+  const contentContainerMaxWidth = useTwoColumn
+    ? Math.max(
+        layout.detailMaxWidth,
+        Math.min(layout.width - layout.horizontalPadding * 2, 1140),
+      )
+    : isTV
+      ? layout.tvContentMaxWidth
+      : layout.detailMaxWidth;
   const metadata = useMemo(
     () =>
       normalizeContentTags([year, runtime, ...(genres ?? []), ...(tags ?? [])])
@@ -286,7 +299,7 @@ const ContentOverview = ({
           <View
             style={{
               alignSelf: 'center',
-              maxWidth: isTV ? layout.tvContentMaxWidth : layout.detailMaxWidth,
+              maxWidth: contentContainerMaxWidth,
               width: '100%',
             }}>
             <AppText
@@ -380,74 +393,84 @@ const ContentOverview = ({
         style={{
           backgroundColor: colors.background,
           paddingHorizontal: layout.horizontalPadding,
-          paddingTop: 4,
+          paddingTop: useTwoColumn ? 10 : 4,
         }}>
         <View
           style={{
+            alignItems: useTwoColumn ? 'flex-start' : 'stretch',
             alignSelf: 'center',
-            maxWidth: isTV ? layout.tvContentMaxWidth : layout.detailMaxWidth,
+            flexDirection: useTwoColumn ? 'row' : 'column',
+            gap: useTwoColumn ? 28 : 0,
+            maxWidth: contentContainerMaxWidth,
             width: '100%',
           }}>
-          {synopsisLoading ? (
-            <View style={{gap: 6, marginTop: 4, maxWidth: isTV ? 820 : undefined}}>
-              <SkeletonLoader show height={16} width="100%" marginVertical={0} />
-              <SkeletonLoader show height={16} width="88%" marginVertical={0} />
-            </View>
-          ) : (
-            <View style={{maxWidth: isTV ? 820 : undefined}}>
-              <SynopsisText
-                synopsis={synopsis}
-                expanded={readMore}
-                onToggle={onToggleSynopsis}
-              />
-            </View>
-          )}
+          <View style={useTwoColumn ? {flex: 0.42, minWidth: 0} : undefined}>
+            {synopsisLoading ? (
+              <View style={{gap: 6, marginTop: 4, maxWidth: isTV ? 820 : undefined}}>
+                <SkeletonLoader show height={16} width="100%" marginVertical={0} />
+                <SkeletonLoader show height={16} width="88%" marginVertical={0} />
+              </View>
+            ) : (
+              <View style={{maxWidth: isTV ? 820 : undefined}}>
+                <SynopsisText
+                  synopsis={synopsis}
+                  expanded={readMore}
+                  onToggle={onToggleSynopsis}
+                />
+              </View>
+            )}
 
-          <FocusGuide
-            trapFocusRight={true}
-            style={{
-              backgroundColor: colors.surfaceContainerLow ?? 'rgba(255, 255, 255, 0.05)',
-              borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.10)',
-              borderCurve: 'continuous',
-              borderRadius: 14,
-              borderWidth: StyleSheet.hairlineWidth,
-              flexDirection: 'row',
-              marginTop: 14,
-              padding: 4,
-            }}>
-            {onFollowShow ? (
+            <FocusGuide
+              trapFocusRight={true}
+              style={{
+                backgroundColor: colors.surfaceContainerLow ?? 'rgba(255, 255, 255, 0.05)',
+                borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.10)',
+                borderCurve: 'continuous',
+                borderRadius: 14,
+                borderWidth: StyleSheet.hairlineWidth,
+                flexDirection: 'row',
+                marginTop: 14,
+                padding: 4,
+              }}>
+              {onFollowShow ? (
+                <InfoAction
+                  icon={isFollowing ? 'bell-ring' : 'bell-plus-outline'}
+                  label={isFollowing ? 'Following' : 'Follow'}
+                  onPress={onFollowShow}
+                />
+              ) : null}
+              {showSearchInline && onSearchTitle ? (
+                <InfoAction icon="magnify" label="Search" onPress={onSearchTitle} />
+              ) : null}
+              {onOpenWeb ? (
+                <InfoAction icon="web" label="Web" onPress={onOpenWeb} />
+              ) : null}
+              {onOpenStory ? (
+                <InfoAction
+                  icon="book-open-page-variant-outline"
+                  label="Explore"
+                  focusRef={exploreRef}
+                  onPress={onOpenStory}
+                />
+              ) : trimmedTrailerUrl ? (
+                <InfoAction
+                  icon="movie-play-outline"
+                  label="Trailer"
+                  onPress={() => Linking.openURL(trimmedTrailerUrl)}
+                />
+              ) : null}
               <InfoAction
-                icon={isFollowing ? 'bell-ring' : 'bell-plus-outline'}
-                label={isFollowing ? 'Following' : 'Follow'}
-                onPress={onFollowShow}
+                icon={inLibrary ? 'bookmark-check' : 'bookmark-plus-outline'}
+                label={inLibrary ? 'Saved' : 'Save'}
+                onPress={onToggleLibrary}
               />
-            ) : null}
-            {showSearchInline && onSearchTitle ? (
-              <InfoAction icon="magnify" label="Search" onPress={onSearchTitle} />
-            ) : null}
-            {onOpenWeb ? (
-              <InfoAction icon="web" label="Web" onPress={onOpenWeb} />
-            ) : null}
-            {onOpenStory ? (
-              <InfoAction
-                icon="book-open-page-variant-outline"
-                label="Explore"
-                focusRef={exploreRef}
-                onPress={onOpenStory}
-              />
-            ) : trimmedTrailerUrl ? (
-              <InfoAction
-                icon="movie-play-outline"
-                label="Trailer"
-                onPress={() => Linking.openURL(trimmedTrailerUrl)}
-              />
-            ) : null}
-            <InfoAction
-              icon={inLibrary ? 'bookmark-check' : 'bookmark-plus-outline'}
-              label={inLibrary ? 'Saved' : 'Save'}
-              onPress={onToggleLibrary}
-            />
-          </FocusGuide>
+            </FocusGuide>
+          </View>
+          {useTwoColumn ? (
+            <View style={{flex: 0.58, minWidth: 0, paddingTop: 2}}>
+              {rightColumn}
+            </View>
+          ) : null}
         </View>
       </View>
     </View>

@@ -32,7 +32,7 @@ export const DEFAULT_PROVIDER_EXTENSIONS: ProviderExtension[] = [
   {
     display_name: 'Castle TV',
     value: 'castle',
-    version: '1.0',
+    version: '1.2',
     icon: 'https://cdn.jsdelivr.net/gh/Zenda-Cross/vega-providers@main/assets/castle.png',
     type: 'global',
     disabled: false,
@@ -45,7 +45,7 @@ export const DEFAULT_PROVIDER_EXTENSIONS: ProviderExtension[] = [
   {
     display_name: 'MovieBox Web',
     value: 'movieBoxWeb',
-    version: '2.5',
+    version: '2.15',
     icon: 'https://cdn.jsdelivr.net/gh/Zenda-Cross/vega-providers@main/assets/movieBoxWeb.png',
     type: 'global',
     disabled: false,
@@ -58,7 +58,7 @@ export const DEFAULT_PROVIDER_EXTENSIONS: ProviderExtension[] = [
   {
     display_name: 'NetflixMirror',
     value: 'netflixMirror',
-    version: '2.12',
+    version: '2.13',
     icon: 'https://cdn.jsdelivr.net/gh/Zenda-Cross/vega-providers@main/assets/netflixMirror.webp',
     type: 'global',
     disabled: false,
@@ -72,7 +72,7 @@ export const DEFAULT_PROVIDER_EXTENSIONS: ProviderExtension[] = [
   {
     display_name: 'DisneyMirror',
     value: 'disneyMirror',
-    version: '2.3',
+    version: '2.4',
     icon: 'https://cdn.jsdelivr.net/gh/Zenda-Cross/vega-providers@main/assets/disneyMirror.webp',
     type: 'global',
     disabled: false,
@@ -86,7 +86,7 @@ export const DEFAULT_PROVIDER_EXTENSIONS: ProviderExtension[] = [
   {
     display_name: 'PrimeMirror',
     value: 'primeMirror',
-    version: '2.11',
+    version: '2.12',
     icon: 'https://cdn.jsdelivr.net/gh/Zenda-Cross/vega-providers@main/assets/primeMirror.webp',
     type: 'global',
     disabled: false,
@@ -100,7 +100,7 @@ export const DEFAULT_PROVIDER_EXTENSIONS: ProviderExtension[] = [
   {
     display_name: 'HdHub4u',
     value: 'hdhub4u',
-    version: '2.27',
+    version: '2.30',
     icon: 'https://cdn.jsdelivr.net/gh/Zenda-Cross/vega-providers@main/assets/hdhub4u.png',
     type: 'global',
     disabled: false,
@@ -114,7 +114,7 @@ export const DEFAULT_PROVIDER_EXTENSIONS: ProviderExtension[] = [
   {
     display_name: '4khdHub',
     value: '4khdhub',
-    version: '2.20',
+    version: '2.21',
     icon: 'https://cdn.jsdelivr.net/gh/Zenda-Cross/vega-providers@main/assets/4khdhub.png',
     type: 'global',
     disabled: false,

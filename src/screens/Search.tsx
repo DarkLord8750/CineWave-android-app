@@ -40,7 +40,7 @@ const SearchResultItem = memo(
       <View style={{paddingHorizontal: 16, paddingVertical: 5}}>
         <TVFocusable
           onPress={handlePress}
-          borderRadius={20}
+          borderRadius={14}
           focusScale={1}
           showFocusBorder={true}
           focusedStyle={{
@@ -51,7 +51,7 @@ const SearchResultItem = memo(
           style={{
             backgroundColor: colors.surfaceContainerLow,
             borderColor: colors.outlineVariant ?? 'rgba(255, 255, 255, 0.09)',
-            borderRadius: 16,
+            borderRadius: 14,
             borderWidth: 1,
             padding: 14,
           }}>

@@ -267,15 +267,11 @@ const StreamingTabBar = ({
   const {width: windowWidth} = useWindowDimensions();
   // Only Android TV keeps a left navigation rail; phones and tablets use the bottom navbar.
   const isNavigationRail = isTV;
-  const glassEnabled = useNavigationPreferencesStore(
-    state => state.glassTabBar,
-  );
+  const glassEnabled = useNavigationPreferencesStore(s => s.glassTabBar);
   const hideGlassTabBarInSubpages = useNavigationPreferencesStore(
-    state => state.hideGlassTabBarInSubpages,
+    s => s.hideGlassTabBarInSubpages,
   );
-  const showLabels = useNavigationPreferencesStore(
-    state => state.showTabBarLabels,
-  );
+  const showLabels = useNavigationPreferencesStore(s => s.showTabBarLabels);
   const glass = glassEnabled && !isNavigationRail;
   const bottomBarPadding = Math.max(insets.bottom, 8);
   const activeTabKey = state.routes[state.index]?.key ?? null;

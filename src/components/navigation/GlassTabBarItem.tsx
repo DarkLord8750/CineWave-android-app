@@ -27,7 +27,7 @@ interface GlassTabBarItemProps {
   onSelect: (index: number, options?: {skipHaptic?: boolean}) => boolean;
 }
 
-export const GlassTabBarItem = React.memo(function GlassTabBarItem({
+export const GlassTabBarItem = React.memo(function GlassTabBarItemComponent({
   item,
   index,
   isFocused,

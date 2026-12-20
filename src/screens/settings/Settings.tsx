@@ -5,6 +5,7 @@ import {useBrowsingProvider, useVisibleInstalledProviders} from '../../lib/hooks
 import {
   View,
   ScrollView,
+  Pressable,
   findNodeHandle,
   Keyboard,
   Platform,
@@ -35,7 +36,13 @@ function ProviderItemContent({
 }) {
   return (
     <View className="flex-col items-center justify-center h-full p-3">
-      <RenderProviderFlagIcon type={item.type} />
+      <ProviderIcon
+        uri={item.icon}
+        name={item.display_name}
+        size={28}
+        background={isSelected ? colors.primary : colors.surfaceContainerLow}
+        color={isSelected ? colors.onPrimary : colors.onSurface}
+      />
       {item.adult === true && (
         <View style={{position: 'absolute', left: 4, top: 6}}>
           <ProviderAdultBadge />
@@ -46,7 +53,7 @@ function ProviderItemContent({
         role="labelMediumEmphasized"
         style={{
           color: isSelected ? colors.onSecondaryContainer : colors.onSurface,
-          marginTop: 9,
+          marginTop: 7,
           textAlign: 'center',
         }}>
         {item.display_name}
@@ -130,29 +137,57 @@ const MobileProviderItem = ({
   colors,
   onSelect,
 }: ProviderItemProps) => (
-  <View
-    style={{
-      height: 84,
-      marginRight: 12,
-      width: 132,
-    }}>
-    <TVFocusable
-      onPress={() => onSelect(item)}
-      borderRadius={20}
-      style={{
-        flex: 1,
-        backgroundColor: isSelected ? colors.secondaryContainer : colors.surfaceContainerHigh,
-        borderColor: isSelected ? colors.primary : colors.outlineVariant,
-        borderRadius: 20,
-        borderWidth: isSelected ? 2 : 1,
-      }}>
-      <ProviderItemContent
-        item={item}
-        isSelected={isSelected}
-        colors={colors}
-      />
-    </TVFocusable>
-  </View>
+  <Pressable
+    accessibilityRole="button"
+    accessibilityState={{selected: isSelected}}
+    onPress={() => onSelect(item)}
+    style={{marginRight: 10}}>
+    {({pressed}) => (
+      <View
+        style={{
+          minWidth: 106,
+          height: 46,
+          paddingHorizontal: 14,
+          borderRadius: 14,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+          backgroundColor: isSelected
+            ? colors.secondaryContainer
+            : pressed
+              ? colors.surfaceContainerHigh
+              : colors.surfaceContainerLow,
+          borderWidth: isSelected ? 1.5 : 1,
+          borderColor: isSelected ? colors.primary : colors.outlineVariant,
+        }}>
+        <ProviderIcon
+          uri={item.icon}
+          name={item.display_name}
+          size={22}
+          background={isSelected ? colors.primary : colors.surfaceContainerHigh}
+          color={isSelected ? colors.onPrimary : colors.onSurface}
+        />
+        <AppText
+          numberOfLines={1}
+          role="labelLarge"
+          style={{
+            color: isSelected ? colors.onSecondaryContainer : colors.onSurface,
+            fontWeight: isSelected ? '700' : '500',
+          }}>
+          {item.display_name}
+        </AppText>
+        {item.adult === true ? <ProviderAdultBadge /> : null}
+        {isSelected ? (
+          <MaterialIcons
+            name="check-circle"
+            size={16}
+            color={colors.primary}
+          />
+        ) : null}
+      </View>
+    )}
+  </Pressable>
 );
 
 const ProviderItem = React.memo(isTV ? TVProviderItem : MobileProviderItem);
@@ -174,7 +209,7 @@ import {
   useIsFocused,
   useNavigation,
 } from '@react-navigation/native';
-import RenderProviderFlagIcon from '../../components/RenderProviderFLagIcon';
+import ProviderIcon from '../../components/ProviderIcon';
 import useNavigationPreferencesStore from '../../lib/zustand/navigationPreferencesStore';
 import useFollowedShowsStore from '../../lib/zustand/followedShowsStore';
 import {getEpisodeUpdateIntervalLabel} from '../../lib/storage/FollowedShowsStorage';
@@ -474,19 +509,48 @@ const Settings = ({navigation}: Props) => {
             ) : (
               <>
                 <View className="mb-6">
-                  <AppText
-                    role="labelLarge"
-                    className="mb-3"
-                    style={{color: colors.onSurfaceVariant}}>
-                    Content Provider
-                  </AppText>
                   <View
                     style={{
-                      backgroundColor: colors.surfaceContainerLow,
-                      borderRadius: 24,
-                      height: 116,
-                      justifyContent: 'center',
+                      marginBottom: 8,
+                      paddingHorizontal: isTV ? 4 : 14,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
                     }}>
+                    <AppText
+                      role={isTV ? 'labelLarge' : 'labelMedium'}
+                      style={{
+                        color: colors.onSurfaceVariant,
+                        textTransform: isTV ? 'none' : 'uppercase',
+                        letterSpacing: isTV ? 0 : 0.5,
+                        fontWeight: '600',
+                      }}>
+                      Content Provider
+                    </AppText>
+                    {!isTV ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => navigation.navigate('Extensions')}
+                        hitSlop={8}>
+                        <AppText
+                          role="labelLarge"
+                          style={{color: colors.primary, fontWeight: '600'}}>
+                          Manage ›
+                        </AppText>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  <View
+                    style={
+                      isTV
+                        ? {
+                            backgroundColor: colors.surfaceContainerLow,
+                            borderRadius: 24,
+                            height: 116,
+                            justifyContent: 'center',
+                          }
+                        : undefined
+                    }>
                     <ScrollView
                       horizontal
                       nestedScrollEnabled
@@ -496,7 +560,8 @@ const Settings = ({navigation}: Props) => {
                       style={{flexGrow: 0}}
                       contentContainerStyle={{
                         alignItems: 'center',
-                        paddingHorizontal: 10,
+                        paddingHorizontal: isTV ? 10 : 2,
+                        paddingVertical: isTV ? 0 : 4,
                       }}>
                       <View style={{flexDirection: 'row', alignItems: 'center'}}>
                         {providersList}
@@ -504,7 +569,10 @@ const Settings = ({navigation}: Props) => {
                       {installedProviders.length === 0 && (
                         <AppText
                           role="bodyMedium"
-                          style={{color: colors.onSurfaceVariant}}>
+                          style={{
+                            paddingHorizontal: isTV ? 0 : 12,
+                            color: colors.onSurfaceVariant,
+                          }}>
                           No providers installed
                         </AppText>
                       )}

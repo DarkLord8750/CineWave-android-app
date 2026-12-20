@@ -122,7 +122,7 @@ export default function LocalMetadataDialog({
               }}
               style={{minHeight: 48, paddingHorizontal: 16, justifyContent: 'center'}}>
               <AppText style={{color: colors.onSurface}}>
-                {rescanning ? 'Rescanning…' : 'Rescan folder'}
+                {rescanning ? 'Rescanning...' : 'Rescan folder'}
               </AppText>
             </TVFocusable>}
             {title.metadata && (

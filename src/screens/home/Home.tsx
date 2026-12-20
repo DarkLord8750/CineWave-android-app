@@ -210,10 +210,10 @@ const Home = ({navigation}: Props) => {
   }, [pinned, underlap, overscrollPull, layout.heroHeight]);
 
   // Heroes are kept per provider, so a refetch does not pick new ones.
-  const heroPosts = useMemo(() => {
-    void refreshCount;
-    return getRandomHeroPosts(homeData, provider?.value);
-  }, [homeData, provider?.value, refreshCount]);
+  const heroPosts = useMemo(
+    () => (refreshCount >= 0 ? getRandomHeroPosts(homeData, provider?.value) : []),
+    [homeData, provider?.value, refreshCount],
+  );
 
   React.useEffect(() => {
     setHeroes(heroPosts);

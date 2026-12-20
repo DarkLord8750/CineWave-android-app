@@ -54,7 +54,7 @@ const LIGHT_GLASS_GRADIENT_COLORS = [
   'rgba(242, 242, 246, 0.98)',
 ];
 
-const GlassTabBarBackdrop = React.memo(function GlassTabBarBackdrop({
+const GlassTabBarBackdrop = React.memo(function GlassTabBarBackdropComponent({
   blurActive,
   blurTarget,
   isLight,
@@ -92,7 +92,7 @@ const GlassTabBarBackdrop = React.memo(function GlassTabBarBackdrop({
   );
 });
 
-export const GlassTabBar = React.memo(function GlassTabBar({
+export const GlassTabBar = React.memo(function GlassTabBarComponent({
   items,
   selectedIndex,
   showLabels,
@@ -293,8 +293,8 @@ export const GlassTabBar = React.memo(function GlassTabBar({
             right: 0,
             height: StyleSheet.hairlineWidth,
             backgroundColor: isLight
-              ? 'rgba(0, 0, 0, 0.10)'
-              : 'rgba(255, 255, 255, 0.12)',
+              ? 'rgba(0, 0, 0, 0.12)'
+              : 'rgba(255, 255, 255, 0.16)',
           }}
         />
         <GestureDetector gesture={gesture}>

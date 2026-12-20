@@ -64,8 +64,8 @@ import {
 import {
   EpisodeRangeChips,
   EpisodeResumeCard,
-  ResumeTarget,
 } from './EpisodeResumeCard';
+import {computeResumeTarget} from '../lib/seasonResume';
 import SeasonSearchSortBar from './season/SeasonSearchSortBar';
 import EpisodeSelectionBar, {
   EpisodeSelectCheck,
@@ -1859,52 +1859,19 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       ? LinkList.find(link => link.title === lastPlayed.season)
       : undefined;
 
-  const resumeTarget = useMemo((): (ResumeTarget & {link?: string}) | null => {
-    if (progressVersion < 0) return null;
-    if (lastPlayed && lastSeason) {
-      // Last episode is in another season: switch to it on press.
-      return {
-        mode: 'resume',
-        seasonTitle: lastSeason.title,
-        title: lastPlayed.title || 'Last episode',
-      };
-    }
-    const index = lastPlayed
-      ? chronologicalSeasonItems.findIndex(item => item.link === lastPlayed.link)
-      : -1;
-    if (index >= 0) {
-      const item = chronologicalSeasonItems[index];
-      const {position = 0, duration = 0} = readProgress(item.link);
-      const fraction = duration > 0 ? position / duration : 0;
-      if (fraction > 0.85) {
-        const next = chronologicalSeasonItems.slice(index + 1).find(candidate => {
-          const progress = readProgress(candidate.link);
-          return !(
-            progress.duration &&
-            progress.position !== undefined &&
-            progress.position / progress.duration > 0.85
-          );
-        });
-        return next ? {mode: 'next', title: next.title, link: next.link} : null;
-      }
-      return {
-        mode: 'resume',
-        title: item.title,
-        link: item.link,
-        progress: fraction || undefined,
-        remainingSeconds:
-          duration > 1 && position > 0 ? duration - position : undefined,
-      };
-    }
-    if (chronologicalSeasonItems.length > 1) {
-      return {
-        mode: 'start',
-        title: chronologicalSeasonItems[0].title,
-        link: chronologicalSeasonItems[0].link,
-      };
-    }
-    return null;
-  }, [lastPlayed, lastSeason, progressVersion, chronologicalSeasonItems]);
+  const resumeTarget = useMemo(
+    () =>
+      progressVersion < 0
+        ? null
+        : computeResumeTarget({
+            chronologicalItems: chronologicalSeasonItems,
+            lastPlayed,
+            lastSeason,
+            readProgress,
+            fallbackTitle: metaTitle,
+          }),
+    [lastPlayed, lastSeason, progressVersion, chronologicalSeasonItems, metaTitle],
+  );
 
   const playLink = useCallback(
     (link: string) => {

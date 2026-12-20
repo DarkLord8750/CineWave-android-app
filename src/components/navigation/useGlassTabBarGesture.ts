@@ -45,6 +45,7 @@ export function useGlassTabBarGesture({
   const position = useSharedValue(selectedIndex);
   const targetIndex = useSharedValue(selectedIndex);
   const pressed = useSharedValue(0);
+  const velocityStretch = useSharedValue(0);
   const width = useSharedValue(0);
   const dragging = useSharedValue(false);
   const lastHovered = useSharedValue(-1);
@@ -135,6 +136,11 @@ export function useGlassTabBarGesture({
         if (width.get() > 0) {
           const nextPos = indexAt(event.x);
           position.set(nextPos);
+          const speed = Math.min(
+            1,
+            Math.abs((event as {velocityX?: number}).velocityX ?? 0) / 1400,
+          );
+          velocityStretch.set(reducedMotion ? 0 : speed * 0.09);
           const hovered = Math.round(nextPos);
           if (hovered !== lastHovered.get()) {
             lastHovered.set(hovered);
@@ -146,6 +152,7 @@ export function useGlassTabBarGesture({
         if (!success || hiddenShared.get() || width.get() <= 0) return;
         const next = Math.round(indexAt(event.x));
         targetIndex.set(next);
+        velocityStretch.set(reducedMotion ? 0 : withSpring(0, lensSpring));
         position.set(reducedMotion ? next : withSpring(next, lensSpring));
         runOnJS(handleFinishSelection)(next, true);
       })
@@ -159,6 +166,7 @@ export function useGlassTabBarGesture({
         }
         dragging.set(false);
         lastHovered.set(-1);
+        velocityStretch.set(reducedMotion ? 0 : withSpring(0, lensSpring));
         pressed.set(reducedMotion ? 0 : withSpring(0, lensSpring));
       });
 
@@ -187,6 +195,7 @@ export function useGlassTabBarGesture({
     selectedIndexShared,
     targetIndex,
     triggerHoverHaptic,
+    velocityStretch,
     width,
   ]);
 
@@ -195,13 +204,16 @@ export function useGlassTabBarGesture({
     const innerWidth = Math.max(0, totalWidth - GLASS_BAR_PADDING * 2);
     const tabWidth = innerWidth / Math.max(1, countShared.get());
     const lift = Math.max(0, Math.min(1, pressed.get()));
+    const stretch = reducedMotion
+      ? 0
+      : Math.max(0, Math.min(0.12, velocityStretch.get()));
     const travel = position.get() * tabWidth * (rtl ? -1 : 1);
     return {
       opacity: innerWidth > 0 ? 1 : 0,
       transform: [
         {translateX: travel},
-        {scaleX: reducedMotion ? 1 : 1 + lift * 0.06},
-        {scaleY: reducedMotion ? 1 : 1 + lift * 0.08},
+        {scaleX: reducedMotion ? 1 : 1 + lift * 0.06 + stretch},
+        {scaleY: reducedMotion ? 1 : 1 + lift * 0.08 - stretch * 0.35},
       ],
     };
   });
