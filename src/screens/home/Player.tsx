@@ -2013,9 +2013,13 @@ const Player = ({route}: Props): React.JSX.Element => {
       }
     };
 
-    cleanupPreviousTorrent().then(() => {
-      if (isMounted) resolveStream();
-    });
+    if (!isTorrentStream(selectedStream) && !activeTorrentRef.current) {
+      resolveStream();
+    } else {
+      cleanupPreviousTorrent().then(() => {
+        if (isMounted) resolveStream();
+      });
+    }
 
     return () => {
       isMounted = false;
@@ -3481,16 +3485,16 @@ const Player = ({route}: Props): React.JSX.Element => {
         bufferConfig: {
           // Sizes decide how much is buffered (patched native load control);
           // the long time limits only stop low-bitrate video buffering forever.
-          minBufferMs: 8000,
+          minBufferMs: isLowMemoryTV ? 12000 : 20000,
           maxBufferMs: 10 * 60 * 1000,
-          bufferForPlaybackMs: 1500,
-          bufferForPlaybackAfterRebufferMs: 3000,
+          bufferForPlaybackMs: 500,
+          bufferForPlaybackAfterRebufferMs: isLowMemoryTV ? 3500 : 4500,
           backBufferDurationMs: backBufferMB > 0 ? 10 * 60 * 1000 : 0,
-          forwardBufferMB,
+          forwardBufferMB: isLowMemoryTV ? Math.min(forwardBufferMB, 48) : forwardBufferMB,
           backBufferMB,
-          maxHeapAllocationPercent: 0.18,
-          minBufferMemoryReservePercent: 0.2,
-          minBackBufferMemoryReservePercent: 0.25,
+          maxHeapAllocationPercent: isLowMemoryTV ? 0.18 : 0.28,
+          minBufferMemoryReservePercent: isLowMemoryTV ? 0.2 : 0.15,
+          minBackBufferMemoryReservePercent: isLowMemoryTV ? 0.25 : 0.2,
           cacheSizeMB: 0,
         },
         shouldCache: !selectedStream?.drm,

@@ -3,6 +3,7 @@ jest.mock('../src/lib/services/ProviderManager', () => ({
 }));
 import {providerManager} from '../src/lib/services/ProviderManager';
 import {getHomePageData, HomePageData} from '../src/lib/getHomepagedata';
+import {normalizeHomePosts} from '../src/lib/homeCacheKeys';
 import type {Content} from '../src/lib/zustand/contentStore';
 import type {Post} from '../src/lib/providers/types';
 
@@ -79,4 +80,62 @@ it('does not start or publish further categories after switching away', async ()
   await outcome;
   expect(providerManager.getPosts).toHaveBeenCalledTimes(2);
   expect(publish).toHaveBeenCalledTimes(1);
+});
+
+it('deduplicates repeated items across rows and drops fully-duplicated finished rows', () => {
+  const rows: HomePageData[] = [
+    {
+      title: 'Blockbuster Movies',
+      filter: 'movies',
+      Posts: [
+        {title: 'War 2', link: 'https://a/war2', image: 'img1'},
+        {title: 'Daayra', link: 'https://a/daayra', image: 'img2'},
+      ],
+    },
+    {
+      title: 'US TV Shows Dubbed in Hindi',
+      filter: 'dubbed',
+      Posts: [
+        {title: 'War 2', link: 'https://b/war2', image: 'img1'},
+        {title: 'Daayra!', link: 'https://b/daayra', image: 'img2'},
+        {title: 'Unique Show', link: 'https://b/unique', image: 'img3'},
+      ],
+    },
+    {
+      title: 'Exact Duplicate Shelf',
+      filter: 'dup',
+      Posts: [{title: 'War 2', link: 'https://a/war2', image: 'img1'}],
+    },
+  ];
+
+  const normalized = normalizeHomePosts(rows);
+  expect(normalized).toHaveLength(2);
+  expect(normalized[0].Posts.map(p => p.title)).toEqual(['War 2', 'Daayra']);
+  expect(normalized[1].Posts.map(p => p.title)).toEqual(['Unique Show']);
+});
+
+it('fetches page 2 when a multi-item category shrinks below target unique items', async () => {
+  (providerManager.getPosts as jest.Mock).mockImplementation(async ({page}) => {
+    if (page === 1) {
+      return [
+        {title: 'Movie A', link: 'a', image: 'i'},
+        {title: 'Movie B', link: 'b', image: 'i'},
+      ];
+    }
+    if (page === 2) {
+      return [
+        {title: 'Movie C', link: 'c', image: 'i'},
+        {title: 'Movie D', link: 'd', image: 'i'},
+      ];
+    }
+    return [];
+  });
+
+  const rows = await getHomePageData(provider, new AbortController().signal, {
+    catalogs: [{title: 'Movies', filter: 'movies'}],
+  });
+  expect(rows[0].Posts.map(p => p.link)).toEqual(['a', 'b', 'c', 'd']);
+  expect(providerManager.getPosts).toHaveBeenCalledWith(
+    expect.objectContaining({filter: 'movies', page: 2}),
+  );
 });

@@ -95,7 +95,7 @@ const isAllowedPlaybackSpeed = (value: unknown): value is number =>
   value >= PLAYBACK_SPEED_MIN && value <= PLAYBACK_SPEED_MAX &&
   Math.abs(value / PLAYBACK_SPEED_STEP - Math.round(value / PLAYBACK_SPEED_STEP)) < 1e-6;
 
-const DEFAULT_FORWARD_BUFFER_MB = 64;
+const DEFAULT_FORWARD_BUFFER_MB = 128;
 const DEFAULT_BACK_BUFFER_MB = 0;
 
 /** Rounds to the slider step and clamps; falls back for missing values. */

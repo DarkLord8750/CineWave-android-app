@@ -620,7 +620,7 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
               overflow: 'hidden',
               position: 'absolute',
               right: 0,
-              top: 336,
+              top: Math.max(0, layout.backdropHeight - 24),
             }}>
             <AmbientSheetBackdrop
               backdrop={infoAmbientBackdrop}
@@ -730,6 +730,7 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
       trackingContent,
       trimmedTrailerUrl,
       viewportHeight,
+      layout.backdropHeight,
       visibleTrackers,
       webUrl,
       useTwoColumnDetails,

@@ -227,9 +227,25 @@ const ContentOverview = ({
   const metadata = useMemo(
     () =>
       normalizeContentTags([year, runtime, ...(genres ?? []), ...(tags ?? [])])
-        .slice(0, 5),
+        .slice(0, 4),
     [genres, runtime, tags, year],
   );
+  const hasFramedPoster = Boolean(
+    headerPoster &&
+      headerPosterAspectRatio &&
+      !/placehold\.jp/i.test(headerPoster),
+  );
+  const posterWidth = isTV ? 144 : layout.isTablet ? 132 : layout.isSmallPhone ? 96 : 112;
+  const posterHeight = Math.round(
+    posterWidth /
+      Math.max(0.55, Math.min(0.85, headerPosterAspectRatio || 0.67)),
+  );
+  const effectiveBackdropHeight = hasFramedPoster
+    ? Math.max(
+        backdropHeight,
+        posterHeight + (isTV ? 116 : insets.top + 108),
+      )
+    : backdropHeight;
   const normalizedRating = rating?.replace(/\s*\/\s*10$/i, '').trim();
   const trimmedTrailerUrl = trailerUrl?.trim();
   const showSearchInline =
@@ -248,39 +264,27 @@ const ContentOverview = ({
     <View>
       <View
         style={{
-          height: backdropHeight,
+          height: effectiveBackdropHeight,
           overflow: 'hidden',
           width: '100%',
         }}>
-        {headerPoster && headerPosterAspectRatio ? (
-          <View
-            pointerEvents="none"
-            style={{
-              height: 0,
-              opacity: 0,
-              overflow: 'hidden',
-              width: 0,
-            }}
-          />
-        ) : null}
-
         {ambientBackdrop ? (
           <AmbientHeroScrim
             backdrop={ambientBackdrop}
-            heroHeight={backdropHeight}
+            heroHeight={effectiveBackdropHeight}
           />
         ) : (
           <LinearGradient
             colors={[
-              'rgba(0,0,0,0.46)',
-              'rgba(0,0,0,0.06)',
-              'rgba(0,0,0,0.52)',
-              'rgba(0,0,0,0.90)',
+              'rgba(0,0,0,0.48)',
+              'rgba(0,0,0,0.12)',
+              'rgba(0,0,0,0.62)',
+              'rgba(0,0,0,0.92)',
               colors.background,
             ]}
-            locations={[0, 0.24, 0.58, 0.84, 1]}
+            locations={[0, 0.24, 0.56, 0.84, 1]}
             style={{
-              height: backdropHeight,
+              height: effectiveBackdropHeight,
               left: 0,
               position: 'absolute',
               right: 0,
@@ -288,6 +292,25 @@ const ContentOverview = ({
             }}
           />
         )}
+        {hasFramedPoster ? (
+          <LinearGradient
+            pointerEvents="none"
+            colors={[
+              'rgba(0,0,0,0.28)',
+              'rgba(0,0,0,0.52)',
+              'rgba(0,0,0,0.88)',
+              colors.background,
+            ]}
+            locations={[0, 0.42, 0.8, 1]}
+            style={{
+              height: effectiveBackdropHeight,
+              left: 0,
+              position: 'absolute',
+              right: 0,
+              top: 0,
+            }}
+          />
+        ) : null}
 
         <View
           style={{
@@ -334,88 +357,110 @@ const ContentOverview = ({
           }}>
           <View
             style={{
+              alignItems: hasFramedPoster ? 'flex-end' : 'stretch',
               alignSelf: 'center',
+              flexDirection: hasFramedPoster ? 'row' : 'column',
+              gap: hasFramedPoster ? (isTV ? 24 : 16) : 0,
               maxWidth: contentContainerMaxWidth,
               width: '100%',
             }}>
-            <View style={styles.sourcePill}>
-              <View style={styles.sourceDot} />
-              <AppText
-                role="labelSmallEmphasized"
-                numberOfLines={1}
-                style={styles.sourceText}>
-                {providerName}
-              </AppText>
-            </View>
-
-            <View style={styles.titleRow}>
-              <View style={{flex: 1, minWidth: 0}}>
-                {isLoading ? (
-                  <SkeletonLoader
-                    show
-                    height={36}
-                    width={220}
-                    marginVertical={0}
-                    style={{borderRadius: 10}}
-                  />
-                ) : logo && !logoFailed ? (
-                  <Image
-                    source={{uri: logo}}
-                    onError={() => setLogoFailed(true)}
-                    resizeMode="contain"
-                    resizeMethod="resize"
-                    style={
-                      layout.isTablet || isTV
-                        ? {alignSelf: 'flex-start', height: 74, width: 280}
-                        : {alignSelf: 'flex-start', height: 60, width: 224}
-                    }
-                  />
-                ) : (
-                  <AppText
-                    role="headlineLargeEmphasized"
-                    numberOfLines={2}
-                    style={[
-                      styles.heroTitle,
-                      {
-                        color: colors.onBackground,
-                        fontSize: isTV ? 36 : layout.isTablet ? 32 : 28,
-                        lineHeight: isTV ? 42 : layout.isTablet ? 38 : 34,
-                      },
-                    ]}>
-                    {title || 'Unknown title'}
-                  </AppText>
-                )}
-              </View>
-            </View>
-
-            {normalizedRating || metadata.length > 0 ? (
-              <View style={styles.metaRow}>
-                {normalizedRating ? (
-                  <View style={styles.ratingBadge}>
-                    <MaterialCommunityIcons
-                      name="star"
-                      size={13}
-                      color="#FFFFFF"
-                    />
-                    <AppText
-                      role="labelMediumEmphasized"
-                      style={styles.ratingText}>
-                      {normalizedRating}
-                    </AppText>
-                  </View>
-                ) : null}
-                {metadata.map(item => (
-                  <View key={item} style={styles.metaChip}>
-                    <AppText
-                      role="labelSmallEmphasized"
-                      numberOfLines={1}
-                      style={styles.metaChipText}>
-                      {item}
-                    </AppText>
-                  </View>
-                ))}
+            {hasFramedPoster ? (
+              <View
+                style={[
+                  styles.framedPosterWrap,
+                  {
+                    height: posterHeight,
+                    width: posterWidth,
+                  },
+                ]}>
+                <Image
+                  source={{uri: headerPoster}}
+                  resizeMode="cover"
+                  style={styles.framedPosterImage}
+                />
               </View>
             ) : null}
+
+            <View style={{flex: hasFramedPoster ? 1 : undefined, minWidth: 0}}>
+              <View style={styles.sourcePill}>
+                <View style={styles.sourceDot} />
+                <AppText
+                  role="labelSmallEmphasized"
+                  numberOfLines={1}
+                  style={styles.sourceText}>
+                  {providerName}
+                </AppText>
+              </View>
+
+              <View style={styles.titleRow}>
+                <View style={{flex: 1, minWidth: 0}}>
+                  {isLoading ? (
+                    <SkeletonLoader
+                      show
+                      height={36}
+                      width={200}
+                      marginVertical={0}
+                      style={{borderRadius: 10}}
+                    />
+                  ) : logo && !logoFailed ? (
+                    <Image
+                      source={{uri: logo}}
+                      onError={() => setLogoFailed(true)}
+                      resizeMode="contain"
+                      resizeMethod="resize"
+                      style={
+                        layout.isTablet || isTV
+                          ? {alignSelf: 'flex-start', height: 74, width: 260}
+                          : {alignSelf: 'flex-start', height: 58, width: hasFramedPoster ? 196 : 224}
+                      }
+                    />
+                  ) : (
+                    <AppText
+                      role="headlineLargeEmphasized"
+                      numberOfLines={hasFramedPoster ? 3 : 2}
+                      style={[
+                        styles.heroTitle,
+                        {
+                          color: colors.onBackground,
+                          fontSize: isTV ? 36 : layout.isTablet ? 32 : hasFramedPoster ? 25 : 28,
+                          lineHeight: isTV ? 42 : layout.isTablet ? 38 : hasFramedPoster ? 30 : 34,
+                        },
+                      ]}>
+                      {title || 'Unknown title'}
+                    </AppText>
+                  )}
+                </View>
+              </View>
+
+              {normalizedRating || metadata.length > 0 ? (
+                <View style={styles.metaRow}>
+                  {normalizedRating ? (
+                    <View style={styles.ratingBadge}>
+                      <MaterialCommunityIcons
+                        name="star"
+                        size={13}
+                        color="#FFFFFF"
+                      />
+                      <AppText
+                        role="labelMediumEmphasized"
+                        style={styles.ratingText}>
+                        {normalizedRating}
+                      </AppText>
+                    </View>
+                  ) : null}
+                  {metadata.map(item => (
+                    <View key={item} style={styles.metaChip}>
+                      <AppText
+                        role="labelSmallEmphasized"
+                        numberOfLines={1}
+                        style={styles.metaChipText}>
+                        {item}
+                      </AppText>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
           </View>
         </View>
       </View>
@@ -652,6 +697,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 6,
+  },
+  framedPosterWrap: {
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    borderCurve: 'continuous',
+    borderRadius: 14,
+    borderWidth: 1,
+    elevation: 14,
+    overflow: 'hidden',
+    shadowColor: '#000000',
+    shadowOffset: {width: 0, height: 10},
+    shadowOpacity: 0.55,
+    shadowRadius: 18,
+  },
+  framedPosterImage: {
+    height: '100%',
+    width: '100%',
   },
 });
 
