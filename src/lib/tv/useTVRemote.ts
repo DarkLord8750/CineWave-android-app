@@ -1,5 +1,5 @@
 import {useEffect, useRef} from 'react';
-import {DeviceEventEmitter} from 'react-native';
+import {DeviceEventEmitter, Platform} from 'react-native';
 import * as RN from 'react-native';
 import {isTV} from './constants';
 
@@ -52,6 +52,37 @@ export const useTVRemote = (handler: TVRemoteHandler, enabled: boolean = true) =
           handlerRef.current(evt);
         }
       });
+    }
+
+    const win = (globalThis as {
+      window?: {
+        addEventListener?: (type: string, listener: (e: any) => void) => void;
+        removeEventListener?: (type: string, listener: (e: any) => void) => void;
+      };
+    }).window;
+    if (Platform?.OS === 'web' && win?.addEventListener) {
+      const keyMap: Record<string, string> = {
+        ArrowLeft: 'left',
+        ArrowRight: 'right',
+        ArrowUp: 'up',
+        ArrowDown: 'down',
+        Enter: 'select',
+        Escape: 'back',
+        ' ': 'playPause',
+      };
+      const onKeyDown = (e: {target?: {tagName?: string}; key?: string}) => {
+        const tag = e?.target?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        const mapped = e?.key ? keyMap[e.key] : undefined;
+        if (!mapped) return;
+        handlerRef.current({eventType: mapped, eventKeyAction: 1});
+      };
+      win.addEventListener('keydown', onKeyDown);
+      return () => {
+        win.removeEventListener?.('keydown', onKeyDown);
+        deviceSub?.remove?.();
+        tvSub?.remove?.();
+      };
     }
 
     return () => {

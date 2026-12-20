@@ -1,4 +1,5 @@
-import {Platform, useWindowDimensions} from 'react-native';
+import {useWindowDimensions} from 'react-native';
+import {isTV as defaultIsTV} from '../tv/constants';
 
 export type WindowSizeClass = 'compact' | 'medium' | 'expanded';
 
@@ -55,7 +56,7 @@ export const getWindowSizeClass = (width: number): WindowSizeClass => {
 export const getResponsiveLayout = (
   width: number,
   height: number,
-  isTV = Platform.isTV,
+  isTV = defaultIsTV,
 ): ResponsiveLayout => {
   const safeWidth = Math.max(0, Math.round(width || 0));
   const safeHeight = Math.max(0, Math.round(height || 0));
@@ -138,7 +139,7 @@ export const getResponsiveLayout = (
 
 export const getResponsiveCardScale = (
   contentWidth?: number,
-  isTV = Platform.isTV,
+  isTV = defaultIsTV,
 ): number => {
   if (isTV) {
     return 1.2;
@@ -160,7 +161,7 @@ export const getResponsiveCardScale = (
 
 export const getTargetGridCardWidth = (
   availableWidth: number,
-  isTV = Platform.isTV,
+  isTV = defaultIsTV,
   variant: 'poster' | 'wide' = 'poster',
 ): number => {
   if (isTV) {
@@ -200,6 +201,6 @@ export const getGridMetrics = ({
 
 export const useResponsiveLayout = (isTVOverride?: boolean): ResponsiveLayout => {
   const {width, height} = useWindowDimensions();
-  const isTV = isTVOverride ?? Boolean(Platform.isTV);
+  const isTV = isTVOverride ?? Boolean(defaultIsTV);
   return getResponsiveLayout(width, height, isTV);
 };

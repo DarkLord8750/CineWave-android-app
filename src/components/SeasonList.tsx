@@ -257,13 +257,13 @@ export const EpisodeCardRow: React.FC<EpisodeCardRowProps> = ({
           className="min-h-[78px] flex-row w-full items-center px-3 py-2.5"
 
           style={{
-            backgroundColor: colors.surfaceContainer,
-            borderRadius: 16,
+            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+            borderRadius: 22,
             borderCurve: 'continuous',
             borderWidth: 1,
-            borderColor: colors.outlineVariant,
-            gap: 4,
-            minHeight: 70,
+            borderColor: 'rgba(255, 255, 255, 0.22)',
+            gap: 6,
+            minHeight: 74,
           }}>
           <TouchableOpacity
             accessibilityRole="button"

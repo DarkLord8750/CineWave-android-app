@@ -614,7 +614,7 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
           <View
             pointerEvents="none"
             style={{
-              backgroundColor: infoAmbientBackdrop.baseColor,
+              backgroundColor: 'transparent',
               bottom: 0,
               left: 0,
               overflow: 'hidden',
@@ -674,11 +674,9 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
         {!useTwoColumnDetails ? (
           <View
             style={{
-              backgroundColor: infoAmbientBackdrop
-                ? 'transparent'
-                : detailColors.background,
+              backgroundColor: 'transparent',
               paddingHorizontal: 18,
-              paddingTop: 24,
+              paddingTop: 18,
             }}>
             {detailsBodyContent}
           </View>
@@ -838,6 +836,43 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
           {infoAmbientBackdrop ? (
             <AmbientBackdrop backdrop={infoAmbientBackdrop} />
           ) : null}
+          {backdropReady ? (
+            <View
+              pointerEvents="none"
+              style={{
+                bottom: 0,
+                left: 0,
+                position: 'absolute',
+                right: 0,
+                top: 0,
+              }}>
+              <Image
+                source={{uri: backgroundImage}}
+                fadeDuration={isLowMemoryTV ? 0 : undefined}
+                resizeMode="cover"
+                resizeMethod="resize"
+                blurRadius={isLowMemoryTV ? 10 : 34}
+                style={{
+                  bottom: 0,
+                  left: 0,
+                  opacity: 0.92,
+                  position: 'absolute',
+                  right: 0,
+                  top: 0,
+                }}
+              />
+              <View
+                style={{
+                  backgroundColor: 'rgba(12, 8, 10, 0.56)',
+                  bottom: 0,
+                  left: 0,
+                  position: 'absolute',
+                  right: 0,
+                  top: 0,
+                }}
+              />
+            </View>
+          ) : null}
           <View
             pointerEvents="none"
             style={{
@@ -853,8 +888,7 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
                 fadeDuration={isLowMemoryTV ? 0 : undefined}
                 resizeMode="cover"
                 resizeMethod="resize"
-                blurRadius={backdropPosterLike ? (isLowMemoryTV ? 6 : 18) : 0}
-
+                blurRadius={backdropPosterLike ? (isLowMemoryTV ? 6 : 16) : 0}
                 style={{
                   height: backdropHeight,
                   width: '100%',

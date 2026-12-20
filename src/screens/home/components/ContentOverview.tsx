@@ -276,13 +276,13 @@ const ContentOverview = ({
         ) : (
           <LinearGradient
             colors={[
-              'rgba(0,0,0,0.48)',
-              'rgba(0,0,0,0.12)',
-              'rgba(0,0,0,0.62)',
-              'rgba(0,0,0,0.92)',
-              colors.background,
+              'rgba(10,6,8,0.24)',
+              'rgba(10,6,8,0.02)',
+              'rgba(10,6,8,0.22)',
+              'rgba(12,8,10,0.48)',
+              'rgba(12,8,10,0.56)',
             ]}
-            locations={[0, 0.24, 0.56, 0.84, 1]}
+            locations={[0, 0.25, 0.55, 0.82, 1]}
             style={{
               height: effectiveBackdropHeight,
               left: 0,
@@ -296,12 +296,11 @@ const ContentOverview = ({
           <LinearGradient
             pointerEvents="none"
             colors={[
-              'rgba(0,0,0,0.28)',
-              'rgba(0,0,0,0.52)',
-              'rgba(0,0,0,0.88)',
-              colors.background,
+              'rgba(10,6,8,0.18)',
+              'rgba(10,6,8,0.34)',
+              'rgba(12,8,10,0.56)',
             ]}
-            locations={[0, 0.42, 0.8, 1]}
+            locations={[0, 0.55, 1]}
             style={{
               height: effectiveBackdropHeight,
               left: 0,
@@ -467,7 +466,7 @@ const ContentOverview = ({
 
       <View
         style={{
-          backgroundColor: ambientBackdrop ? 'transparent' : colors.background,
+          backgroundColor: 'transparent',
           paddingHorizontal: layout.horizontalPadding,
           paddingTop: useTwoColumn ? 12 : 8,
         }}>
@@ -590,10 +589,10 @@ const ContentOverview = ({
 const styles = StyleSheet.create({
   headerCircleBtn: {
     alignItems: 'center',
-    backgroundColor: 'rgba(14, 14, 18, 0.72)',
-    borderColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderColor: 'rgba(255, 255, 255, 0.34)',
     borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     height: 44,
     justifyContent: 'center',
     width: 44,
@@ -601,28 +600,28 @@ const styles = StyleSheet.create({
   sourcePill: {
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(18, 18, 22, 0.68)',
-    borderColor: 'rgba(255, 255, 255, 0.16)',
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: 'rgba(255, 255, 255, 0.28)',
     borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     flexDirection: 'row',
     gap: 6,
     marginBottom: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
   },
   sourceDot: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 2.5,
-    height: 5,
-    opacity: 0.85,
-    width: 5,
+    borderRadius: 3,
+    height: 6,
+    opacity: 0.92,
+    width: 6,
   },
   sourceText: {
-    color: 'rgba(245, 245, 247, 0.88)',
+    color: 'rgba(255, 255, 255, 0.94)',
     fontSize: 10.5,
     fontWeight: '700',
-    letterSpacing: 1.1,
+    letterSpacing: 1.3,
     textTransform: 'uppercase',
   },
   titleRow: {
@@ -639,19 +638,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 8,
     marginTop: 10,
   },
   ratingBadge: {
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    borderColor: 'rgba(255, 255, 255, 0.24)',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    borderColor: 'rgba(255, 255, 255, 0.32)',
     borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     flexDirection: 'row',
     gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   ratingText: {
     color: '#FFFFFF',
@@ -659,17 +658,17 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   metaChip: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: 'rgba(255, 255, 255, 0.11)',
+    borderColor: 'rgba(255, 255, 255, 0.24)',
     borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
   },
   metaChipText: {
-    color: 'rgba(245, 245, 247, 0.82)',
-    fontSize: 11.5,
-    fontWeight: '600',
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontSize: 12,
+    fontWeight: '500',
   },
   actionsRow: {
     flexDirection: 'row',
@@ -679,11 +678,11 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   actionChip: {
-    backgroundColor: 'rgba(255, 255, 255, 0.09)',
-    borderColor: 'rgba(255, 255, 255, 0.16)',
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    borderColor: 'rgba(255, 255, 255, 0.28)',
     borderCurve: 'continuous',
     borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     justifyContent: 'center',
     minHeight: 42,
     paddingHorizontal: 15,

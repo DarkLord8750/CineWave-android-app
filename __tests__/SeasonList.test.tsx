@@ -557,9 +557,9 @@ describe('SeasonList', () => {
       expect(row.props.displayTitle).toBe('Movie');
       expect(row.props.compactThumbnail).toBe(true);
       const cardView = row.findAllByType(View).find(
-        node => node.props.style?.borderRadius === 14 && node.props.style?.borderWidth === 1,
+        node => node.props.style?.borderRadius === 22 && node.props.style?.borderWidth === 1,
       );
-      expect(cardView?.props.style?.minHeight).toBe(70);
+      expect(cardView?.props.style?.minHeight).toBe(74);
       expect(JSON.stringify(tree!.toJSON())).toContain(
         'Bad Day (2026) {Hindi-English} 480p NF WEB-DL',
       );
@@ -588,9 +588,9 @@ describe('SeasonList', () => {
       });
 
       const cardView = tree!.root.findAllByType(View).find(
-        node => node.props.style?.borderRadius === 14 && node.props.style?.borderWidth === 1,
+        node => node.props.style?.borderRadius === 22 && node.props.style?.borderWidth === 1,
       );
-      expect(cardView?.props.style?.minHeight).toBe(70);
+      expect(cardView?.props.style?.minHeight).toBe(74);
     } finally {
       await act(async () => tree?.unmount());
     }

@@ -91,19 +91,19 @@ const TVDropdownField = <T,>({
       <TVFocusable
         onPress={() => !disabled && setExpanded(true)}
         disabled={disabled}
-        borderRadius={16}
+        borderRadius={999}
         focusScale={1}
         focusBorderColor={tvFocusBorder}
         style={{
-          backgroundColor: colors.surfaceContainerHigh,
-          borderRadius: 16,
-          paddingHorizontal: 16,
+          backgroundColor: 'rgba(255, 255, 255, 0.09)',
+          borderRadius: 999,
+          paddingHorizontal: 20,
           paddingVertical: 14,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
           borderWidth: 1,
-          borderColor: colors.outlineVariant,
+          borderColor: 'rgba(255, 255, 255, 0.24)',
           opacity: disabled ? 0.45 : 1,
         }}>
         <RNText

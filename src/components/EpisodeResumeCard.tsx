@@ -37,7 +37,6 @@ export const EpisodeResumeCard = React.forwardRef<
   View,
   {target: ResumeTarget; onPress: () => void}
 >(({target, onPress}, ref) => {
-  const colors = useM3Colors();
   const focusBorderColor = useTVFocusBorderColor();
   const details = [
     target.seasonTitle,
@@ -54,52 +53,74 @@ export const EpisodeResumeCard = React.forwardRef<
       ref={ref}
       accessibilityRole="button"
       accessibilityLabel={`${HEADINGS[target.mode]} ${details}`}
-      borderRadius={14}
+      borderRadius={999}
       focusScale={1.02}
       focusBorderColor={focusBorderColor}
       onPress={onPress}
       style={{
-        backgroundColor: colors.primary,
+        backgroundColor: 'rgba(255, 255, 255, 0.96)',
         borderCurve: 'continuous',
-        borderRadius: 14,
-        marginBottom: 12,
+        borderRadius: 999,
+        elevation: 10,
+        marginBottom: 14,
         overflow: 'hidden',
+        shadowColor: '#000000',
+        shadowOffset: {width: 0, height: 8},
+        shadowOpacity: 0.32,
+        shadowRadius: 16,
       }}>
       <View
         style={{
           alignItems: 'center',
           flexDirection: 'row',
-          gap: 12,
-          paddingHorizontal: 16,
+          gap: 14,
+          minHeight: 62,
+          paddingHorizontal: 22,
           paddingVertical: 12,
         }}>
         <Ionicons
           name={target.mode === 'next' ? 'play-skip-forward' : 'play'}
-          size={22}
-          color={colors.onPrimary}
+          size={24}
+          color="#000000"
+        />
+        <View
+          style={{
+            backgroundColor: 'rgba(0, 0, 0, 0.14)',
+            height: 28,
+            width: 1,
+          }}
         />
         <View style={{flex: 1}}>
           <Text
             role="titleMedium"
-            style={{color: colors.onPrimary, fontWeight: '700'}}>
+            style={{
+              color: '#000000',
+              fontSize: 17,
+              fontWeight: '700',
+              letterSpacing: -0.2,
+            }}>
             {HEADINGS[target.mode]}
           </Text>
           {details ? (
             <Text
               role="bodySmall"
               numberOfLines={1}
-              style={{color: colors.onPrimary, opacity: 0.78}}>
+              style={{
+                color: 'rgba(0, 0, 0, 0.62)',
+                fontSize: 13.5,
+                marginTop: 1,
+              }}>
               {details}
             </Text>
           ) : null}
         </View>
       </View>
       {target.mode === 'resume' && target.progress !== undefined && (
-        <View style={{backgroundColor: 'rgba(0,0,0,0.12)', height: 3.5}}>
+        <View style={{backgroundColor: 'rgba(0,0,0,0.08)', height: 3}}>
           <View
             style={{
-              backgroundColor: 'rgba(0,0,0,0.32)',
-              height: 3.5,
+              backgroundColor: 'rgba(0,0,0,0.38)',
+              height: 3,
               width: `${Math.min(100, Math.max(2, target.progress * 100))}%`,
             }}
           />

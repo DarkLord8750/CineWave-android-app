@@ -8,6 +8,8 @@
     "android:keystore": "node scripts/paste-keystore.js",
     "android:tv": "npm run build:sandbox && cross-env EXPO_TV=1 expo run:android",
     "dev:web": "expo start --web --host localhost",
+    "dev:windows": "expo start --web --host localhost",
+    "build:windows": "npm run build:sandbox && expo export --platform web --output-dir dist-windows",
     "ios": "npm run build:sandbox && expo run:ios",
     "lint": "eslint .",
     "start": "expo start",

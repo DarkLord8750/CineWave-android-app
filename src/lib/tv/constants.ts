@@ -1,6 +1,14 @@
 import {Platform, Dimensions} from 'react-native';
 
-export const isTV = Platform.isTV;
+const webNavigator = (globalThis as {navigator?: {userAgent?: string}}).navigator;
+const webWindow = (globalThis as {window?: {innerWidth?: number}}).window;
+
+export const isWindowsDesktop =
+  Platform.OS === 'web' &&
+  /Windows/i.test(webNavigator?.userAgent || '') &&
+  (webWindow?.innerWidth ?? 0) >= 900;
+
+export const isTV = Platform.isTV || isWindowsDesktop;
 export const isAndroidTV = Platform.OS === 'android' && Platform.isTV;
 export const isTVOS = Platform.OS === 'ios' && Platform.isTV;
 
