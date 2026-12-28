@@ -8,23 +8,28 @@ import {TVFocusGuide, TVFocusable} from '../tv';
 import LoadingIndicator from '../ui/LoadingIndicator';
 import AppText from '../ui/Text';
 
-export function Button({leading, label, onPress, primary, disabled, preferredFocus}: {
+// Short screens (phone landscape) get tighter tracking dialogs.
+const useShort = () => useWindowDimensions().height < 440;
+
+export function Button({leading, label, accessibilityLabel = label, onPress, primary, disabled, preferredFocus, loading}: {
   leading?: React.ReactNode; label: string; onPress: () => void; primary?: boolean; disabled?: boolean; preferredFocus?: boolean;
+  loading?: boolean; accessibilityLabel?: string;
 }) {
   const colors = useM3Colors();
-  return <TVFocusable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    disabled={disabled} hasTVPreferredFocus={isTV && preferredFocus} borderRadius={24}
+  const short = useShort();
+  return <TVFocusable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress}
+    disabled={loading ? true : disabled} hasTVPreferredFocus={isTV && preferredFocus} borderRadius={24}
     style={{backgroundColor: primary ? colors.primary : colors.surfaceContainerHighest,
-      borderRadius: 24, opacity: disabled ? 0.5 : 1, paddingHorizontal: 16,
-      minHeight: 44, flexDirection: "row", gap: 10, alignItems: 'center', justifyContent: 'center'}}>
-    {leading}
+      borderRadius: 24, opacity: disabled && !loading ? 0.5 : 1, paddingHorizontal: 16,
+      minHeight: short ? 38 : 44, flexDirection: "row", gap: 10, alignItems: 'center', justifyContent: 'center'}}>
+    {loading ? <LoadingIndicator size={20} color={primary ? colors.onPrimary : colors.onSurface}/> : leading}
     <AppText role="labelLarge" style={{color: primary ? colors.onPrimary : colors.onSurface}}>{label}</AppText>
   </TVFocusable>;
 }
 
-export function Label({children, bold, error}: {children: React.ReactNode; bold?: boolean; error?: boolean}) {
+export function Label({children, bold, error, lines}: {children: React.ReactNode; bold?: boolean; error?: boolean; lines?: number}) {
   const colors = useM3Colors();
-  return <AppText role={bold ? 'titleMedium' : 'bodyMedium'}
+  return <AppText numberOfLines={lines} role={bold ? 'titleMedium' : 'bodyMedium'}
     style={{color: error ? colors.error : bold ? colors.onSurface : colors.onSurfaceVariant}}>{children}</AppText>;
 }
 
@@ -93,13 +98,13 @@ export function Panel({title, leading, onTitlePress, onClose, children, closeLab
                   flexShrink: 1,
                 }}>
                 {leading}
-                <AppText role="titleLargeEmphasized" numberOfLines={1} style={{color: colors.onSurface, flexShrink: 1}}>{title}</AppText>
+                <AppText role={compact ? 'titleMediumEmphasized' : 'titleLargeEmphasized'} numberOfLines={1} style={{color: colors.onSurface, flexShrink: 1}}>{title}</AppText>
                 <MaterialCommunityIcons name="chevron-down" size={20} color={colors.onSurfaceVariant}/>
               </TVFocusable>
             ) : (
               <View style={{flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8}}>
                 {leading}
-                <AppText role="titleLargeEmphasized" numberOfLines={1} style={{color: colors.onSurface, flex: 1}}>{title}</AppText>
+                <AppText role={compact ? 'titleMediumEmphasized' : 'titleLargeEmphasized'} numberOfLines={1} style={{color: colors.onSurface, flex: 1}}>{title}</AppText>
               </View>
             )}
           </View>
@@ -184,10 +189,13 @@ export function Stepper({label, value, onChange, minimum, options}: {
   options?: number[];
 }) {
   const colors = useM3Colors();
-  const previous = options?.filter(n => n < (value ?? minimum)).at(-1);
+  const short = useShort();
+  const previous = options && options.length > 1 && value === options[0]
+    ? options.at(-1)
+    : options?.filter(n => n < (value ?? minimum)).at(-1);
   const next = options?.find(n => value === undefined || n > value);
-  return <View style={{flex: 1, gap: 4}}>
-    <AppText role="labelMediumEmphasized" numberOfLines={1} style={{color: colors.onSurfaceVariant, paddingLeft: 6}}>
+  return <View style={{flex: 1, gap: short ? 2 : 4}}>
+    <AppText role={short ? 'labelSmall' : 'labelMediumEmphasized'} numberOfLines={1} style={{color: colors.onSurfaceVariant, paddingLeft: 6}}>
       {label}{options?.length ? '  ·  ' + options.length + ' total' : ''}
     </AppText>
     <View style={{flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceContainerHighest, borderRadius: 15}}>
@@ -197,8 +205,8 @@ export function Stepper({label, value, onChange, minimum, options}: {
       <TextInput accessibilityLabel={label} keyboardType="number-pad" maxLength={5}
         value={value?.toString() ?? ''} placeholder="–" placeholderTextColor={colors.onSurfaceVariant}
         selectTextOnFocus onChangeText={text => onChange(/^\d+$/.test(text) ? Number(text) : undefined)}
-        style={{flex: 1, minWidth: 0, padding: 0, textAlign: 'center', color: colors.onSurface, height: 42,
-          fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums']}}/>
+        style={{flex: 1, minWidth: 0, padding: 0, textAlign: 'center', color: colors.onSurface, height: short ? 34 : 42,
+          fontSize: short ? 15 : 17, fontWeight: '600', fontVariant: ['tabular-nums']}}/>
       <IconAction icon="plus" label={'Next ' + label.toLowerCase()}
         disabled={!!options && next === undefined}
         onPress={() => onChange(next ?? (value === undefined ? minimum : value + 1))}/>

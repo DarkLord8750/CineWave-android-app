@@ -63,14 +63,32 @@ const WEB_SHIMS = {
   'react-native-haptic-feedback': 'src/platform/web/shims/hapticFeedback.ts',
 };
 
+const FIND_NODE_HANDLE_SHIM = path.resolve(
+  __dirname,
+  'src/platform/web/shims/findNodeHandle.ts',
+);
+
 windConfig.resolver = {
   ...windConfig.resolver,
   resolveRequest: (context, moduleName, platform) => {
-    if (platform === 'web' && WEB_SHIMS[moduleName]) {
-      return {
-        filePath: path.resolve(__dirname, WEB_SHIMS[moduleName]),
-        type: 'sourceFile',
-      };
+    if (platform === 'web') {
+      if (WEB_SHIMS[moduleName]) {
+        return {
+          filePath: path.resolve(__dirname, WEB_SHIMS[moduleName]),
+          type: 'sourceFile',
+        };
+      }
+      if (
+        moduleName === 'react-native-web/dist/exports/findNodeHandle' ||
+        moduleName === 'react-native-web/dist/cjs/exports/findNodeHandle' ||
+        (moduleName.includes('exports/findNodeHandle') &&
+          context.originModulePath?.includes('react-native-web'))
+      ) {
+        return {
+          filePath: FIND_NODE_HANDLE_SHIM,
+          type: 'sourceFile',
+        };
+      }
     }
     if (prevResolveRequest) {
       return prevResolveRequest(context, moduleName, platform);

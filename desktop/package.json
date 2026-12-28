@@ -1,7 +1,11 @@
 {
   "name": "cinewave-desktop",
-  "version": "6.0.0",
-  "description": "CineWave Desktop app for Windows",
+  "version": "6.0.1",
+  "description": "CineWave Desktop — Streaming app for Windows by Uvesh Malik",
+  "author": {
+    "name": "Uvesh Malik"
+  },
+  "homepage": "https://github.com/DarkLord8750/CineWave-android-app",
   "main": "main.cjs",
   "private": true,
   "scripts": {

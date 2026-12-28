@@ -1,0 +1,26 @@
+# Keep EAS Cloud uploads tiny and fast (root-anchored so native-src/android & native-src/ios stay included!)
+/node_modules/
+/desktop/node_modules/
+/desktop/dist/
+/desktop/app/
+/dist-windows/
+/dist-ios/
+/dist/
+/dist-ota/
+/dist-ota-release/
+/web-build/
+/.git/
+/.expo/
+/coverage/
+/artifacts/
+/performance-captures/
+/graphify-out/
+/android/
+/ios/
+/.native/
+*.apk
+*.aab
+*.ipa
+*.exe
+*.zip
+*.log

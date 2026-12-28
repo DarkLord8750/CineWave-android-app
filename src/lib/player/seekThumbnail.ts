@@ -10,7 +10,9 @@ export type PreviewNativeModule = {
 };
 
 let nextSession = 0;
-const MAX_MEMORY_FRAMES = 96;
+const MAX_MEMORY_FRAMES = 240;
+const NEAREST_CACHE_WINDOW_MS = 90_000;
+const DRAIN_INTERVAL_MS = 0;
 
 /**
  * Bucket seek positions so rapid scrubbing reuses one representative frame per region.
@@ -85,11 +87,25 @@ export class SeekThumbnailSession {
       this.publish(null, false);
       return;
     }
+    const nearest = this.findNearestCached(timestampMs);
     this.pending = timestampMs;
-    this.publish(null, true);
+    this.publish(nearest, true);
     // The first preview starts immediately. While it decodes, movements replace
     // one pending timestamp instead of adding native work for every position.
     this.drain();
+  }
+
+  private findNearestCached(timestampMs: number): string | null {
+    let bestUri: string | null = null;
+    let bestDistance = NEAREST_CACHE_WINDOW_MS + 1;
+    for (const [cachedTs, uri] of this.cache) {
+      const distance = Math.abs(cachedTs - timestampMs);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestUri = uri;
+      }
+    }
+    return bestUri;
   }
 
   pause() {
@@ -125,9 +141,9 @@ export class SeekThumbnailSession {
     this.busy = true;
     const options: Record<string, string | number | boolean> = {
       previewSession: owner,
-      maxWidth: 320,
-      maxHeight: 180,
-      quality: 72,
+      maxWidth: 192,
+      maxHeight: 108,
+      quality: 52,
       cache: true,
     };
     if (this.mimeType) options.mimeType = this.mimeType;
@@ -154,7 +170,7 @@ export class SeekThumbnailSession {
       this.timer = setTimeout(() => {
         this.timer = undefined;
         this.drain();
-      }, 40);
+      }, DRAIN_INTERVAL_MS);
     });
   }
 }

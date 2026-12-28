@@ -12,4 +12,11 @@ contextBridge.exposeInMainWorld('cinewaveDesktop', {
     ipcRenderer.invoke('cinewave:is-fullscreen'),
   openExternal: url =>
     ipcRenderer.invoke('cinewave:open-external', url),
+  onFullscreenChange: callback => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, isFullscreen) => callback(Boolean(isFullscreen));
+    ipcRenderer.on('cinewave:fullscreen-changed', listener);
+    return () => ipcRenderer.removeListener('cinewave:fullscreen-changed', listener);
+  },
 });
+

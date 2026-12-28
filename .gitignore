@@ -122,3 +122,5 @@ New Text Document.txt
 /desktop/node_modules/
 /desktop/app/
 /desktop/dist/
+!/desktop/build/
+!/desktop/build/**

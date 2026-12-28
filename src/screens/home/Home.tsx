@@ -58,6 +58,9 @@ import {useM3Colors} from '../../theme/M3PaletteContext';
 import {useThemeBackdrop} from '../../theme/ThemeBackdropContext';
 import {isLightHex} from '../../theme/seeds';
 import ContinueWatching from '../../components/ContinueWatching';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+
+const PROFILE_IMAGE = require('../../../assets/profile.png');
 import StatusBarScrim from '../../components/ui/StatusBarScrim';
 import {isTV} from '../../lib/tv/constants';
 import {TVFocusGuide} from '../../components/tv/TVFocusGuide';
@@ -106,6 +109,8 @@ const Home = ({navigation}: Props) => {
   const iosBounce = Platform.OS === 'ios' && !isTV;
   const {top} = useSafeAreaInsets();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileImageOpen, setProfileImageOpen] = useState(false);
   const showMenu = useNavigationPreferencesStore(state => state.showHamburgerMenu ?? true);
   const underlap = useSharedValue(0);
   const overscrollPull = useSharedValue(0);
@@ -436,18 +441,12 @@ const Home = ({navigation}: Props) => {
   );
 
   const openDrawer = useCallback(() => {
-    if (!isTV && disableDrawer) {
-      return;
-    }
     setDrawerSceneActive(true);
     setIsDrawerOpen(true);
-  }, [disableDrawer]);
+  }, []);
   const openSwitcher = useCallback(() => {
-    if (!isTV && disableDrawer) {
-      return;
-    }
     setIsSwitcherOpen(true);
-  }, [disableDrawer]);
+  }, []);
   const closeSwitcher = useCallback(() => setIsSwitcherOpen(false), []);
   const handleManageExtensions = useCallback(() => {
     setIsSwitcherOpen(false);
@@ -488,14 +487,14 @@ const Home = ({navigation}: Props) => {
 
   const renderDrawerContent = useCallback(
     () =>
-      !disableDrawer && !isTV ? (
+      !isTV ? (
         <ProviderDrawer
           isOpen={isDrawerOpen}
           onSelectProvider={selectProvider}
           onClose={closeDrawer}
         />
       ) : null,
-    [closeDrawer, disableDrawer, isDrawerOpen, selectProvider],
+    [closeDrawer, isDrawerOpen, selectProvider],
   );
 
   const refreshControl = useMemo(
@@ -615,8 +614,8 @@ const Home = ({navigation}: Props) => {
               borderBottomRightRadius: 24,
               overflow: 'hidden' as const,
             }}
-            swipeEdgeWidth={0}
-            swipeEnabled={false}
+            swipeEdgeWidth={disableDrawer || isTV ? 0 : 70}
+            swipeEnabled={!disableDrawer && !isTV}
             renderDrawerContent={renderDrawerContent}>
             {isFocused && <StatusBar style={lightSurface && statusBarScrimVisible ? 'dark' : 'light'} />}
 
@@ -694,17 +693,44 @@ const Home = ({navigation}: Props) => {
                   paddingBottom: 10,
                   zIndex: 30,
                 }}>
-                <Animated.View pointerEvents="box-none" style={[{alignItems: 'center', marginHorizontal: layout.horizontalPadding, flexDirection: 'row', justifyContent: showMenu && !disableDrawer ? 'space-between' : 'flex-end'}, controlStyle]}>
-                  {showMenu && !disableDrawer ? (
+                <Animated.View pointerEvents="box-none" style={[{alignItems: 'center', marginHorizontal: layout.horizontalPadding, flexDirection: 'row', justifyContent: showMenu ? 'space-between' : 'flex-end'}, controlStyle]}>
+                  {showMenu ? (
                     <BrandLogo
                       variant="symbol"
                       tone={lightSurface && statusBarScrimVisible ? 'light' : 'dark'}
                       height={24}
                     />
                   ) : null}
-                  <View style={{alignItems: 'center', flexDirection: 'row', gap: 10}}>
+                  <View style={{alignItems: 'center', flexDirection: 'row', flexShrink: 1, gap: 8}}>
                     <HeroTopButton icon="magnify" iconColor={topIconColor} label={`Search in ${provider.display_name}`} onPress={() => setSearchOpen(true)} />
-                    {showMenu && !disableDrawer && <HeroSourcePill providerIcon={provider.icon} providerName={provider.display_name} disabled={isDrawerOpen} onPress={openSwitcher} />}
+                    {showMenu && <HeroSourcePill providerIcon={provider.icon} providerName={provider.display_name} disabled={isDrawerOpen} onPress={openSwitcher} />}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="About CineWave and developer"
+                      hitSlop={6}
+                      onPress={() => setProfileModalOpen(true)}>
+                      {({pressed}) => (
+                        <View
+                          style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: 20,
+                            overflow: 'hidden',
+                            borderWidth: 1.5,
+                            borderColor: 'rgba(255, 255, 255, 0.34)',
+                            backgroundColor: 'rgba(24, 24, 28, 0.9)',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            transform: [{scale: pressed ? 0.92 : 1}],
+                          }}>
+                          <Image
+                            source={PROFILE_IMAGE}
+                            resizeMode="cover"
+                            style={{width: 40, height: 40, borderRadius: 20}}
+                          />
+                        </View>
+                      )}
+                    </Pressable>
                   </View>
                 </Animated.View>
                 {iosBounce && (manualRefreshing || pullSpinnerVisible) && (
@@ -731,6 +757,217 @@ const Home = ({navigation}: Props) => {
               </View>
             )}
           </HomeDrawer>
+
+          <Modal
+            transparent
+            visible={profileModalOpen}
+            animationType="fade"
+            statusBarTranslucent
+            onRequestClose={() => {
+              if (profileImageOpen) {
+                setProfileImageOpen(false);
+              } else {
+                setProfileModalOpen(false);
+              }
+            }}>
+            <Pressable
+              onPress={() => {
+                if (profileImageOpen) {
+                  setProfileImageOpen(false);
+                } else {
+                  setProfileModalOpen(false);
+                }
+              }}
+              style={{
+                flex: 1,
+                backgroundColor: profileImageOpen
+                  ? 'rgba(0, 0, 0, 0.94)'
+                  : 'rgba(0, 0, 0, 0.68)',
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: profileImageOpen ? 20 : 28,
+              }}>
+              {profileImageOpen ? (
+                <View style={{width: '100%', alignItems: 'center', justifyContent: 'center'}}>
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: -54,
+                      right: 4,
+                      zIndex: 10,
+                    }}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Close full image"
+                      hitSlop={10}
+                      onPress={() => setProfileImageOpen(false)}>
+                      {({pressed}) => (
+                        <View
+                          style={{
+                            width: 38,
+                            height: 38,
+                            borderRadius: 19,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: pressed
+                              ? 'rgba(255, 255, 255, 0.26)'
+                              : 'rgba(255, 255, 255, 0.14)',
+                            borderWidth: 1,
+                            borderColor: 'rgba(255, 255, 255, 0.28)',
+                          }}>
+                          <MaterialCommunityIcons name="close" size={20} color="#FFFFFF" />
+                        </View>
+                      )}
+                    </Pressable>
+                  </View>
+                  <Pressable onPress={e => e.stopPropagation?.()}>
+                    <Image
+                      source={PROFILE_IMAGE}
+                      resizeMode="contain"
+                      style={{
+                        width: 320,
+                        height: 320,
+                        borderRadius: 24,
+                      }}
+                    />
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={e => e.stopPropagation?.()}
+                  style={{
+                    width: '100%',
+                    maxWidth: 340,
+                    borderRadius: 28,
+                    paddingHorizontal: 24,
+                    paddingTop: 28,
+                    paddingBottom: 24,
+                    alignItems: 'center',
+                    backgroundColor: 'rgba(18, 18, 22, 0.96)',
+                    borderWidth: StyleSheet.hairlineWidth * 2,
+                    borderColor: 'rgba(255, 255, 255, 0.16)',
+                    shadowColor: '#000',
+                    shadowOffset: {width: 0, height: 14},
+                    shadowOpacity: 0.55,
+                    shadowRadius: 28,
+                    elevation: 24,
+                  }}>
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 14,
+                      right: 14,
+                      zIndex: 10,
+                    }}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Close popup"
+                      hitSlop={10}
+                      onPress={() => setProfileModalOpen(false)}>
+                      {({pressed}) => (
+                        <View
+                          style={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: 16,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: pressed
+                              ? 'rgba(255, 255, 255, 0.24)'
+                              : 'rgba(255, 255, 255, 0.12)',
+                            borderWidth: 1,
+                            borderColor: 'rgba(255, 255, 255, 0.22)',
+                          }}>
+                          <MaterialCommunityIcons name="close" size={17} color="#FFFFFF" />
+                        </View>
+                      )}
+                    </Pressable>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="View full profile photo"
+                    onPress={() => setProfileImageOpen(true)}>
+                    {({pressed}) => (
+                      <View
+                        style={{
+                          width: 84,
+                          height: 84,
+                          borderRadius: 42,
+                          overflow: 'hidden',
+                          borderWidth: 1.5,
+                          borderColor: 'rgba(255, 255, 255, 0.30)',
+                          backgroundColor: '#111114',
+                          marginBottom: 14,
+                          transform: [{scale: pressed ? 0.95 : 1}],
+                        }}>
+                        <Image
+                          source={PROFILE_IMAGE}
+                          resizeMode="cover"
+                          style={{width: 84, height: 84, borderRadius: 42}}
+                        />
+                      </View>
+                    )}
+                  </Pressable>
+                  <AppText
+                    role="headlineSmall"
+                    style={{
+                      color: '#FFFFFF',
+                      fontSize: 22,
+                      fontWeight: '700',
+                      letterSpacing: -0.3,
+                    }}>
+                    CineWave
+                  </AppText>
+                  <AppText
+                    role="bodySmall"
+                    style={{
+                      color: 'rgba(255, 255, 255, 0.56)',
+                      fontSize: 12,
+                      letterSpacing: 0.8,
+                      marginTop: 2,
+                      textTransform: 'uppercase',
+                    }}>
+                    Cinema, Reimagined
+                  </AppText>
+                  <AppText
+                    role="bodyMedium"
+                    style={{
+                      color: 'rgba(255, 255, 255, 0.82)',
+                      fontSize: 14,
+                      lineHeight: 20,
+                      textAlign: 'center',
+                      marginTop: 14,
+                    }}>
+                    A fast, minimal streaming app for movies, series, and anime — built for Android, Android TV, and Desktop.
+                  </AppText>
+                  <View
+                    style={{
+                      marginTop: 18,
+                      paddingHorizontal: 14,
+                      paddingVertical: 8,
+                      borderRadius: 999,
+                      backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                      borderWidth: StyleSheet.hairlineWidth,
+                      borderColor: 'rgba(255, 255, 255, 0.14)',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}>
+                    <AppText
+                      role="labelSmall"
+                      style={{color: 'rgba(255, 255, 255, 0.58)', fontSize: 12}}>
+                      Developed by
+                    </AppText>
+                    <AppText
+                      role="labelMediumEmphasized"
+                      style={{color: '#FFFFFF', fontSize: 12.5, fontWeight: '700'}}>
+                      Uvesh Malik
+                    </AppText>
+                  </View>
+                </Pressable>
+              )}
+            </Pressable>
+          </Modal>
 
           {!isTV ? (
             <ProviderSwitcherSheet

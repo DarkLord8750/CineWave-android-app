@@ -9,12 +9,10 @@ import ReactNativeHapticFeedback, {
   HapticFeedbackTypes,
 } from 'react-native-haptic-feedback';
 import type {HomeStackParamList, RootStackParamList} from '../App';
-import {resolveContinueWatchingOfflinePlayback} from '../lib/player/offlineContinueWatching';
 import {latestHistoryTitles} from '../lib/player/historyTitles';
 import {getContinueWatchingRow} from '../lib/player/upNext';
 import {settingsStorage} from '../lib/storage';
 import {showAppDialog} from '../lib/zustand/appDialogStore';
-import useDownloadsStore from '../lib/zustand/downloadsStore';
 import useContinueWatchingStore, {
   type ContinueWatchingItem,
 } from '../lib/zustand/continueWatchingStore';
@@ -215,7 +213,7 @@ const ContinueWatching = ({localOnly = false}: {localOnly?: boolean}) => {
   );
 
   const handleCardPress = useCallback(
-    async (item: ContinueWatchingItem) => {
+    (item: ContinueWatchingItem) => {
       if (isSelectionMode) {
         triggerHaptic(HapticFeedbackTypes.effectTick);
         setSelectedIds(prev => {
@@ -228,15 +226,6 @@ const ContinueWatching = ({localOnly = false}: {localOnly?: boolean}) => {
           return next;
         });
       } else {
-        const offlinePlayerParams = await resolveContinueWatchingOfflinePlayback(
-          item,
-          useDownloadsStore.getState().downloads,
-          {alwaysCast: !isTV && settingsStorage.isAlwaysCastMode()},
-        );
-        if (offlinePlayerParams) {
-          navigation.navigate('Player', offlinePlayerParams);
-          return;
-        }
         navigation.navigate('Info', {
           link: item.infoUrl,
           provider: item.providerValue,

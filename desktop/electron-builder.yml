@@ -1,9 +1,9 @@
 appId: com.cinewave.desktop
 productName: CineWave
-copyright: Copyright © CineWave
+copyright: Copyright © 2026 Uvesh Malik
 directories:
   output: dist
-  app: .
+  buildResources: build
 files:
   - main.cjs
   - preload.cjs
@@ -11,8 +11,13 @@ files:
   - app/**/*
 extraMetadata:
   main: main.cjs
+  author:
+    name: Uvesh Malik
 win:
-  icon: ../assets/web/icon-512.png
+  icon: build/icon.ico
+  signtoolOptions:
+    publisherName: Uvesh Malik
+  legalTrademarks: CineWave by Uvesh Malik
   forceCodeSigning: false
   target:
     - target: nsis
@@ -24,10 +29,24 @@ win:
   artifactName: CineWave-v${version}-Windows-${ext}
 nsis:
   oneClick: false
+  perMachine: false
+  allowElevation: true
   allowToChangeInstallationDirectory: true
-  createDesktopShortcut: true
+  createDesktopShortcut: always
   createStartMenuShortcut: true
+  menuCategory: CineWave
   shortcutName: CineWave
+  uninstallDisplayName: CineWave
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/installerSidebar.bmp
+  installerHeader: build/installerHeader.bmp
+  include: build/installer.nsh
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+  displayLanguageSelector: false
   artifactName: CineWave-v${version}-Windows-Setup.${ext}
 portable:
   artifactName: CineWave-v${version}-Windows-Portable.${ext}

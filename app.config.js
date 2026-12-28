@@ -1,19 +1,24 @@
 const fs = require('fs');
 const path = require('path');
-const {version: appVersion} = require('./package.json');
+const { version: appVersion } = require('./package.json');
 
 const androidGoogleServicesFile = './google-services.json';
 const iosGoogleServicesFile = './GoogleService-Info.plist';
+
 const hasAndroidGoogleServices = fs.existsSync(
   path.resolve(__dirname, androidGoogleServicesFile),
 );
+
 const hasIosGooglePlist = fs.existsSync(
   path.resolve(__dirname, iosGoogleServicesFile),
 );
+
 const tmdbApiKey =
   process.env.TMDB_API_KEY || process.env.EXPO_PUBLIC_TMDB_API_KEY || '';
+
 const traktClientId =
   process.env.TRAKT_CLIENT_ID || process.env.EXPO_PUBLIC_TRAKT_CLIENT_ID || '';
+
 const proxyApiUrl =
   process.env.PROXY_API_URL ||
   process.env.EXPO_PUBLIC_PROXY_API_URL ||
@@ -21,22 +26,42 @@ const proxyApiUrl =
   '';
 
 module.exports = () => {
+  // Development mode: disables OTA updates and signing for local Metro development.
+  // Production configuration remains unchanged unless explicitly enabled.
+  const IS_DEV = process.env.CINEWAVE_DEV?.trim() === '1';
+
   const IS_PLAYSTORE = process.env.APP_VARIANT === 'playstore';
-  const IS_TV = process.env.EXPO_TV === '1' || process.env.APP_VARIANT === 'tv';
+
+  const IS_TV =
+    process.env.EXPO_TV === '1' ||
+    process.env.APP_VARIANT === 'tv';
+
+  const ARM64_ONLY =
+    process.env.CINEWAVE_ARM64_ONLY === '1' ||
+    process.env.EAS_BUILD === 'true';
+
   const HAS_FIREBASE =
-    !IS_PLAYSTORE && (hasAndroidGoogleServices || hasIosGooglePlist);
-  const PACKAGE_NAME = IS_PLAYSTORE ? 'cinewave.app' : 'com.cinewave';
-  const APP_SCHEME = IS_PLAYSTORE ? 'cinewaveapp' : 'com.cinewave';
+    !IS_PLAYSTORE &&
+    (hasAndroidGoogleServices || hasIosGooglePlist);
+
+  const PACKAGE_NAME =
+    IS_PLAYSTORE ? 'cinewave.app' : 'com.cinewave';
+
+  const APP_SCHEME =
+    IS_PLAYSTORE ? 'cinewaveapp' : 'com.cinewave';
+
   const plugins = [
     './plugins/with-custom-native-modules.js',
     './plugins/with-ios-port.js',
-      [
-        'expo-camera',
-        {
-          cameraPermission: 'Allow CineWave to scan receiver QR codes.',
-          recordAudioAndroid: false,
-        },
-      ],
+
+    [
+      'expo-camera',
+      {
+        cameraPermission: 'Allow CineWave to scan receiver QR codes.',
+        recordAudioAndroid: false,
+      },
+    ],
+
     './plugins/android-native-config.js',
     './plugins/with-display-density.js',
     './plugins/with-saf-copy-module.js',
@@ -49,14 +74,17 @@ module.exports = () => {
     './plugins/with-native-scroll-performance.js',
     './plugins/with-android-signing.js',
     './plugins/with-android-okhttp.js',
+
     ...(HAS_FIREBASE ? ['@react-native-firebase/app'] : []),
     ...(HAS_FIREBASE ? ['@react-native-firebase/crashlytics'] : []),
+
     [
       'react-native-video',
       {
         enableNotificationControls: true,
         enableBackgroundAudio: true,
         enableAndroidPictureInPicture: true,
+
         androidExtensions: {
           useExoplayerRtsp: false,
           useExoplayerSmoothStreaming: true,
@@ -65,6 +93,7 @@ module.exports = () => {
         },
       },
     ],
+
     [
       'react-native-google-cast',
       {
@@ -73,57 +102,85 @@ module.exports = () => {
         expandedController: true,
       },
     ],
+
     'react-native-edge-to-edge',
-    // Manifest mods execute in reverse order: configure TV before moving its
-    // launcher intent onto the color aliases.
+
+    // Manifest mods execute in reverse order: configure TV before moving
+    // its launcher intent onto the color aliases.
     './plugins/with-dynamic-launcher-splash.js',
+
     [
       'react-native-bootsplash',
       {
         assetsDir: 'assets/bootsplash',
+
         android: {
           parentTheme: 'EdgeToEdge',
         },
       },
     ],
+
     [
       'expo-build-properties',
       {
         android: {
           // libtorrent4j's native library is built for API 28 and calls libc
-          // functions (getentropy, aligned_alloc) missing before Android 9.
+          // functions missing before Android 9.
           minSdkVersion: 28,
+
           usePrecompiledHeaders: true,
-          // ByeDPI and WARP run bundled binaries from nativeLibraryDir, so the
-          // .so files must be extracted on install.
+
+          // Extract bundled native binaries on installation.
           useLegacyPackaging: true,
+
           extraMavenRepos: [
             '../../node_modules/@notifee/react-native/android/libs',
           ],
+
           enableMinifyInReleaseBuilds: true,
           enableShrinkResourcesInReleaseBuilds: true,
+
           splits: {
             abi: {
               enable: true,
               reset: false,
-              include: ['armeabi-v7a', 'arm64-v8a'],
-              universalApk: true,
+
+              include: ARM64_ONLY
+                ? ['arm64-v8a']
+                : ['armeabi-v7a', 'arm64-v8a'],
+
+              universalApk: !ARM64_ONLY,
             },
           },
+
           buildVariants: {
             release: {
               splits: {
                 abi: {
                   enable: true,
                   reset: false,
-                  include: ['armeabi-v7a', 'arm64-v8a'],
+
+                  include: ARM64_ONLY
+                    ? ['arm64-v8a']
+                    : ['armeabi-v7a', 'arm64-v8a'],
                 },
               },
             },
-            debug: {minifyEnabled: false, debuggable: true},
+
+            debug: {
+              minifyEnabled: false,
+              debuggable: true,
+            },
           },
         },
-        ios: {deploymentTarget: '26.0', ...(hasIosGooglePlist ? {useFrameworks: 'static'} : {})},
+
+        ios: {
+          deploymentTarget: '26.0',
+
+          ...(hasIosGooglePlist
+            ? { useFrameworks: 'static' }
+            : {}),
+        },
       },
     ],
 
@@ -133,59 +190,98 @@ module.exports = () => {
         launchMode: 'most-recent',
       },
     ],
+
     'expo-font',
     'expo-status-bar',
+
     ...(IS_TV
       ? [
-          [
-            '@react-native-tvos/config-tv',
-            {
-              isTV: true,
-              androidTVBanner: './assets/tv-banner.png',
-            },
-          ],
-        ]
+        [
+          '@react-native-tvos/config-tv',
+          {
+            isTV: true,
+            androidTVBanner: './assets/tv-banner.png',
+          },
+        ],
+      ]
       : []),
   ];
+
   return {
     expo: {
       name: 'CineWave',
-      scheme: [APP_SCHEME, 'cinewave-cast', 'cinewave'],
+
+      scheme: [
+        APP_SCHEME,
+        'cinewave-cast',
+        'cinewave',
+      ],
+
       displayName: 'CineWave',
+
       jsEngine: 'hermes',
       newArchEnabled: true,
-      autolinking: {exclude: ['expo-splash-screen']},
+
+      autolinking: {
+        exclude: ['expo-splash-screen'],
+      },
+
       plugins,
+
       slug: 'cinewave',
+
       icon: './assets/cinewave-app-icon.png',
+
       version: process.env.VEGA_NIGHTLY_DATE
         ? `${appVersion}-nightly.${process.env.VEGA_NIGHTLY_DATE}`
         : appVersion,
-      runtimeVersion: '6.0.0-native.1',
-      updates: {
-        enabled: true,
-        url: process.env.EXPO_PUBLIC_OTA_URL || 'https://ota.vega-app.in/api/ota/manifest',
-        checkAutomatically: 'NEVER',
-        fallbackToCacheTimeout: 0,
-        codeSigningCertificate: './certs/ota-public.pem',
-        codeSigningMetadata: {
-          keyid: 'vega-ota-main',
-          alg: 'rsa-v1_5-sha256',
+
+      runtimeVersion: '6.0.1-native.1',
+
+      // Development: disable OTA updates and code signing.
+      // Production: preserve the original OTA configuration.
+      updates: IS_DEV
+        ? {
+          enabled: false,
+        }
+        : {
+          enabled: true,
+
+          url:
+            process.env.EXPO_PUBLIC_OTA_URL ||
+            'https://ota.vega-app.in/api/ota/manifest',
+
+          checkAutomatically: 'NEVER',
+
+          fallbackToCacheTimeout: 0,
+
+          codeSigningCertificate: './certs/ota-public.pem',
+
+          codeSigningMetadata: {
+            keyid: 'vega-ota-main',
+            alg: 'rsa-v1_5-sha256',
+          },
+
+          requestHeaders: {
+            'expo-channel-name': 'stable',
+          },
         },
-        requestHeaders: {
-          'expo-channel-name': 'stable',
-        },
-      },
+
       userInterfaceStyle: 'automatic',
+
       experiments: {
         reactCompiler: true,
       },
+
       android: {
         ...(!IS_PLAYSTORE && hasAndroidGoogleServices
-          ? {googleServicesFile: androidGoogleServicesFile}
+          ? { googleServicesFile: androidGoogleServicesFile }
           : {}),
+
         package: PACKAGE_NAME,
-        versionCode: 228,
+
+        versionCode: 229,
+
         permissions: [
           'FOREGROUND_SERVICE',
           'FOREGROUND_SERVICE_DATA_SYNC',
@@ -197,8 +293,12 @@ module.exports = () => {
           'WRITE_SETTINGS',
           'WAKE_LOCK',
           'POST_NOTIFICATIONS',
-          ...(!IS_PLAYSTORE ? ['REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'] : []),
+
+          ...(!IS_PLAYSTORE
+            ? ['REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']
+            : []),
         ],
+
         blockedPermissions: [
           // Casting uses WebRTC data channels, not microphone capture.
           'android.permission.RECORD_AUDIO',
@@ -206,68 +306,112 @@ module.exports = () => {
           'android.permission.READ_EXTERNAL_STORAGE',
           'android.permission.READ_MEDIA_VIDEO',
           'android.permission.WRITE_EXTERNAL_STORAGE',
+
           ...(IS_PLAYSTORE
             ? [
-                'android.permission.REQUEST_INSTALL_PACKAGES',
-                'com.google.android.gms.permission.AD_ID',
-              ]
+              'android.permission.REQUEST_INSTALL_PACKAGES',
+              'com.google.android.gms.permission.AD_ID',
+            ]
             : []),
         ],
+
         queries: [
-          {action: 'VIEW', data: {scheme: 'http'}},
-          {action: 'VIEW', data: {scheme: 'https'}},
-          {action: 'VIEW', data: {scheme: 'vlc'}},
+          {
+            action: 'VIEW',
+            data: { scheme: 'http' },
+          },
+          {
+            action: 'VIEW',
+            data: { scheme: 'https' },
+          },
+          {
+            action: 'VIEW',
+            data: { scheme: 'vlc' },
+          },
         ],
+
         allowBackup: true,
+
         adaptiveIcon: {
           foregroundImage: './assets/adaptive_icon.png',
           backgroundImage: './assets/adaptive_icon_background.png',
           monochromeImage: './assets/adaptive_icon.png',
           backgroundColor: '#0A0A0A',
         },
+
         launchMode: 'singleTask',
+
         supportsPictureInPicture: true,
       },
+
       ios: {
-        bundleIdentifier: process.env.IOS_BUNDLE_IDENTIFIER || 'com.cinewave',
-        buildNumber: process.env.IOS_BUILD_NUMBER || '1',
+        bundleIdentifier:
+          process.env.IOS_BUNDLE_IDENTIFIER ||
+          'com.cinewave',
+
+        buildNumber:
+          process.env.IOS_BUILD_NUMBER || '1',
+
         supportsTablet: true,
+
         icon: './assets/ios/icon.png',
+
         ...(!IS_PLAYSTORE && hasIosGooglePlist
-          ? {googleServicesFile: iosGoogleServicesFile}
+          ? { googleServicesFile: iosGoogleServicesFile }
           : {}),
       },
-      platforms: ['ios', 'android', 'web'],
+
+      platforms: [
+        'ios',
+        'android',
+        'web',
+      ],
+
       web: {
         bundler: 'metro',
         output: 'single',
         favicon: './assets/favicon.png',
       },
+
       extra: {
         vegaCastServiceUrl:
           process.env.VEGA_CAST_SERVICE_URL ||
           'https://cast.vega-app.in/vega-cast/v1',
-        // Optional STUN/TURN servers. Use short-lived TURN credentials in builds;
-        // never commit a permanent relay secret. Empty means same-LAN ICE only.
+
+        // Optional STUN/TURN servers. Use short-lived TURN credentials.
+        // Never commit permanent relay secrets.
         vegaCastIceServers: JSON.parse(
           process.env.VEGA_CAST_ICE_SERVERS || '[]',
         ),
+
         eas: {
           projectId:
             process.env.EAS_PROJECT_ID ||
-            '40d98354-d3c8-4616-ab2e-70d9c297091f',
+            'eb6a5623-8359-4f3f-a7b9-9eac7847f573',
         },
+
         hasFirebase: HAS_FIREBASE,
+
         isPlayStore: IS_PLAYSTORE,
+
         startupNoticeBuild: IS_PLAYSTORE
           ? 'playstore'
-          : process.env.GITHUB_ACTIONS === 'true' ? 'github' : 'standalone',
+          : process.env.GITHUB_ACTIONS === 'true'
+            ? 'github'
+            : 'standalone',
+
         isTV: IS_TV,
+
         tmdbApiKey,
+
         malClientId: process.env.MAL_CLIENT_ID,
+
         anilistClientId: process.env.ANILIST_CLIENT_ID,
+
         traktClientId,
+
         proxyApiUrl,
+
         buildCommitSha: process.env.GITHUB_SHA || '',
       },
     },

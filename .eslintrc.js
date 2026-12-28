@@ -9,4 +9,11 @@ module.exports = {
     'react/no-unstable-nested-components': 0,
     'no-new-func': 0,
   },
+  overrides: [
+    {
+      files: ['desktop/**/*.cjs'],
+      env: {node: true, es2022: true},
+      parserOptions: {ecmaVersion: 2022},
+    },
+  ],
 };

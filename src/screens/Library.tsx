@@ -9,9 +9,12 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   BackHandler,
+  Clipboard,
   FlatList,
   Platform,
   ScrollView,
+  Share,
+  useWindowDimensions,
   View,
   findNodeHandle,
 } from 'react-native';
@@ -21,15 +24,25 @@ import ReactNativeHapticFeedback, {
 import type {WatchListStackParamList} from '../App';
 import MediaPosterCard from '../components/MediaPosterCard';
 import ExternalLibraryView from '../components/library/ExternalLibraryView';
+import ExternalTitleAttachModal from '../components/library/ExternalTitleAttachModal';
+import {useFeedTitleActions} from '../components/feed/useFeedTitleActions';
+import {libraryFeedItem} from '../lib/feed/feedTypes';
 import ImportExternalListDialog from '../components/library/ImportExternalListDialog';
 import LibraryCollectionDialog from '../components/library/LibraryCollectionDialog';
 import LibraryIcon from '../components/library/LibraryIcon';
 import LibrarySourcePickerModal from '../components/library/LibrarySourcePickerModal';
 import {TrackerLogo} from '../components/tracking/TrackerLogo';
+import {ManageOnlineLists} from '../components/library/ManageOnlineLists';
 import {
   librarySourceKey,
+  type ExternalListTab,
   type LibrarySourceSelection,
 } from '../lib/library/externalListTypes';
+import {
+  resolveExternalListShareTarget,
+  type ExternalListShareTarget,
+} from '../lib/library/externalListShare';
+import {Toast} from '../platform/feedback';
 import {trackers} from '../lib/tracking/registry';
 import {subscribeTrackingStorage} from '../lib/tracking/storage';
 import {navigateToSettingsScreen} from '../lib/navigation/navigationTabs';
@@ -58,7 +71,6 @@ import {isTV} from '../lib/tv';
 import {tvScrollAnimationEnabled} from '../lib/tv/performance';
 import {TVFocusable, TVFocusGuide} from '../components/tv';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
-import {useResponsiveLayout} from '../lib/layout/responsive';
 import useTVNavigationStore from '../lib/zustand/tvNavigationStore';
 import {useFloatingTabBarInset} from '../components/navigation/FloatingTabBarInsetContext';
 
@@ -96,12 +108,12 @@ const Library = () => {
   const statusBarStyle = isLightHex(colors?.background) ? 'dark' : 'light';
   const floatingTabBarInset = useFloatingTabBarInset();
   const focusBorderColor = useTVFocusBorderColor();
-  const layout = useResponsiveLayout();
-  const screenWidth = layout.contentWidth;
+  const {width: screenWidth} = useWindowDimensions();
   const [containerWidth, setContainerWidth] = useState(screenWidth);
   const navigation =
     useNavigation<NativeStackNavigationProp<WatchListStackParamList>>();
   const queryClient = useQueryClient();
+  const {handleItemPress, modalProps} = useFeedTitleActions(navigation);
   const remoteWatchList = useWatchListStore(state => state.watchList);
   const localTitles = useLocalContentStore(state => state.titles);
   const watchList = useMemo(() => [...remoteWatchList, ...localTitles.filter(title => title.inLibrary !== false).map(localLibraryItem)], [remoteWatchList, localTitles]);
@@ -150,6 +162,8 @@ const Library = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [editor, setEditor] = useState<EditorState>({visible: false});
+  const [manageAccount, setManageAccount] = useState<string>();
+  const [activeExternalTab, setActiveExternalTab] = useState<ExternalListTab>();
   const [selectedLinks, setSelectedLinks] = useState<Set<string>>(new Set());
   const [isSelectionModeActive, setIsSelectionModeActive] = useState(false);
 
@@ -328,11 +342,7 @@ const Library = () => {
       triggerHaptic(HapticFeedbackTypes.effectTick);
       toggleSelected(item.link);
     } else {
-      navigation.navigate('Info', {
-        link: item.link,
-        provider: item.provider,
-        poster: item.poster,
-      });
+      handleItemPress(libraryFeedItem(item));
     }
   };
 
@@ -408,12 +418,12 @@ const Library = () => {
 
     showAppDialog({
       title: isLocalImports
-        ? 'Forget from CineWave?'
+        ? 'Forget from Vega?'
         : activeCollection
         ? `Remove from ${activeCollection.name}?`
         : 'Remove from Library?',
       message: isLocalImports
-        ? `Forget ${titles} from CineWave, including saved progress, metadata and links? Your files and online lists will stay untouched.`
+        ? `Forget ${titles} from Vega, including saved progress, metadata and links? Your files and online lists will stay untouched.`
         : activeCollection
         ? `Remove ${titles} from ${activeCollection.name}? Titles in other categories stay in your library.`
         : `Remove ${titles} from your library and all categories?` +
@@ -472,6 +482,14 @@ const Library = () => {
     minHeight: 40,
     minWidth: 40,
     padding: 4,
+  };
+  const headerIconButtonStyle = {
+    alignItems: 'center' as const,
+    backgroundColor: colors.surfaceContainerHigh,
+    borderRadius: 18,
+    height: 36,
+    justifyContent: 'center' as const,
+    width: 36,
   };
 
   const chips: Array<{
@@ -654,6 +672,21 @@ const Library = () => {
     activeSource.type === 'connected'
       ? connectedTrackers.find(item => item.id === activeSource.service)
       : undefined;
+  const activeConnectedAccount = activeConnected?.account();
+  const activeSourceKey = librarySourceKey(activeSource);
+  useEffect(() => {
+    setActiveExternalTab(undefined);
+  }, [activeSourceKey]);
+  const shareTarget = useMemo(
+    () =>
+      resolveExternalListShareTarget({
+        activeSource,
+        activeTab: activeExternalTab,
+        connectedAccount: activeConnectedAccount,
+        importedConfig: activeImported,
+      }),
+    [activeSource, activeExternalTab, activeConnectedAccount, activeImported],
+  );
   const activeService =
     activeSource.type === 'connected'
       ? activeSource.service
@@ -661,9 +694,11 @@ const Library = () => {
   const sourceTitle =
     activeSource.type === 'local'
       ? 'Library'
-      : activeConnected?.name || activeImported?.name || 'Library';
+      : activeConnected?.shortName || activeConnected?.name || activeImported?.name || 'Library';
 
   const selectLibrarySource = (next: LibrarySourceSelection) => {
+    setManageAccount(undefined);
+    setActiveExternalTab(undefined);
     setSelectedLinks(new Set());
     setIsSelectionModeActive(false);
     setActiveSource(next);
@@ -673,12 +708,40 @@ const Library = () => {
     navigateToSettingsScreen(navigation, 'DiscordPresence');
   };
 
-  const handleRefreshExternal = () => {
-    if (activeSource.type === 'local') return;
+  const shareExternalList = (target: ExternalListShareTarget) => {
+    if (isTV) {
+      Clipboard.setString(target.url);
+      Toast.show('List link copied', Toast.SHORT);
+      return;
+    }
+    const payload =
+      Platform.OS === 'ios'
+        ? {title: target.title, url: target.url}
+        : {title: target.title, message: target.url};
+    void Share.share(payload).catch(() => Toast.show('Could not share list', Toast.SHORT));
+  };
+
+  const handleShareExternal = () => {
+    if (!shareTarget) return;
     triggerHaptic(HapticFeedbackTypes.effectClick);
-    const sourceKey = librarySourceKey(activeSource);
-    queryClient.refetchQueries({queryKey: ['external-list', sourceKey]}).catch(() => {});
-    queryClient.refetchQueries({queryKey: ['external-list-tab', sourceKey]}).catch(() => {});
+    if (shareTarget.privacy === 'private' || shareTarget.privacy === 'friends') {
+      const visibilityLabel =
+        shareTarget.privacy === 'private' ? 'private' : 'friends-only';
+      showAppDialog({
+        title: `Share ${visibilityLabel} list?`,
+        message: `${shareTarget.title} is set to ${visibilityLabel} on Trakt. Others may not be able to open this link unless you change its privacy on Trakt.`,
+        variant: 'warning',
+        actions: [
+          {label: 'Cancel'},
+          {
+            label: isTV ? 'Copy link' : 'Share link',
+            onPress: () => shareExternalList(shareTarget),
+          },
+        ],
+      });
+      return;
+    }
+    shareExternalList(shareTarget);
   };
 
   return (
@@ -797,28 +860,30 @@ const Library = () => {
                   triggerHaptic(HapticFeedbackTypes.effectClick);
                   setSourcePickerVisible(true);
                 }}
-                borderRadius={16}
-                focusScale={1.04}
+                borderRadius={19}
+                focusScale={1.06}
                 focusBorderColor={focusBorderColor}
                 style={{
                   alignItems: 'center',
+                  backgroundColor: colors.surfaceContainerHigh,
+                  borderRadius: 19,
                   flexDirection: 'row',
-                  flexShrink: 1,
-                  gap: 8,
-                  paddingHorizontal: 4,
-                  paddingVertical: 2,
+                  gap: 4,
+                  height: isTV ? 42 : 38,
+                  paddingHorizontal: 10,
                 }}>
-                {activeService ? <TrackerLogo id={activeService} size={24} /> : null}
-                <AppText
-                  role="headlineLargeEmphasized"
-                  numberOfLines={1}
-                  style={{flexShrink: 1}}
-                  className="text-m3-on-background">
-                  {sourceTitle}
-                </AppText>
+                {activeService ? (
+                  <TrackerLogo id={activeService} size={22} />
+                ) : (
+                  <MaterialCommunityIcons
+                    name="bookmark-multiple-outline"
+                    size={22}
+                    color={colors.primary}
+                  />
+                )}
                 <MaterialCommunityIcons
                   name="chevron-down"
-                  size={26}
+                  size={20}
                   color={colors.onSurfaceVariant}
                 />
               </TVFocusable>
@@ -841,14 +906,7 @@ const Library = () => {
                   }}
                   borderRadius={18}
                   focusBorderColor={focusBorderColor}
-                  style={{
-                    alignItems: 'center',
-                    backgroundColor: colors.surfaceContainerHigh,
-                    borderRadius: 18,
-                    height: 36,
-                    justifyContent: 'center',
-                    width: 36,
-                  }}>
+                  style={headerIconButtonStyle}>
                   <MaterialCommunityIcons
                     name={searchOpen ? 'close' : 'magnify'}
                     size={20}
@@ -866,16 +924,25 @@ const Library = () => {
                   onPress={() => setSortPickerVisible(true)}
                   borderRadius={18}
                   focusBorderColor={focusBorderColor}
-                  style={{
-                    alignItems: 'center',
-                    backgroundColor: colors.surfaceContainerHigh,
-                    borderRadius: 18,
-                    height: 36,
-                    justifyContent: 'center',
-                    width: 36,
-                  }}>
+                  style={headerIconButtonStyle}>
                   <MaterialCommunityIcons name="sort" size={20} color={colors.primary} />
                 </TVFocusable>
+                {activeConnected?.changeList ? (
+                  <TVFocusable
+                    accessibilityRole="button"
+                    accessibilityLabel={'Manage ' + activeConnected.name + ' lists'}
+                    onPress={() => setManageAccount(activeConnected.account())}
+                    borderRadius={18}
+                    focusScale={1.08}
+                    focusBorderColor={focusBorderColor}
+                    style={headerIconButtonStyle}>
+                    <MaterialCommunityIcons
+                      name="playlist-edit"
+                      size={20}
+                      color={colors.primary}
+                    />
+                  </TVFocusable>
+                ) : null}
                 {activeSource.type === 'local' ? (
                   <>
                     <TVFocusable
@@ -884,14 +951,7 @@ const Library = () => {
                       onPress={() => navigation.navigate('LocalContent', {collectionId: activeCollection?.id})}
                       borderRadius={18}
                       focusBorderColor={focusBorderColor}
-                      style={{
-                        alignItems: 'center',
-                        backgroundColor: colors.surfaceContainerHigh,
-                        borderRadius: 18,
-                        height: 36,
-                        justifyContent: 'center',
-                        width: 36,
-                      }}>
+                      style={headerIconButtonStyle}>
                       <MaterialCommunityIcons name="folder-play-outline" size={20} color={colors.primary} />
                     </TVFocusable>
                     {editableCollection ? (
@@ -904,14 +964,7 @@ const Library = () => {
                         borderRadius={18}
                         focusScale={1.08}
                         focusBorderColor={focusBorderColor}
-                        style={{
-                          alignItems: 'center',
-                          backgroundColor: colors.surfaceContainerHigh,
-                          borderRadius: 18,
-                          height: 36,
-                          justifyContent: 'center',
-                          width: 36,
-                        }}>
+                        style={headerIconButtonStyle}>
                         <MaterialCommunityIcons
                           name="pencil-outline"
                           size={18}
@@ -963,24 +1016,22 @@ const Library = () => {
                       </TVFocusable>
                     ) : null}
                   </>
-                ) : (
+                ) : shareTarget ? (
                   <TVFocusable
                     accessibilityRole="button"
-                    accessibilityLabel="Refresh list"
-                    onPress={handleRefreshExternal}
+                    accessibilityLabel="Share list"
+                    onPress={handleShareExternal}
                     borderRadius={18}
+                    focusScale={1.08}
                     focusBorderColor={focusBorderColor}
-                    style={{
-                      alignItems: 'center',
-                      backgroundColor: colors.surfaceContainerHigh,
-                      borderRadius: 18,
-                      height: 36,
-                      justifyContent: 'center',
-                      width: 36,
-                    }}>
-                    <MaterialCommunityIcons name="refresh" size={20} color={colors.primary} />
+                    style={headerIconButtonStyle}>
+                    <MaterialCommunityIcons
+                      name="share-variant-outline"
+                      size={19}
+                      color={colors.primary}
+                    />
                   </TVFocusable>
-                )}
+                ) : null}
               </View>
             </View>
             {searchOpen ? (
@@ -1018,6 +1069,7 @@ const Library = () => {
             numColumns={numColumns}
             itemSpacing={itemSpacing}
             onOpenConnectAccounts={openConnectAccounts}
+            onActiveTabChange={setActiveExternalTab}
           />
         ) : visibleItems.length > 0 ? (isTV ? (
           <ScrollView
@@ -1178,7 +1230,7 @@ const Library = () => {
 
             <TVFocusable
               accessibilityRole="button"
-              accessibilityLabel={isLocalImports ? 'Forget from CineWave' : 'Remove selected items'}
+              accessibilityLabel={isLocalImports ? 'Forget from Vega' : 'Remove selected items'}
               disabled={selectedLinks.size === 0}
               onPress={handleDeletePress}
               borderRadius={16}
@@ -1278,6 +1330,20 @@ const Library = () => {
         />
       )}
 
+      {manageAccount && activeConnected?.changeList && activeConnected.account() === manageAccount && (
+        <ManageOnlineLists tracker={activeConnected} account={manageAccount}
+          onClose={() => setManageAccount(undefined)}/>
+      )}
+      {modalProps.attachTarget && (
+        <ExternalTitleAttachModal
+          visible
+          item={modalProps.attachTarget}
+          currentAttachment={modalProps.attachAttachment}
+          onAttach={modalProps.onAttach}
+          onImportLocalFolder={modalProps.onImportLocalFolder}
+          onClose={modalProps.onCloseAttach}
+        />
+      )}
       {editor.visible && (
         <LibraryCollectionDialog
           visible={editor.visible}

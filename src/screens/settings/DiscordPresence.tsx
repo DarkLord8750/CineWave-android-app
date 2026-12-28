@@ -1,5 +1,5 @@
 import {animeServices, combinedSetting, setCombined} from '../../lib/tracking/combined';
-import {accountKey, animeOnly, automaticEnabled, confirmGuesses, requireOptIn, subscribeTrackingStorage, write} from '../../lib/tracking/storage';
+import {accountKey, alwaysConfirm, animeOnly, autoUpdateToast, automaticEnabled, confirmGuesses, requireOptIn, subscribeTrackingStorage, write} from '../../lib/tracking/storage';
 import type {Tracker} from '../../lib/tracking/types';
 import React, {useCallback, useState, useSyncExternalStore} from 'react';
 import {BackHandler, View} from 'react-native';
@@ -19,6 +19,7 @@ import {
 } from '../../lib/discord/discordPresence';
 import {MappingSettings} from '../../components/tracking/MappingSettings';
 import {TrackingAccount} from '../../components/tracking/Account';
+import {LibraryListSettings} from '../../components/tracking/LibraryListSettings';
 import {trackers} from '../../lib/tracking/registry';
 import {settingsStorage} from '../../lib/storage';
 import {isTV} from '../../lib/tv';
@@ -37,6 +38,9 @@ export default function DiscordPresence({navigation}: Props) {
     () => animeServices.every(service => requireOptIn(service)));
   const combinedConfirm = useSyncExternalStore(subscribeTrackingStorage,
     () => animeServices.every(service => confirmGuesses(service)));
+  const combinedAlways = useSyncExternalStore(subscribeTrackingStorage,
+    () => animeServices.every(service => alwaysConfirm(service)));
+  const updateToast = useSyncExternalStore(subscribeTrackingStorage, autoUpdateToast);
   const writeBoth = (prefix: string, value: boolean) =>
     animeServices.forEach(service => write(prefix + accountKey(service), value));
   const animeConnected = useSyncExternalStore(subscribeTrackingStorage,
@@ -123,8 +127,17 @@ export default function DiscordPresence({navigation}: Props) {
             <SettingsSwitchRow title="Confirm guessed episodes"
               description="Ask before updating inferred episodes. When off, send complete guesses and skip missing numbers."
               value={combinedConfirm} onValueChange={value => writeBoth('confirm:', value)}/>
+            <SettingsSwitchRow title="Always confirm episodes"
+              description="Ask before every automatic update, even when the provider supplies the episode number."
+              value={combinedAlways} onValueChange={value => writeBoth('always-confirm:', value)}/>
           </>}
         </SettingsSection>}
+        {trackers.some(tracker => tracker.account()) && <SettingsSection title="Tracking">
+          <SettingsSwitchRow title="Show toast on auto update"
+            description="Show a short message when Vega updates a list automatically, without a dialog. Applies to all lists."
+            value={updateToast} onValueChange={value => write('auto-update-toast', value)}/>
+        </SettingsSection>}
+        <LibraryListSettings trackers={trackers}/>
         {trackers.map(tracker => <TrackingAccount key={tracker.id} tracker={tracker}
           hideAnimeOnly={combined === true && (animeServices as readonly Tracker[]).includes(tracker)}/>)}
         {isDiscordPresenceSupported() && <SettingsSection title="Discord Rich Presence">

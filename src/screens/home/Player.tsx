@@ -1,3 +1,6 @@
+import {readPlayerUiOptions} from '../../lib/player/playerUiOptions';
+import {recordVisit} from '../../lib/player/watchHistory';
+import {BlurView} from 'expo-blur';
 import {isLowMemoryTV} from '../../lib/tv/performance';
 import {iosFiles} from '../../platform/iosFiles';
 import {topControlPillStyle} from '../../lib/player/topControlPillStyle';
@@ -18,7 +21,7 @@ import {languageLabel, shortLanguageLabel} from '../../lib/player/languageLabel'
 import {usePlayerControlAnimations} from '../../components/media-console/hooks/usePlayerControlAnimations';
 import {isRemotePlaybackCanceled} from '../../lib/remote/remotePlaybackErrors';
 import React, {useEffect, useState, useRef, useCallback, useMemo} from 'react';
-import {Share, Animated as NativeAnimated, AppState, NativeModules, DeviceEventEmitter, AppStateStatus, BackHandler, FlatList, findNodeHandle, Image, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, Platform, TouchableNativeFeedback, Modal, UIManager, useWindowDimensions, type LayoutChangeEvent} from 'react-native';
+import {Share, Animated as NativeAnimated, AppState, NativeModules, DeviceEventEmitter, AppStateStatus, BackHandler, FlatList, findNodeHandle, Image, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, Platform, Modal, UIManager, useWindowDimensions, type LayoutChangeEvent} from 'react-native';
 import {Toast} from '../../platform/feedback';
 import Animated, {
   FadeIn,
@@ -917,6 +920,7 @@ const Player = ({route}: Props): React.JSX.Element => {
     () => isAdultProvider(route.params.providerValue),
     [route.params.providerValue],
   );
+  const visitedRef = useRef('');
 
   useEffect(() => {
     if (
@@ -1099,7 +1103,11 @@ const Player = ({route}: Props): React.JSX.Element => {
       }
     }).catch(() => {});
   }, [setToast]);
-  const [controlStyle, setControlStyle] = useState(() => settingsStorage.getPlayerControlStyle());
+  const [playerUiOptions] = useState(readPlayerUiOptions);
+  const [controlStyle, setControlStyle] = useState<PlayerControlStyle>(() => ({
+    ...settingsStorage.getPlayerControlStyle(),
+    outline: readPlayerUiOptions().outline,
+  }));
   const controlIconColor = controlForegroundColor(controlStyle.controlOpacity);
   const [editorControls, setEditorControls] = useState<PlayerControl[]>([]);
   const toolbarControlsRef = useRef<PlayerControl[]>([]);
@@ -1379,6 +1387,21 @@ const Player = ({route}: Props): React.JSX.Element => {
       const next = playbackTimeline(e, e.seekableDuration);
       playbackWindowRef.current = next;
       setPlaybackWindow(previous => previous.isLive === next.isLive && previous.canSeek === next.canSeek && previous.duration === next.duration && previous.liveEdge === next.liveEdge ? previous : next);
+      if (!isPaused && e.currentTime > 0 && activeEpisode?.link && visitedRef.current !== activeEpisode.link) {
+        visitedRef.current = activeEpisode.link;
+        recordVisit({
+          title: route.params.primaryTitle || activeEpisode.title || 'Video',
+          episode: activeEpisode.title,
+          poster:
+            route.params.poster?.poster ||
+            route.params.poster?.metaPoster ||
+            route.params.poster?.background,
+          provider: route.params.providerValue || 'local',
+          link: route.params.infoUrl || '',
+          at: Date.now(),
+          adult: isAdultContent,
+        });
+      }
       if (next.isLive) {
         // Live window positions are not resumable episode progress.
         if (!isPaused && !route.params.localContent && !isAdultContent && continueWatchingId && activeEpisode) {
@@ -1566,6 +1589,14 @@ const Player = ({route}: Props): React.JSX.Element => {
 
   const enableSwipeGesture = useMemo(
     () => settingsStorage.isSwipeGestureEnabled(),
+    [],
+  );
+  const enableHorizontalSwipeSeek = useMemo(
+    () => settingsStorage.isHorizontalSwipeSeekEnabled(),
+    [],
+  );
+  const horizontalSwipeSeekSeconds = useMemo(
+    () => settingsStorage.getHorizontalSwipeSeekSeconds(),
     [],
   );
   const forwardBufferMB = useMemo(
@@ -3491,6 +3522,9 @@ const Player = ({route}: Props): React.JSX.Element => {
   const videoPlayerProps = useMemo(
     () => ({
       disableGesture: isPlayerLocked || !enableSwipeGesture,
+      horizontalSeek: !isPlayerLocked && enableHorizontalSwipeSeek,
+      horizontalSeekSeconds: horizontalSwipeSeekSeconds,
+      extraDimEnabled: playerUiOptions.extraDim,
       doubleTapTime: 200,
       disableSeekButtons: isPlayerLocked || hideSeekButtons,
       showControls: videoPlayerShowControls,
@@ -3631,6 +3665,9 @@ const Player = ({route}: Props): React.JSX.Element => {
       torrentStartMs,
       reloadStartMs,
       enableSwipeGesture,
+      enableHorizontalSwipeSeek,
+      horizontalSwipeSeekSeconds,
+      playerUiOptions.extraDim,
       hideSeekButtons,
       videoPlayerShowControls,
       useSharedControlAnimations,
@@ -4622,7 +4659,10 @@ const Player = ({route}: Props): React.JSX.Element => {
                   style={{...topControlPillStyle(controlStyle.scale), paddingHorizontal: 16,
                     marginRight: 20 * controlStyle.scale,
                     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: `rgba(0,0,0,${controlStyle.backgroundOpacity})`}}>
+                    backgroundColor: `rgba(0,0,0,${controlStyle.backgroundOpacity})`,
+                    ...(controlStyle.outline
+                      ? {borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)'}
+                      : {})}}>
                   <View style={{width: 6 * controlStyle.scale, height: 6 * controlStyle.scale,
                     borderRadius: 3 * controlStyle.scale, backgroundColor: '#ef4444', marginRight: 5 * controlStyle.scale,
                     opacity: controlStyle.controlOpacity}} />
@@ -4634,6 +4674,7 @@ const Player = ({route}: Props): React.JSX.Element => {
               <HdrBadge videoView={nativeVideoViewRef} source={String(videoPlayerProps.source?.uri || '')}
                 suspended={streamLoading || editingControls || isPlayerLocked || !showControls} scale={controlStyle.scale}
                 backgroundOpacity={controlStyle.backgroundOpacity} controlOpacity={controlStyle.controlOpacity}
+                outline={controlStyle.outline}
                 onOpenDetails={Platform.OS === 'ios' ? showPlaybackDetails : undefined} onWidthChange={setHdrWidth} onInteract={() => setShowControls(true)} />
             {toolbarControls.some(control => control.visible) ? (
                 <PlayerControlBar ids={fittedControlLayout.top} controls={toolbarControls} top
@@ -4723,13 +4764,23 @@ const Player = ({route}: Props): React.JSX.Element => {
           className="absolute w-full top-12 justify-center items-center px-4">
           <View
             style={{
-              backgroundColor: 'rgba(18, 18, 22, 0.88)',
-              borderColor: 'rgba(255, 255, 255, 0.14)',
+              backgroundColor: 'rgba(24, 26, 34, 0.56)',
+              borderColor: 'rgba(255, 255, 255, 0.24)',
               borderWidth: 1,
               borderRadius: 999,
               paddingHorizontal: 16,
               paddingVertical: 8,
+              overflow: 'hidden',
             }}>
+            {!isTV && (
+              <BlurView
+                pointerEvents="none"
+                style={{position: 'absolute', top: 0, left: 0, right: 0, bottom: 0}}
+                tint="systemChromeMaterialDark"
+                intensity={44}
+                blurMethod="dimezisBlurViewSdk31Plus"
+              />
+            )}
             <Text className="text-white text-sm font-semibold">
               {toastMessage}
             </Text>

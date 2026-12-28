@@ -69,7 +69,7 @@ export const GlassTabBarItem = React.memo(function GlassTabBarItemComponent({
           name={item.icon}
           active={isFocused}
           color={itemColor}
-          size={24}
+          size={showLabels ? 20 : 22}
         />
         {showLabels ? (
           <AppText
@@ -81,13 +81,20 @@ export const GlassTabBarItem = React.memo(function GlassTabBarItemComponent({
             minimumFontScale={0.85}
             style={{
               color: itemColor,
-              fontSize: compactText ? 10.5 : 11.5,
-              lineHeight: compactText ? 13 : 14,
+              fontSize: compactText ? 10 : 11,
+              lineHeight: compactText ? 12 : 13,
               letterSpacing: compactText ? 0.1 : 0.15,
               fontWeight: isFocused ? '600' : '500',
               marginTop: 3,
               textAlign: 'center',
               alignSelf: 'stretch',
+              ...(!isLight
+                ? {
+                    textShadowColor: 'rgba(0, 0, 0, 0.42)',
+                    textShadowOffset: {width: 0, height: 1},
+                    textShadowRadius: 3,
+                  }
+                : null),
             }}>
             {item.label}
           </AppText>
@@ -107,7 +114,7 @@ const styles = StyleSheet.create({
   },
   tabItemWithLabel: {
     paddingHorizontal: 6,
-    paddingVertical: 4,
+    paddingVertical: 2,
   },
   tabItemCompact: {
     paddingHorizontal: 3,

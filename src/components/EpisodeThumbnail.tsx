@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import React, {useEffect, useState} from 'react';
 import {Image, StyleSheet, View} from 'react-native';
 import {useM3Colors} from '../theme/M3PaletteContext';
@@ -20,9 +20,9 @@ const PlayPill = () => (
       justifyContent: 'center',
       width: 22,
     }}>
-    <Ionicons
+    <MaterialCommunityIcons
       name="play"
-      size={11}
+      size={13}
       color="#FFFFFF"
       style={{marginLeft: 1}}
     />
@@ -95,9 +95,9 @@ export default function EpisodeThumbnail({
           justifyContent: 'center',
           width: COMPACT_SIZE,
         }}>
-        <Ionicons
+        <MaterialCommunityIcons
           name="play"
-          size={16}
+          size={18}
           color={accentColor || colors.onSurfaceVariant}
           style={{marginLeft: 1}}
         />
@@ -163,9 +163,9 @@ export default function EpisodeThumbnail({
           justifyContent: 'center',
           width: 24,
         }}>
-        <Ionicons
+        <MaterialCommunityIcons
           name="play"
-          size={12}
+          size={14}
           color={colors.onSurfaceVariant}
           style={{marginLeft: 1}}
         />

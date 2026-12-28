@@ -1,6 +1,6 @@
 {
   "name": "cinewave",
-  "version": "6.0.0",
+  "version": "6.0.1",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
@@ -34,6 +34,7 @@
     "@expo/vector-icons": "^15.0.3",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@himanshu8443/react-native-apk-installer": "github:himanshu8443/react-native-apk-installer",
+    "@msgpack/msgpack": "^2.8.0",
     "@notifee/react-native": "^9.1.8",
     "@preeternal/react-native-cookie-manager": "^6.3.3",
     "@react-native-community/blur": "^4.4.1",
@@ -136,7 +137,9 @@
   },
   "overrides": {
     "react-native": "$react-native",
-    "expo-modules-core": "57.0.10"
+    "expo-modules-core": "57.0.10",
+    "@react-native/metro-config": "0.86.3",
+    "@react-native/metro-babel-transformer": "0.86.3"
   },
   "expo": {
     "install": {

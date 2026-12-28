@@ -7,7 +7,12 @@ import Home from '../src/screens/home/Home';
 jest.mock('@react-navigation/native', () => ({useIsFocused: () => true, useFocusEffect: jest.fn()}));
 jest.mock('../src/lib/zustand/contentStore', () => ({__esModule: true, default: (select: any) => select({provider: {value: 'test'}, installedProviders: [{}]})}));
 jest.mock('../src/lib/zustand/herostore', () => ({__esModule: true, default: (select: any) => select({setHeroes: jest.fn()})}));
-jest.mock('../src/lib/zustand/navigationPreferencesStore', () => ({__esModule: true, default: (select: any) => select({showContinueWatching: false})}));
+let mockDisableDrawer = false;
+jest.mock('../src/lib/zustand/navigationPreferencesStore', () => ({
+  __esModule: true,
+  default: (select: any) =>
+    select({showContinueWatching: false, disableDrawer: mockDisableDrawer}),
+}));
 jest.mock('../src/lib/hooks/useHomePageData', () => ({useHomePageData: () => ({data: [], catalog: [], isLoading: false}), getRandomHeroPosts: () => [], clearHeroCache: jest.fn()}));
 jest.mock('../src/lib/hooks/useStagedHomeRows', () => ({useStagedHomeRows: (rows: any) => ({rows})}));
 jest.mock('../src/lib/storage', () => ({mainStorage: {getBool: () => false}}));
@@ -49,11 +54,15 @@ jest.mock('../src/components/Touturial', () => 'Tutorial');
 jest.mock('../src/components/ErrorBoundary', () => ({QueryErrorBoundary: ({children}: any) => children}));
 jest.mock('expo-status-bar', () => ({StatusBar: 'StatusBar'}));
 
+beforeEach(() => {
+  mockDisableDrawer = false;
+});
+
 it('keeps hero controls paused through closing and enables reopening after completion', () => {
   let tree!: renderer.ReactTestRenderer;
   act(() => {tree = renderer.create(<Home {...({} as any)} />);});
-  const hero = () => tree.root.findByType('Hero');
-  const drawer = () => tree.root.findByType('Drawer');
+  const hero = () => tree.root.findByType('Hero' as any);
+  const drawer = () => tree.root.findByType('Drawer' as any);
   act(() => hero().props.onOpenDrawer());
   expect(drawer().props.open).toBe(true);
   expect(hero().props.isDrawerOpen).toBe(true);
@@ -63,6 +72,22 @@ it('keeps hero controls paused through closing and enables reopening after compl
   act(() => drawer().props.onTransitionEnd(true));
   expect(hero().props.isDrawerOpen).toBe(false);
   expect(drawer().props.open).toBe(false);
+  act(() => hero().props.onOpenDrawer());
+  expect(drawer().props.open).toBe(true);
+  act(() => tree.unmount());
+});
+
+it('disables swipe gestures while keeping drawer opening and content available when disableDrawer is true', () => {
+  mockDisableDrawer = true;
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<Home {...({} as any)} />);
+  });
+  const hero = () => tree.root.findByType('Hero' as any);
+  const drawer = () => tree.root.findByType('Drawer' as any);
+  expect(drawer().props.swipeEnabled).toBe(false);
+  expect(drawer().props.swipeEdgeWidth).toBe(0);
+  expect(drawer().props.renderDrawerContent()).not.toBeNull();
   act(() => hero().props.onOpenDrawer());
   expect(drawer().props.open).toBe(true);
   act(() => tree.unmount());

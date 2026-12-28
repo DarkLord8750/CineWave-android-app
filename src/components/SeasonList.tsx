@@ -1,6 +1,10 @@
 import {tvScrollAnimationEnabled} from '../lib/tv/performance';
 import {openExternalApp, usesExternalApp} from '../lib/externalApps';
-import {applyProviderEpisodeMetadata} from '../lib/providerEpisodeMetadata';
+import {
+  applyFallbackEpisodeStills,
+  applyProviderEpisodeMetadata,
+  type EpisodeMetadataCandidate,
+} from '../lib/providerEpisodeMetadata';
 import useMetadataOverrideStore, {metadataOverrideKey} from '../lib/zustand/metadataOverrideStore';
 import React, {
   useState,
@@ -13,9 +17,7 @@ import {View, TouchableOpacity, FlatList, ScrollView, BackHandler, findNodeHandl
 import {Toast} from '../platform/feedback';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import Feather from '@expo/vector-icons/Feather';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -114,6 +116,7 @@ interface SeasonListProps {
   isAnime?: boolean;
   imdbId?: string;
   tmdbId?: number | string;
+  episodeVideos?: ReadonlyArray<EpisodeMetadataCandidate>;
   synopsis?: string;
   refreshVersion?: number;
   quickDownload?: boolean;
@@ -500,6 +503,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
   isAnime,
   imdbId,
   tmdbId,
+  episodeVideos,
   synopsis,
   refreshVersion,
   quickDownload,
@@ -679,9 +683,21 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
   const validEpisodes = useMemo(
     () =>
       Array.isArray(episodeList)
-        ? episodeList.filter(episode => episode && episode.title && episode.link).map(episode => applyProviderEpisodeMetadata(episode, activeSeason.title, manualMetadata))
+        ? episodeList
+            .filter(episode => episode && episode.title && episode.link)
+            .map(episode =>
+              applyFallbackEpisodeStills(
+                applyProviderEpisodeMetadata(
+                  episode,
+                  activeSeason.title,
+                  manualMetadata,
+                ),
+                activeSeason.title,
+                type === 'movie' ? undefined : episodeVideos,
+              ),
+            )
         : [],
-    [episodeList, activeSeason.title, manualMetadata],
+    [episodeList, activeSeason.title, manualMetadata, type, episodeVideos],
   );
   const isMovie = type === 'movie';
   const canFlattenMovieStreams = useMemo(
@@ -724,10 +740,14 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
                     ? rawTitle
                     : `${groupTitle} • ${rawTitle}`
                 : rawTitle;
-            const withMeta = applyProviderEpisodeMetadata(
-              {...episode, title: enrichedTitle},
+            const withMeta = applyFallbackEpisodeStills(
+              applyProviderEpisodeMetadata(
+                {...episode, title: enrichedTitle},
+                groupTitle || activeSeason.title,
+                manualMetadata,
+              ),
               groupTitle || activeSeason.title,
-              manualMetadata,
+              type === 'movie' ? undefined : episodeVideos,
             );
             return {...withMeta, parentSeasonTitle: groupTitle, originalTitle: rawTitle};
           });
@@ -737,10 +757,14 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       ? activeSeason.directLinks
           .filter(link => link && link.title && link.link)
           .map(episode =>
-            applyProviderEpisodeMetadata(
-              episode,
+            applyFallbackEpisodeStills(
+              applyProviderEpisodeMetadata(
+                episode,
+                activeSeason.title,
+                manualMetadata,
+              ),
               activeSeason.title,
-              manualMetadata,
+              type === 'movie' ? undefined : episodeVideos,
             ),
           )
       : [];
@@ -751,6 +775,8 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
     activeSeason.directLinks,
     activeSeason.title,
     manualMetadata,
+    type,
+    episodeVideos,
   ]);
   const useMovieStreamsButton = isMovie && validDirectLinks.length > 1;
   const chronologicalEpisodes = useMemo(
@@ -1550,7 +1576,9 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
           isSticky={stickyMenu.link === item.link}
           detailsPreferred={isTV && restoreDetailsLink === item.link}
           fallbackImage={fallbackThumbnail}
-          compactThumbnail={!seasonHasAnyThumbnail}
+          compactThumbnail={
+            !seasonHasAnyThumbnail && (type === 'movie' || !fallbackThumbnail)
+          }
           displayTitle={item.title}
           primary={primary}
           onPress={() => {
@@ -1746,7 +1774,10 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
           isSticky={stickyMenu.link === item.link}
           detailsPreferred={isTV && restoreDetailsLink === item.link}
           fallbackImage={fallbackThumbnail}
-          compactThumbnail={!directLinksHasAnyThumbnail}
+          compactThumbnail={
+            !directLinksHasAnyThumbnail &&
+            (type === 'movie' || !fallbackThumbnail)
+          }
           displayTitle={displayTitle}
           primary={primary}
           onPress={() => {
@@ -2428,7 +2459,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
                 borderRadius: 18,
               }}
               onPress={markAsUnwatched}>
-              <Ionicons name="checkmark-done" size={28} color={primary} />
+              <MaterialCommunityIcons name="check-all" size={26} color={primary} />
               <Text style={{color: colors.onSurface}}>Mark as unwatched</Text>
             </TVFocusable>
           ) : (
@@ -2447,7 +2478,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
                 borderRadius: 18,
               }}
               onPress={markAsWatched}>
-              <Ionicons name="checkmark" size={25} color={primary} />
+              <MaterialCommunityIcons name="check" size={24} color={primary} />
               <Text style={{color: colors.onSurface}}>Mark as watched</Text>
             </TVFocusable>
           )}
@@ -2570,7 +2601,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
               borderRadius: 18,
             }}
             onPress={handleStickyMenuExternalPlayer}>
-            <Feather name="external-link" size={20} color={primary} />
+            <MaterialCommunityIcons name="open-in-new" size={20} color={primary} />
             <Text style={{color: colors.onSurface}}>External player</Text>
           </TVFocusable>
           {!isTV && (

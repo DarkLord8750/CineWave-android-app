@@ -24,6 +24,16 @@ if (rootPkg.version && desktopPkg.version !== rootPkg.version) {
 fs.rmSync(appDir, {recursive: true, force: true});
 fs.cpSync(webDistDir, appDir, {recursive: true});
 
+// Copy crisp CineWave brand logo + multi-size ICO for the custom dark title bar and window icon.
+const titleBarLogoSrc = path.join(rootDir, 'assets', 'brand', 'cinewave-symbol-dark.png');
+if (fs.existsSync(titleBarLogoSrc)) {
+  fs.copyFileSync(titleBarLogoSrc, path.join(appDir, 'cinewave-titlebar-logo.png'));
+}
+const icoSrc = path.join(desktopDir, 'build', 'icon.ico');
+if (fs.existsSync(icoSrc)) {
+  fs.copyFileSync(icoSrc, path.join(appDir, 'favicon.ico'));
+}
+
 // Bundle hls.js locally so HLS (.m3u8) streams play offline inside Electron.
 const hlsSrc = path.join(desktopDir, 'node_modules', 'hls.js', 'dist', 'hls.min.js');
 if (fs.existsSync(hlsSrc)) {
@@ -40,3 +50,4 @@ if (fs.existsSync(hlsSrc)) {
 }
 
 console.log(`[desktop] Prepared desktop/app (version ${desktopPkg.version})`);
+

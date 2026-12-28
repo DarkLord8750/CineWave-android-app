@@ -47,12 +47,22 @@ interface GlassTabBarProps {
 
 const SUBPAGE_TRANSITION_MS = 200;
 const DARK_GLASS_GRADIENT_COLORS = [
-  'rgba(12, 12, 15, 0.92)',
-  'rgba(6, 6, 8, 0.98)',
+  'rgba(22, 22, 26, 0.72)',
+  'rgba(10, 10, 12, 0.84)',
 ];
 const LIGHT_GLASS_GRADIENT_COLORS = [
-  'rgba(250, 250, 253, 0.94)',
-  'rgba(242, 242, 246, 0.98)',
+  'rgba(255, 255, 255, 0.72)',
+  'rgba(242, 244, 248, 0.62)',
+];
+const DARK_GLASS_SHEEN_COLORS = [
+  'rgba(255, 255, 255, 0.08)',
+  'rgba(255, 255, 255, 0.01)',
+  'rgba(255, 255, 255, 0.05)',
+];
+const LIGHT_GLASS_SHEEN_COLORS = [
+  'rgba(255, 255, 255, 0.42)',
+  'rgba(255, 255, 255, 0.06)',
+  'rgba(255, 255, 255, 0.24)',
 ];
 
 const GlassTabBarBackdrop = React.memo(function GlassTabBarBackdropComponent({
@@ -73,9 +83,11 @@ const GlassTabBarBackdrop = React.memo(function GlassTabBarBackdropComponent({
     [blurTarget],
   );
 
+  const canBlur = Platform.OS === 'ios' || Platform.OS === 'web' || Boolean(blurTarget);
+
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {blurActive && (Platform.OS === 'ios' || blurTarget) && (
+      {blurActive && canBlur && (
         <BlurView
           style={StyleSheet.absoluteFill}
           tint={isLight ? 'systemChromeMaterialLight' : 'systemChromeMaterialDark'}
@@ -94,6 +106,40 @@ const GlassTabBarBackdrop = React.memo(function GlassTabBarBackdropComponent({
               : DARK_GLASS_GRADIENT_COLORS
         }
         style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient
+        colors={isLight ? LIGHT_GLASS_SHEEN_COLORS : DARK_GLASS_SHEEN_COLORS}
+        locations={[0, 0.5, 1]}
+        start={{x: 0, y: 0}}
+        end={{x: 1, y: 1}}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient
+        colors={
+          isLight
+            ? ['rgba(255, 255, 255, 0.90)', 'rgba(255, 255, 255, 0)']
+            : ['rgba(255, 255, 255, 0.26)', 'rgba(255, 255, 255, 0)']
+        }
+        start={{x: 0.5, y: 0}}
+        end={{x: 0.5, y: 1}}
+        style={styles.topRimSheen}
+      />
+      <LinearGradient
+        colors={
+          isLight
+            ? ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 0.44)']
+            : ['rgba(255, 255, 255, 0)', 'rgba(255, 255, 255, 0.10)']
+        }
+        start={{x: 0.5, y: 0}}
+        end={{x: 0.5, y: 1}}
+        style={styles.bottomRimSheen}
+      />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.causticRing,
+          isLight && styles.lightCausticRing,
+        ]}
       />
     </View>
   );
@@ -256,14 +302,32 @@ export const GlassTabBar = React.memo(function GlassTabBarComponent({
     : GLASS_BAR_HEIGHT_COMPACT;
   const selectionRadius = 999;
   const compactText = items.length >= 5 || windowWidth < 360;
-  const sideMargin = windowWidth < 360 ? 10 : 16;
-  const dockBottomPadding = Math.max(insets.bottom, 10) + 2;
-  const dockMaxWidth = windowWidth >= 600 ? 480 : undefined;
+  const sideMargin = windowWidth < 360 ? 14 : 20;
+  const dockBottomPadding = Math.max(insets.bottom, 12);
+  const dockMaxWidth = windowWidth >= 600 ? 430 : 388;
   const tabWidth =
     barWidth > 0
       ? Math.max(0, barWidth - GLASS_BAR_PADDING * 2) /
         Math.max(1, items.length)
       : 0;
+
+  const webGlassBackdrop =
+    Platform.OS === 'web' && useBlur
+      ? ({
+          backdropFilter: `blur(${Math.max(14, Math.round(blurStrength * 0.24))}px) saturate(210%) brightness(1.08)`,
+          WebkitBackdropFilter: `blur(${Math.max(14, Math.round(blurStrength * 0.24))}px) saturate(210%) brightness(1.08)`,
+        } as object)
+      : undefined;
+
+  const glassBackground = reduceTransparency
+    ? isLight
+      ? '#F2F2F7'
+      : '#111114'
+    : useBlur && (Platform.OS === 'ios' || Platform.OS === 'web' || blurTarget)
+      ? 'transparent'
+      : isLight
+        ? 'rgba(248, 250, 255, 0.72)'
+        : 'rgba(18, 22, 28, 0.52)';
 
   return (
     <Animated.View
@@ -284,20 +348,13 @@ export const GlassTabBar = React.memo(function GlassTabBarComponent({
           styles.dockShell,
           isLight && styles.lightDockShell,
           ambientBackdrop && {borderColor: ambientBackdrop.glassBorder},
+          webGlassBackdrop,
           {
             alignSelf: 'center',
             borderRadius: 999,
             maxWidth: dockMaxWidth,
             width: '100%',
-            backgroundColor: reduceTransparency
-              ? isLight
-                ? '#F2F2F7'
-                : '#111114'
-              : useBlur && (Platform.OS === 'ios' || blurTarget)
-                ? 'transparent'
-                : isLight
-                  ? 'rgba(248, 248, 250, 0.90)'
-                  : 'rgba(14, 14, 18, 0.86)',
+            backgroundColor: glassBackground,
           },
         ]}>
         <GlassTabBarBackdrop
@@ -333,27 +390,46 @@ export const GlassTabBar = React.memo(function GlassTabBarComponent({
                 lens,
               ]}>
               {!reduceTransparency && (
-                <LinearGradient
-                  colors={
-                    isLight
-                      ? [
-                          'rgba(255, 255, 255, 0.88)',
-                          'rgba(255, 255, 255, 0.34)',
-                          'rgba(210, 212, 218, 0.16)',
-                          'rgba(255, 255, 255, 0.60)',
-                        ]
-                      : [
-                          'rgba(255, 255, 255, 0.24)',
-                          'rgba(255, 255, 255, 0.08)',
-                          'rgba(255, 255, 255, 0.02)',
-                          'rgba(255, 255, 255, 0.14)',
-                        ]
-                  }
-                  locations={[0, 0.34, 0.7, 1]}
-                  start={{x: 0.15, y: 0}}
-                  end={{x: 0.85, y: 1}}
-                  style={[StyleSheet.absoluteFill, {borderRadius: selectionRadius}]}
-                />
+                <>
+                  <LinearGradient
+                    colors={
+                      isLight
+                        ? [
+                            'rgba(255, 255, 255, 0.88)',
+                            'rgba(255, 255, 255, 0.44)',
+                            'rgba(220, 224, 232, 0.24)',
+                            'rgba(255, 255, 255, 0.62)',
+                          ]
+                        : [
+                            'rgba(255, 255, 255, 0.16)',
+                            'rgba(255, 255, 255, 0.08)',
+                            'rgba(255, 255, 255, 0.04)',
+                            'rgba(255, 255, 255, 0.10)',
+                          ]
+                    }
+                    locations={[0, 0.34, 0.68, 1]}
+                    start={{x: 0.2, y: 0}}
+                    end={{x: 0.8, y: 1}}
+                    style={[StyleSheet.absoluteFill, {borderRadius: selectionRadius}]}
+                  />
+                  <LinearGradient
+                    colors={
+                      isLight
+                        ? ['rgba(255, 255, 255, 0.92)', 'rgba(255, 255, 255, 0)']
+                        : ['rgba(255, 255, 255, 0.30)', 'rgba(255, 255, 255, 0)']
+                    }
+                    start={{x: 0.5, y: 0}}
+                    end={{x: 0.5, y: 1}}
+                    style={styles.selectionTopGlow}
+                  />
+                  <View
+                    pointerEvents="none"
+                    style={[
+                      styles.selectionCausticRing,
+                      isLight && styles.lightCausticRing,
+                    ]}
+                  />
+                </>
               )}
               <Animated.View
                 pointerEvents="none"
@@ -397,17 +473,65 @@ const styles = StyleSheet.create({
   dockShell: {
     width: '100%',
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.20)',
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+    borderTopColor: 'rgba(255, 255, 255, 0.26)',
+    borderBottomColor: 'rgba(255, 255, 255, 0.08)',
     shadowColor: '#000',
     shadowOffset: {width: 0, height: 10},
-    shadowOpacity: 0.48,
-    shadowRadius: 22,
-    elevation: 16,
+    shadowOpacity: 0.45,
+    shadowRadius: 24,
+    elevation: 18,
   },
   lightDockShell: {
-    borderColor: 'rgba(20, 20, 24, 0.14)',
+    borderColor: 'rgba(255, 255, 255, 0.68)',
+    borderTopColor: 'rgba(255, 255, 255, 0.92)',
+    borderBottomColor: 'rgba(20, 20, 24, 0.14)',
     shadowOpacity: 0.14,
+  },
+  causticRing: {
+    position: 'absolute',
+    top: 1,
+    right: 1,
+    bottom: 1,
+    left: 1,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.06)',
+  },
+  lightCausticRing: {
+    borderColor: 'rgba(255, 255, 255, 0.36)',
+  },
+  selectionCausticRing: {
+    position: 'absolute',
+    top: 1,
+    right: 1,
+    bottom: 1,
+    left: 1,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.10)',
+  },
+  topRimSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 22,
+    right: 22,
+    height: 1,
+  },
+  bottomRimSheen: {
+    position: 'absolute',
+    bottom: 0,
+    left: 26,
+    right: 26,
+    height: StyleSheet.hairlineWidth,
+  },
+  selectionTopGlow: {
+    position: 'absolute',
+    top: 0,
+    left: 14,
+    right: 14,
+    height: 1,
   },
   glassBar: {
     alignItems: 'center',
@@ -420,24 +544,28 @@ const styles = StyleSheet.create({
     bottom: 5,
     start: GLASS_BAR_PADDING,
     overflow: 'hidden',
-    borderWidth: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderColor: 'rgba(255, 255, 255, 0.34)',
+    borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    borderTopColor: 'rgba(255, 255, 255, 0.34)',
+    borderBottomColor: 'rgba(255, 255, 255, 0.06)',
     shadowColor: '#000',
-    shadowOffset: {width: 0, height: 4},
-    shadowOpacity: 0.42,
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.28,
     shadowRadius: 8,
     elevation: 4,
   },
   lightGlassSelection: {
-    backgroundColor: 'rgba(255, 255, 255, 0.42)',
-    borderColor: 'rgba(255, 255, 255, 0.86)',
-    shadowOpacity: 0.14,
+    backgroundColor: 'rgba(255, 255, 255, 0.52)',
+    borderColor: 'rgba(255, 255, 255, 0.85)',
+    borderTopColor: 'rgba(255, 255, 255, 1)',
+    borderBottomColor: 'rgba(20, 20, 24, 0.10)',
+    shadowOpacity: 0.12,
   },
   glassSelectionHighlight: {
     borderWidth: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    borderColor: 'rgba(255, 255, 255, 0.45)',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderColor: 'rgba(255, 255, 255, 0.32)',
   },
   lightGlassSelectionHighlight: {
     backgroundColor: 'rgba(255, 255, 255, 0.30)',

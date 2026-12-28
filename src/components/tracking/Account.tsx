@@ -7,7 +7,7 @@ import {TrackerLogo} from './TrackerLogo';
 import {refreshMappings} from '../../lib/tracking/mappings';
 import {animeOnly} from '../../lib/tracking/storage';
 import {drain, pendingCount} from '../../lib/tracking/queue';
-import {accountKey, automaticEnabled, confirmGuesses, markEarlier, requireOptIn, subscribeTrackingStorage, write} from '../../lib/tracking/storage';
+import {accountKey, alwaysConfirm, automaticEnabled, confirmGuesses, markEarlier, requireOptIn, subscribeTrackingStorage, write} from '../../lib/tracking/storage';
 import type {Tracker, TrackerCredentials} from '../../lib/tracking/types';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import SettingsSection from '../ui/SettingsSection';
@@ -102,10 +102,12 @@ export function Login({tracker, onConnected, onClose, onTitlePress}: {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  // Browser sign-ins wait for a tap instead of leaving the app straight away.
+  const [started, setStarted] = useState(() => !tracker.credentials?.redirect);
   const callback = React.useRef(onConnected);
   callback.current = onConnected;
   useEffect(() => {
-    if (!configured) return;
+    if (!configured || !started) return;
     const controller = new AbortController();
     setDevice(undefined);
     setCopied(false);
@@ -121,7 +123,7 @@ export function Login({tracker, onConnected, onClose, onTitlePress}: {
         if (!controller.signal.aborted) setError(reason.message);
       });
     return () => controller.abort();
-  }, [configured, tracker, attempt]);
+  }, [configured, started, tracker, attempt]);
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 2000);
@@ -138,7 +140,7 @@ export function Login({tracker, onConnected, onClose, onTitlePress}: {
     Linking.openURL(device.url).catch(() => setError('Open the activation page on another device.'));
   };
   return <Panel
-    height={520}
+    height={device && !error ? 520 : undefined}
     title={'Connect ' + (tracker.shortName ?? tracker.name)}
     leading={<TrackerLogo id={tracker.id} size={22} />}
     onTitlePress={onTitlePress}
@@ -154,7 +156,10 @@ export function Login({tracker, onConnected, onClose, onTitlePress}: {
           setAttempt(value => value + 1);
         }}
       />
-    ) : error ? <>
+    ) : !started ? <>
+      <Label>Vega will open {tracker.name} in your browser. Sign in and approve access, and you'll come back here.</Label>
+      <Button primary label="Open sign-in page" onPress={() => setStarted(true)}/>
+    </> : error ? <>
       <Label error>{error}</Label>
       <Button label="Try again" onPress={() => setAttempt(value => value + 1)}/>
     </> : device ? <View style={{alignItems: 'center', gap: 14}}>
@@ -209,6 +214,7 @@ export function TrackingAccount({tracker, hideAnimeOnly = false}: {tracker: Trac
   const [optIn, setOptIn] = useState(() => requireOptIn(tracker));
   const [confirm, setConfirm] = useState(() => confirmGuesses(tracker));
   const [earlier, setEarlier] = useState(() => markEarlier(tracker));
+  const [always, setAlways] = useState(() => alwaysConfirm(tracker));
   const [pending, setPending] = useState(() => pendingCount(tracker));
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState('');
@@ -223,6 +229,7 @@ export function TrackingAccount({tracker, hideAnimeOnly = false}: {tracker: Trac
       setOptIn(requireOptIn(tracker));
       setConfirm(confirmGuesses(tracker));
       setEarlier(markEarlier(tracker));
+      setAlways(alwaysConfirm(tracker));
       setEnabled(automaticEnabled(tracker));
       setPending(pendingCount(tracker));
       setHasCustom(Boolean(tracker.credentials?.hasCustom()));
@@ -252,6 +259,9 @@ export function TrackingAccount({tracker, hideAnimeOnly = false}: {tracker: Trac
         <SettingsSwitchRow title="Confirm guessed episodes"
           description="Ask before updating inferred episodes. When off, send complete guesses and skip missing numbers."
           value={confirm} onValueChange={value => write('confirm:' + accountKey(tracker), value)}/>
+        <SettingsSwitchRow title="Always confirm episodes"
+          description="Ask before every automatic update, even when the provider supplies the episode number."
+          value={always} onValueChange={value => write('always-confirm:' + accountKey(tracker), value)}/>
         {!tracker.cumulative && <SettingsSwitchRow title="Mark earlier episodes"
           description="When an episode is marked watched, also mark earlier unwatched episodes, like Mark through here."
           value={earlier} onValueChange={value => write('mark-earlier:' + accountKey(tracker), value)}/>}

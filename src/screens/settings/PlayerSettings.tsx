@@ -8,7 +8,12 @@ import {View, BackHandler, Platform} from 'react-native';
 import {Toast} from '../../platform/feedback';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type {SettingsStackParamList} from '../../App';
-import {settingsStorage, PLAYER_RESIZE_MODES, SEEK_INTERVAL_OPTIONS, PLAYBACK_SPEED_MIN, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_STEP} from '../../lib/storage';
+import {settingsStorage, PLAYER_RESIZE_MODES, SEEK_INTERVAL_OPTIONS, HORIZONTAL_SWIPE_SEEK_SECONDS_RANGE, PLAYBACK_SPEED_MIN, PLAYBACK_SPEED_MAX, PLAYBACK_SPEED_STEP} from '../../lib/storage';
+import {
+  readPlayerUiOptions,
+  savePlayerUiOption,
+  type PlayerUiOption,
+} from '../../lib/player/playerUiOptions';
 import {torrentManager} from '../../lib/torrentManager';
 import {setVideoIntentsEnabled, supportsVideoIntents} from '../../lib/services/videoIntent';
 import {useM3Colors} from '../../theme/M3PaletteContext';
@@ -62,6 +67,16 @@ export default function PlayerSettings({navigation}: Props) {
   const [torrentSeedingEnabled, setTorrentSeedingEnabled] = useState<boolean>(() =>
     settingsStorage.isTorrentSeedingEnabled(),
   );
+  const [playerUiOptions, setPlayerUiOptions] = useState(readPlayerUiOptions);
+  const setPlayerUiOption = useCallback((key: PlayerUiOption, value: boolean) => {
+    setPlayerUiOptions(savePlayerUiOption(key, value));
+  }, []);
+  const [torrentRouteViaWarp, setTorrentRouteViaWarp] = useState<boolean>(() =>
+    settingsStorage.isTorrentRouteViaWarp(),
+  );
+  const [torrentWarpKillSwitch, setTorrentWarpKillSwitch] = useState<boolean>(() =>
+    settingsStorage.isTorrentWarpKillSwitchEnabled(),
+  );
   useFocusEffect(useCallback(() => {
     setAmbientVideo(settingsStorage.isAmbientVideoEnabled());
     setAmbientIntensity(Math.round(settingsStorage.getAmbientIntensity() * 100));
@@ -69,6 +84,9 @@ export default function PlayerSettings({navigation}: Props) {
     setAmbientResponseMs(settingsStorage.getAmbientResponseMs());
     setTorrentEnabled(settingsStorage.isTorrentEnabled());
     setTorrentSeedingEnabled(settingsStorage.isTorrentSeedingEnabled());
+    setPlayerUiOptions(readPlayerUiOptions());
+    setTorrentRouteViaWarp(settingsStorage.isTorrentRouteViaWarp());
+    setTorrentWarpKillSwitch(settingsStorage.isTorrentWarpKillSwitchEnabled());
   }, []));
 
   const [autoPlayNextEpisode, setAutoPlayNextEpisode] = useState<boolean>(() =>
@@ -81,6 +99,12 @@ export default function PlayerSettings({navigation}: Props) {
 
   const [enableSwipeGesture, setEnableSwipeGesture] = useState<boolean>(() =>
     settingsStorage.isSwipeGestureEnabled(),
+  );
+  const [horizontalSwipeSeek, setHorizontalSwipeSeek] = useState(() =>
+    settingsStorage.isHorizontalSwipeSeekEnabled(),
+  );
+  const [horizontalSwipeSeekSeconds, setHorizontalSwipeSeekSeconds] = useState(
+    () => settingsStorage.getHorizontalSwipeSeekSeconds(),
   );
   const [enableVolumeBoost, setEnableVolumeBoost] = useState(() =>
     settingsStorage.isVolumeBoostEnabled(),
@@ -352,13 +376,54 @@ export default function PlayerSettings({navigation}: Props) {
             />
             <SettingsSwitchRow
               title="Swipe gestures"
-              description="Adjust playback with gestures over the video"
+              description="Adjust brightness and volume with vertical swipes over the video"
               value={enableSwipeGesture}
-              divider={Platform.OS === 'android'}
               onValueChange={next => {
                 settingsStorage.setSwipeGestureEnabled(next);
                 setEnableSwipeGesture(next);
               }}
+            />
+            {!isTV && (
+              <SettingsSwitchRow
+                title="Swipe horizontally to seek"
+                description="Swipe left or right over the video to rewind or fast-forward"
+                value={horizontalSwipeSeek}
+                onValueChange={next => {
+                  settingsStorage.setHorizontalSwipeSeekEnabled(next);
+                  setHorizontalSwipeSeek(next);
+                }}
+              />
+            )}
+            {!isTV && horizontalSwipeSeek && (
+              <SettingsSliderRow
+                title="Swipe seek sensitivity"
+                description="Seconds sought across a full-screen horizontal swipe"
+                value={horizontalSwipeSeekSeconds}
+                min={HORIZONTAL_SWIPE_SEEK_SECONDS_RANGE.min}
+                max={HORIZONTAL_SWIPE_SEEK_SECONDS_RANGE.max}
+                step={HORIZONTAL_SWIPE_SEEK_SECONDS_RANGE.step}
+                valueDisplay={`${horizontalSwipeSeekSeconds}s / swipe`}
+                widestValue="300s / swipe"
+                onValueChange={setHorizontalSwipeSeekSeconds}
+                onValueChangeFinished={seconds =>
+                  settingsStorage.setHorizontalSwipeSeekSeconds(seconds)
+                }
+              />
+            )}
+            {!isTV && (
+              <SettingsSwitchRow
+                title="Extra dimming"
+                description="Allow swiping brightness below 0% with a dark overlay for night viewing"
+                value={playerUiOptions.extraDim}
+                onValueChange={next => setPlayerUiOption('extraDim', next)}
+              />
+            )}
+            <SettingsSwitchRow
+              title="Control outlines"
+              description="Show subtle hairline outlines around player control pills and badges"
+              value={playerUiOptions.outline}
+              divider={Platform.OS === 'android'}
+              onValueChange={next => setPlayerUiOption('outline', next)}
             />
             {Platform.OS === 'android' && (
             <SettingsSwitchRow
@@ -412,10 +477,38 @@ export default function PlayerSettings({navigation}: Props) {
                     : 'Download only about 1 minute ahead of playback'
                 }
                 value={torrentFullDownload}
-                divider={false}
                 onValueChange={next => {
                   settingsStorage.setTorrentFullDownload(next);
                   setTorrentFullDownload(next);
+                }}
+              />
+              <SettingsSwitchRow
+                title="Route torrents via WARP"
+                description="Send P2P torrent peers, trackers, and DHT through WARP when WARP is active (no port forwarding)"
+                value={torrentRouteViaWarp}
+                onValueChange={next => {
+                  if (!next && torrentWarpKillSwitch) {
+                    settingsStorage.setTorrentWarpKillSwitchEnabled(false);
+                    setTorrentWarpKillSwitch(false);
+                  }
+                  settingsStorage.setTorrentRouteViaWarp(next);
+                  setTorrentRouteViaWarp(next);
+                  torrentManager.syncConfig().catch(() => {});
+                }}
+              />
+              <SettingsSwitchRow
+                title="Torrent WARP kill switch"
+                description="Block or pause P2P torrents whenever Cloudflare WARP is disconnected"
+                value={torrentWarpKillSwitch}
+                divider={false}
+                onValueChange={next => {
+                  if (next && !torrentRouteViaWarp) {
+                    settingsStorage.setTorrentRouteViaWarp(true);
+                    setTorrentRouteViaWarp(true);
+                  }
+                  settingsStorage.setTorrentWarpKillSwitchEnabled(next);
+                  setTorrentWarpKillSwitch(next);
+                  torrentManager.syncConfig().catch(() => {});
                 }}
               />
             </SettingsSection>

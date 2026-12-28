@@ -427,19 +427,19 @@ it('tracks finger movement 1:1 without recreating gesture or re-rendering on hov
       typeof node.props.onLayout === 'function' && node.type === (View as any),
   );
 
-  // Inner width = 400 (5 tabs => 80px each) with 6px horizontal padding on both sides.
+  // Inner width = 400 (5 tabs => 80px each) with 5px horizontal padding on both sides.
   act(() => {
-    barView.props.onLayout({nativeEvent: {layout: {width: 412}}});
+    barView.props.onLayout({nativeEvent: {layout: {width: 410}}});
   });
 
   const rendersAfterLayout = onRender.mock.calls.length;
   const getItemOpacity = (index: number) =>
     mockItemOpacityStyleFns.slice(-FIVE_ITEMS.length)[index]().opacity;
 
-  // Start drag over tab 0 (center x = 6 + 40 = 46)
+  // Start drag over tab 0 (center x = 5 + 40 = 45)
   act(() => {
     latestPanBuilder.begin();
-    latestPanBuilder.start({x: 46});
+    latestPanBuilder.start({x: 45});
   });
   const startLens = latestAnimatedStyleFn!();
   expect(getTranslateX(startLens)).toBeCloseTo(0, 5);
@@ -447,9 +447,9 @@ it('tracks finger movement 1:1 without recreating gesture or re-rendering on hov
   expect('backgroundColor' in startLens).toBe(false);
   expect(mockHapticTrigger).not.toHaveBeenCalled();
 
-  // Sub-pixel/mid-tab drag at x = 86 => index unit = 0.5 => translateX = 40px
+  // Sub-pixel/mid-tab drag at x = 85 => index unit = 0.5 => translateX = 40px
   act(() => {
-    latestPanBuilder.update({x: 86});
+    latestPanBuilder.update({x: 85});
   });
   expect(getTranslateX(latestAnimatedStyleFn!())).toBeCloseTo(40, 5);
   expect(mockHapticTrigger).toHaveBeenCalledTimes(1);
@@ -461,9 +461,9 @@ it('tracks finger movement 1:1 without recreating gesture or re-rendering on hov
   expect(getItemOpacity(1)).toBeCloseTo(0.78, 5);
   expect(getItemOpacity(2)).toBeCloseTo(0.56, 5);
 
-  // Continue dragging to tab 2 (center x = 6 + 200 = 206)
+  // Continue dragging to tab 2 (center x = 5 + 200 = 205)
   act(() => {
-    latestPanBuilder.update({x: 206});
+    latestPanBuilder.update({x: 205});
   });
   expect(getTranslateX(latestAnimatedStyleFn!())).toBeCloseTo(160, 5);
   expect(mockHapticTrigger).toHaveBeenCalledTimes(2);
@@ -473,7 +473,7 @@ it('tracks finger movement 1:1 without recreating gesture or re-rendering on hov
 
   // Release on tab 2 => skips duplicate navigation haptic
   act(() => {
-    latestPanBuilder.end({x: 206}, true);
+    latestPanBuilder.end({x: 204}, true);
     latestPanBuilder.finalize({}, true);
   });
   expect(onSelect).toHaveBeenCalledWith(2, {skipHaptic: true});
@@ -543,14 +543,14 @@ it('sizes labels and bubble geometry cleanly for 5-tab and 4-tab layouts', () =>
     node =>
       typeof node.props.onLayout === 'function' && node.type === (View as any),
   );
-  expect(StyleSheet.flatten(bar5.props.style).height).toBe(72);
-  expect(GLASS_BAR_PADDING).toBe(6);
+  expect(StyleSheet.flatten(bar5.props.style).height).toBe(58);
+  expect(GLASS_BAR_PADDING).toBe(5);
 
   const labels5 = tree.root.findAllByType(Text);
   for (const label of labels5) {
     expect(label.props.numberOfLines).toBe(1);
     expect(label.props.adjustsFontSizeToFit).toBe(true);
-    expect(StyleSheet.flatten(label.props.style).fontSize).toBe(10.5);
+    expect(StyleSheet.flatten(label.props.style).fontSize).toBe(10);
   }
 
   act(() => {
@@ -565,7 +565,7 @@ it('sizes labels and bubble geometry cleanly for 5-tab and 4-tab layouts', () =>
   });
   const labels4 = tree.root.findAllByType(Text);
   for (const label of labels4) {
-    expect(StyleSheet.flatten(label.props.style).fontSize).toBe(11.5);
+    expect(StyleSheet.flatten(label.props.style).fontSize).toBe(11);
   }
 
   act(() => tree.unmount());
@@ -612,8 +612,8 @@ it('hides floating GlassTabBar when keyboard opens and restores when hidden', ()
 });
 
 it('computes positive floating tab bar clearance and defaults context inset to 0', () => {
-  expect(getGlassTabBarClearance(16, true)).toBe(112);
-  expect(getGlassTabBarClearance(0, false)).toBe(94);
+  expect(getGlassTabBarClearance(16, true)).toBe(98);
+  expect(getGlassTabBarClearance(0, false)).toBe(84);
 
   let measured = -1;
   const Reader = () => {

@@ -54,6 +54,7 @@ describe('settings defaults', () => {
   });
 
   it('keeps intentional default-off preferences disabled', () => {
+    expect(settingsStorage.isHorizontalSwipeSeekEnabled()).toBe(false);
     expect(settingsStorage.hideAdultProviders()).toBe(false);
     expect(settingsStorage.hideDownloadsTab()).toBe(false);
     expect(settingsStorage.showTabBarLabels()).toBe(true);
@@ -63,9 +64,9 @@ describe('settings defaults', () => {
     expect(settingsStorage.isEnable2xGestureEnabled()).toBe(false);
     expect(settingsStorage.isSkipInAppWebview()).toBe(false);
 
-    settingsStorage.setShowTabBarLabels(true);
-    expect(settingsStorage.showTabBarLabels()).toBe(true);
-    expect(mockBooleanValues.get(SettingsKeys.SHOW_TAB_BAR_LABELS)).toBe(true);
+    settingsStorage.setShowTabBarLabels(false);
+    expect(settingsStorage.showTabBarLabels()).toBe(false);
+    expect(mockBooleanValues.get(SettingsKeys.SHOW_TAB_BAR_LABELS)).toBe(false);
   });
 
   it('persists provider auto-updates independently from app update preferences', () => {
@@ -257,7 +258,7 @@ describe('settings defaults', () => {
     settingsStorage.setPlayerControlLayout(layout);
     expect(settingsStorage.getPlayerControlLayout()).toEqual(layout);
     mockStringValues.set(SettingsKeys.PLAYER_CONTROL_LAYOUT, '{broken');
-    expect(settingsStorage.getPlayerControlLayout().top).toEqual(['sleep', 'lock', 'cast', 'decoder']);
+    expect(settingsStorage.getPlayerControlLayout().top).toEqual(['lock', 'cast', 'settings']);
   });
 
   it('remembers a playback speed from the picker list', () => {

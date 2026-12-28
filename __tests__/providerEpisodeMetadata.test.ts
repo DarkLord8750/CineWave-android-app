@@ -1,4 +1,7 @@
-import {applyProviderEpisodeMetadata} from '../src/lib/providerEpisodeMetadata';
+import {
+  applyFallbackEpisodeStills,
+  applyProviderEpisodeMetadata,
+} from '../src/lib/providerEpisodeMetadata';
 import type {ProviderMetadata} from '../src/lib/zustand/metadataOverrideStore';
 const metadata: ProviderMetadata = {imdbId: 'tt123', type: 'series', title: 'Show', useEpisodeMetadata: true, videos: [{season: 2, episode: 3, title: 'Matched episode', overview: 'Full episode description', thumbnail: 'https://episode.jpg'}]};
 const episode = {title: 'Episode 03', link: 'https://provider/episode', id: 'keep-id', quickDownload: true, description: 'Provider overview', image: 'https://provider.jpg'};
@@ -17,4 +20,13 @@ it('is opt-in and does not remap movies', () => {
 });
 it('keeps provider details when the matched metadata fields are absent', () => {
   expect(applyProviderEpisodeMetadata(episode, 'Season 2', {...metadata, videos: [{season: 2, episode: 3}]})).toEqual(episode);
+});
+it('automatically fills missing episode image and description from Cinemeta videos without altering title', () => {
+  const bare = {title: 'Episode 03', link: 'https://provider/episode'};
+  expect(applyFallbackEpisodeStills(bare, 'Season 2', [{season: 2, number: 3, thumbnail: 'https://cinemeta/s2e3.jpg', overview: 'Cinemeta synopsis'}])).toEqual({
+    ...bare,
+    image: 'https://cinemeta/s2e3.jpg',
+    description: 'Cinemeta synopsis',
+  });
+  expect(applyFallbackEpisodeStills(episode, 'Season 2', [{season: 2, episode: 3, thumbnail: 'https://cinemeta/override.jpg', overview: 'Other'}])).toBe(episode);
 });

@@ -21,6 +21,8 @@ const ANDROID_ONLY_PLAYER_SETTINGS = new Set([
   'Enable P2P torrents',
   'Allow torrent seeding',
   'Download full torrent',
+  'Route torrents via WARP',
+  'Torrent WARP kill switch',
   'Forward buffer',
   'Back buffer',
   'Faster playback on slow servers',
@@ -28,13 +30,20 @@ const ANDROID_ONLY_PLAYER_SETTINGS = new Set([
 
 const entries: SearchEntry[] = [
   {label: 'DNS', page: 'Network', route: 'Settings', keywords: 'dns over https doh network', androidOnly: true},
-  {label: 'Route torrents via WARP', page: 'Network', route: 'Settings', keywords: 'warp torrent p2p socks5 vpn proxy network', androidOnly: true},
-  {label: 'Torrent WARP kill switch', page: 'Network', route: 'Settings', keywords: 'warp torrent kill switch leak ip vpn p2p block pause network', androidOnly: true},
   {label: 'Provider Manager', page: 'Provider tools', route: 'Extensions', keywords: 'extensions install sources repositories'},
   ...['Combine MAL & AniList', 'Automatic tracking', 'Require per-title opt-in', 'Confirm guessed episodes'].map(
     (label): SearchEntry => ({label, page: 'Social & Tracking', route: 'DiscordPresence', keywords: 'trakt anilist myanimelist mal anime tracking'}),
   ),
   {label: 'Social & Tracking', page: 'Social & Tracking', route: 'DiscordPresence', keywords: 'trakt anilist myanimelist mal anime tracking scrobble account login ratings history'},
+  {label: 'Watch history', page: 'Watch history', route: 'WatchHistory', keywords: 'history watched log episodes clear delete nsfw adult'},
+  ...['Record watch history', 'Record NSFW history'].map(
+    (label): SearchEntry => ({
+      label,
+      page: 'Watch history',
+      route: 'WatchHistory',
+      keywords: 'watch history log watched episodes nsfw adult 18+ clear delete',
+    }),
+  ),
   {
     label: 'Discord Presence',
     page: 'Social & Tracking',
@@ -102,7 +111,7 @@ const entries: SearchEntry[] = [
 
   {label: 'Hide glass bar on subpages', page: 'Appearance', route: 'Appearance', keywords: 'glass bottom bar navigation hide subpages detail pages', phoneOnly: true},
   ...['Preferences', 'Auto update providers', 'Hide NSFW providers', 'Hide NSFW from Continue Watching', 'Provider verification windows', 'Haptic feedback',
-    'Hold to preview', 'Hero Add to Library', 'Disable drawer', 'External downloader', 'Skip in-app webview', 'Excluded qualities',
+    'Hold to preview', 'Hero Add to Library', 'Swipe to open drawer', 'External downloader', 'Skip in-app webview', 'Excluded qualities',
     'TMDB API key', 'Download location', 'Reset download location', 'Connections per download',
     'Automatically try next server'].map(
     (label): SearchEntry => ({
@@ -113,7 +122,9 @@ const entries: SearchEntry[] = [
       keywords:
         label === 'Hold to preview'
           ? 'preview trailer gif video hold long press'
-          : undefined,
+          : label === 'Swipe to open drawer'
+            ? 'disable drawer gesture left edge provider menu'
+            : undefined,
       androidOnly: label === 'Connections per download',
     }),
   ),
@@ -122,8 +133,9 @@ const entries: SearchEntry[] = [
     'Ambient intensity', 'Ambient spread', 'Ambient responsiveness', 'External player',
     'Fallback to external player',
     'Notification media controls', 'Hide seek buttons', 'Seek interval', 'Auto play next episode',
-    'Show remaining time', 'Swipe gestures', 'Volume boost',
+    'Show remaining time', 'Swipe gestures', 'Swipe horizontally to seek', 'Swipe seek sensitivity', 'Extra dimming', 'Control outlines', 'Volume boost',
     'Enable P2P torrents', 'Allow torrent seeding', 'Download full torrent',
+    'Route torrents via WARP', 'Torrent WARP kill switch',
     'Forward buffer', 'Back buffer', 'Faster playback on slow servers'].map(
     (label): SearchEntry => ({
       label,

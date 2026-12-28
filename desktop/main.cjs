@@ -1,7 +1,13 @@
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
-const {app, BrowserWindow, ipcMain, session, shell} = require('electron');
+const {app, BrowserWindow, dialog, ipcMain, session, shell} = require('electron');
+
+// Improve video decoding & smooth scrolling performance on Windows GPUs.
+app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('enable-accelerated-video-decode');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
 
 const APP_DIR = path.join(__dirname, 'app');
 const PREFERRED_PORT = 47831;
@@ -35,12 +41,90 @@ let mainWindow = null;
 let localServer = null;
 let localOrigin = null;
 let streamHeaderRules = null;
+let showFallbackTimer = null;
+
+function logDesktop(message, err) {
+  const line = `[${new Date().toISOString()}] ${message}${err ? ' ' + (err.stack || err.message || String(err)) : ''}\n`;
+  try {
+    const logDir = app.getPath('userData');
+    fs.mkdirSync(logDir, {recursive: true});
+    fs.appendFileSync(path.join(logDir, 'desktop.log'), line, 'utf8');
+  } catch (_err) {
+    // Ignore logging failures during early startup/shutdown.
+  }
+}
+
+function getWindowStatePath() {
+  return path.join(app.getPath('userData'), 'window-state.json');
+}
+
+function loadWindowState() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(getWindowStatePath(), 'utf8'));
+    const width = Number.isFinite(parsed.width) && parsed.width >= 920 ? parsed.width : 1280;
+    const height = Number.isFinite(parsed.height) && parsed.height >= 560 ? parsed.height : 760;
+    return {
+      width,
+      height,
+      x: Number.isFinite(parsed.x) ? parsed.x : undefined,
+      y: Number.isFinite(parsed.y) ? parsed.y : undefined,
+      isMaximized: Boolean(parsed.isMaximized),
+    };
+  } catch (_err) {
+    return {width: 1280, height: 760, x: undefined, y: undefined, isMaximized: false};
+  }
+}
+
+function saveWindowState(win) {
+  try {
+    if (!win || win.isDestroyed()) return;
+    const isMaximized = win.isMaximized();
+    const bounds = isMaximized ? win.getNormalBounds() : win.getBounds();
+    fs.mkdirSync(app.getPath('userData'), {recursive: true});
+    fs.writeFileSync(
+      getWindowStatePath(),
+      JSON.stringify({...bounds, isMaximized}),
+      'utf8',
+    );
+  } catch (_err) {
+    // Non-fatal.
+  }
+}
+
+function forceShowMainWindow() {
+  if (showFallbackTimer) {
+    clearTimeout(showFallbackTimer);
+    showFallbackTimer = null;
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+  }
+}
+
+function shutdownServerAndQuit() {
+  if (showFallbackTimer) {
+    clearTimeout(showFallbackTimer);
+    showFallbackTimer = null;
+  }
+  if (localServer) {
+    try {
+      localServer.closeAllConnections?.();
+      localServer.close();
+    } catch (_err) {
+      // Ignore close errors.
+    }
+    localServer = null;
+  }
+  app.exit(0);
+}
 
 const isLoopbackUrl = rawUrl => {
   try {
     const parsed = new URL(rawUrl);
     return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost';
-  } catch {
+  } catch (_err) {
     return false;
   }
 };
@@ -64,7 +148,7 @@ function startStaticServer() {
         const contentType = MIME_TYPES[ext] || 'application/octet-stream';
         res.writeHead(200, {'Content-Type': contentType, 'Cache-Control': 'no-cache'});
         fs.createReadStream(target).pipe(res);
-      } catch {
+      } catch (_err) {
         res.writeHead(500);
         res.end('Internal Server Error');
       }
@@ -108,7 +192,7 @@ function configureSessionNetworking() {
       let host = '';
       try {
         host = new URL(details.url).hostname.toLowerCase();
-      } catch {
+      } catch (_err) {
         host = '';
       }
       // Inject custom provider headers (Referer, Origin, User-Agent, Cookie)
@@ -193,7 +277,7 @@ function registerIpcHandlers() {
       streamHeaderRules = Object.keys(sanitized).length
         ? {host, parentDomain, headers: sanitized}
         : null;
-    } catch {
+    } catch (_err) {
       streamHeaderRules = null;
     }
   });
@@ -222,38 +306,241 @@ function registerIpcHandlers() {
         await shell.openExternal(parsed.toString());
         return true;
       }
-    } catch {
+    } catch (_err) {
       // Reject malformed or unsupported URL schemes.
     }
     return false;
   });
 }
 
+const TITLE_BAR_HEIGHT = 34;
+
+const DESKTOP_CHROME_CSS = `
+  :root {
+    --cinewave-titlebar-h: ${TITLE_BAR_HEIGHT}px;
+  }
+  html, body {
+    background-color: #050507 !important;
+    color-scheme: dark !important;
+    overflow: hidden !important;
+  }
+  #root {
+    position: fixed !important;
+    top: var(--cinewave-titlebar-h) !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: calc(100vh - var(--cinewave-titlebar-h)) !important;
+    width: 100vw !important;
+    overflow: hidden !important;
+  }
+  html.cw-fullscreen #root {
+    --cinewave-titlebar-h: 0px !important;
+    top: 0 !important;
+    height: 100vh !important;
+  }
+  #__cinewave_desktop_titlebar__ {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: ${TITLE_BAR_HEIGHT}px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 12px;
+    padding-right: 148px;
+    background: linear-gradient(180deg, rgba(14, 15, 20, 0.98) 0%, rgba(5, 5, 7, 0.96) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    -webkit-app-region: drag;
+    user-select: none;
+    z-index: 2147483647;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    box-sizing: border-box;
+  }
+  html.cw-fullscreen #__cinewave_desktop_titlebar__ {
+    display: none !important;
+  }
+  #__cinewave_desktop_titlebar__ img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    opacity: 0.96;
+    -webkit-user-drag: none;
+  }
+  #__cinewave_desktop_titlebar__ .cw-title {
+    color: rgba(243, 244, 246, 0.92);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    line-height: 1;
+  }
+  #__cinewave_desktop_titlebar__ .cw-badge {
+    color: rgba(156, 163, 175, 0.72);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    margin-left: 2px;
+    padding-left: 8px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    line-height: 1;
+  }
+  /* Sleek OLED dark pill scrollbars */
+  * {
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent !important;
+  }
+  *::-webkit-scrollbar {
+    width: 7px !important;
+    height: 7px !important;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent !important;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.2) !important;
+    border-radius: 999px !important;
+    border: 2px solid transparent !important;
+    background-clip: content-box !important;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.38) !important;
+  }
+  *::-webkit-scrollbar-corner {
+    background: transparent !important;
+  }
+`;
+
+function injectDesktopChrome(win) {
+  win.webContents.insertCSS(DESKTOP_CHROME_CSS).catch(() => {});
+  const script = `
+    (function () {
+      document.title = 'CineWave';
+      if (!document.getElementById('__cinewave_desktop_titlebar__')) {
+        var bar = document.createElement('div');
+        bar.id = '__cinewave_desktop_titlebar__';
+        var img = document.createElement('img');
+        img.src = '/cinewave-titlebar-logo.png';
+        img.alt = 'CineWave';
+        var title = document.createElement('span');
+        title.className = 'cw-title';
+        title.textContent = 'CineWave';
+        var badge = document.createElement('span');
+        badge.className = 'cw-badge';
+        badge.textContent = 'by Uvesh Malik';
+        bar.appendChild(img);
+        bar.appendChild(title);
+        bar.appendChild(badge);
+        document.body.appendChild(bar);
+      }
+      var syncFs = function (fs) {
+        document.documentElement.classList.toggle('cw-fullscreen', Boolean(fs));
+      };
+      if (window.cinewaveDesktop && window.cinewaveDesktop.onFullscreenChange) {
+        window.cinewaveDesktop.onFullscreenChange(syncFs);
+      }
+      if (window.cinewaveDesktop && window.cinewaveDesktop.isFullscreen) {
+        window.cinewaveDesktop.isFullscreen().then(syncFs).catch(function () {});
+      }
+    })();
+  `;
+  win.webContents.executeJavaScript(script).catch(() => {});
+}
+
 function createWindow() {
+  const iconPath = fs.existsSync(path.join(__dirname, 'build', 'icon.ico'))
+    ? path.join(__dirname, 'build', 'icon.ico')
+    : path.join(__dirname, 'app', 'favicon.ico');
+  const winState = loadWindowState();
+
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 720,
-    minWidth: 900,
+    width: winState.width,
+    height: winState.height,
+    ...(winState.x !== undefined && winState.y !== undefined
+      ? {x: winState.x, y: winState.y}
+      : {}),
+    minWidth: 920,
     minHeight: 560,
-    backgroundColor: '#000000',
+    backgroundColor: '#050507',
     title: 'CineWave',
-    icon: path.join(__dirname, 'app', 'favicon.ico'),
+    icon: iconPath,
     autoHideMenuBar: true,
-    show: false,
+    titleBarStyle: process.platform === 'win32' ? 'hidden' : 'hiddenInset',
+    ...(process.platform === 'win32'
+      ? {
+          titleBarOverlay: {
+            color: '#0B0C10',
+            symbolColor: '#E5E7EB',
+            height: TITLE_BAR_HEIGHT,
+          },
+        }
+      : {}),
+    // Show immediately so CineWave can never get stuck invisible in Task Manager.
+    show: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       webSecurity: true,
       spellcheck: false,
+      backgroundThrottling: false,
     },
   });
 
-  mainWindow.once('ready-to-show', () => {
+  if (winState.isMaximized) {
+    mainWindow.maximize();
+  }
+
+  mainWindow.on('page-title-updated', event => {
+    event.preventDefault();
+  });
+
+  mainWindow.on('close', () => {
+    saveWindowState(mainWindow);
+  });
+
+  const emitFullscreen = value => {
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.show();
+      mainWindow.webContents.send('cinewave:fullscreen-changed', value);
+    }
+  };
+  mainWindow.on('enter-full-screen', () => emitFullscreen(true));
+  mainWindow.on('leave-full-screen', () => emitFullscreen(false));
+
+  mainWindow.webContents.on('did-finish-load', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      injectDesktopChrome(mainWindow);
+      forceShowMainWindow();
     }
   });
+
+  mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDesc, validatedURL) => {
+    logDesktop(`did-fail-load (${errorCode}): ${errorDesc} @ ${validatedURL}`);
+    forceShowMainWindow();
+  });
+
+  let crashedOnce = false;
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    logDesktop(`render-process-gone: ${details.reason} (exitCode=${details.exitCode})`);
+    if (!crashedOnce && mainWindow && !mainWindow.isDestroyed()) {
+      crashedOnce = true;
+      mainWindow.reload();
+    } else {
+      dialog.showErrorBox(
+        'CineWave Desktop',
+        `The renderer process stopped unexpectedly (${details.reason}). Please reopen CineWave.`,
+      );
+    }
+  });
+
+  mainWindow.once('ready-to-show', () => {
+    forceShowMainWindow();
+  });
+
+  // Safety net: guarantee the window is visible and focused within 2 seconds.
+  showFallbackTimer = setTimeout(() => {
+    forceShowMainWindow();
+  }, 2000);
 
   mainWindow.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
@@ -262,6 +549,12 @@ function createWindow() {
       mainWindow?.setFullScreen(!mainWindow.isFullScreen());
     } else if (input.key === 'Escape' && mainWindow?.isFullScreen()) {
       mainWindow.setFullScreen(false);
+    } else if (input.key === 'F5' || (input.control && input.key.toLowerCase() === 'r')) {
+      event.preventDefault();
+      mainWindow?.webContents.reload();
+    } else if (input.key === 'F12' || (input.control && input.shift && input.key.toLowerCase() === 'i')) {
+      event.preventDefault();
+      mainWindow?.webContents.toggleDevTools();
     }
   });
 
@@ -271,7 +564,7 @@ function createWindow() {
       if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
         void shell.openExternal(parsed.toString());
       }
-    } catch {}
+    } catch (_err) {}
     return {action: 'deny'};
   });
 
@@ -287,31 +580,46 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      if (localOrigin) createWindow();
+      return;
     }
+    forceShowMainWindow();
   });
 
   app.whenReady().then(async () => {
     try {
+      if (!fs.existsSync(path.join(APP_DIR, 'index.html'))) {
+        throw new Error(`Missing bundled app files at ${path.join(APP_DIR, 'index.html')}`);
+      }
       localServer = await startStaticServer();
       configureSessionNetworking();
       registerIpcHandlers();
       createWindow();
+      logDesktop(`Started CineWave Desktop on ${localOrigin}`);
     } catch (err) {
-      console.error('[desktop] Failed to start CineWave Desktop:', err);
-      app.quit();
+      logDesktop('Failed to start CineWave Desktop:', err);
+      dialog.showErrorBox(
+        'CineWave Desktop Failed to Start',
+        err?.message || String(err),
+      );
+      shutdownServerAndQuit();
     }
   });
 
   app.on('window-all-closed', () => {
-    if (localServer) {
-      localServer.close();
-      localServer = null;
-    }
     if (process.platform !== 'darwin') {
-      app.quit();
+      shutdownServerAndQuit();
+    }
+  });
+
+  app.on('before-quit', () => {
+    if (localServer) {
+      try {
+        localServer.closeAllConnections?.();
+        localServer.close();
+      } catch (_err) {}
+      localServer = null;
     }
   });
 }

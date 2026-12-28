@@ -167,7 +167,6 @@ export const usePanResponders = ({
           inverted: inv,
           seekerWidth: sWidth,
           setSeekerPosition: setSPos,
-          setSeeking: setSeek,
           onSeekSnap: onSnap,
         } = propsRef.current;
 
@@ -222,9 +221,11 @@ export const usePanResponders = ({
           }
         }
 
+        if (Math.abs(position - latestSeekerPosition.current) < 0.5) {
+          return;
+        }
         latestSeekerPosition.current = position;
         setSPos(position);
-        setSeek(true);
       },
       onPanResponderRelease: () => {
         isDragging.current = false;

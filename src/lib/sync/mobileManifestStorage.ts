@@ -24,7 +24,7 @@ const listDirectory = (uri: string): Promise<DirectoryEntry[]> => {
     | {listDirectory?: (directory: string) => Promise<DirectoryEntry[]>}
     | undefined;
   if (!storage?.listDirectory) {
-    throw new Error('Update CineWave to enable safe sync folder lookup');
+    throw new Error('Update Vega to enable safe sync folder lookup');
   }
   return storage.listDirectory(uri);
 };
@@ -40,7 +40,7 @@ const createDocument = (uri: string, name: string, directory: boolean) => {
       }
     | undefined;
   if (!storage?.createDocument) {
-    throw new Error('Update CineWave to enable safe sync document creation');
+    throw new Error('Update Vega to enable safe sync document creation');
   }
   return storage.createDocument(uri, name, directory);
 };
@@ -55,14 +55,15 @@ const readSafManifest = (uri: string): Promise<string> => {
   return FileSystem.StorageAccessFramework.readAsStringAsync(uri);
 };
 
-const writeSafManifest = async (uri: string, content: string): Promise<void> => {
-  const writer = NativeModules.VegaSyncStorage as
-    | {writeManifest: (targetUri: string, text: string) => Promise<void>}
-    | undefined;
-  if (!writer) {
-    throw new Error('Update CineWave to enable safe sync document writes');
+const snapshotStorage = () => {
+  const storage = NativeModules.VegaSyncStorage as {
+    readSnapshot(uri: string): Promise<string>;
+    writeSnapshot(uri: string, base64: string): Promise<void>;
+  } | undefined;
+  if (!storage?.readSnapshot || !storage.writeSnapshot) {
+    throw new Error('Update Vega to enable SQLite sync snapshots');
   }
-  await writer.writeManifest(uri, content);
+  return storage;
 };
 
 const {
@@ -74,8 +75,8 @@ const {
   getRoot: location => location.uri,
   listDirectory,
   createDocument,
-  readFile: readSafManifest,
-  writeFile: writeSafManifest,
+  readFile: (uri, binary) => binary ? snapshotStorage().readSnapshot(uri) : readSafManifest(uri),
+  writeSnapshot: (uri, content) => snapshotStorage().writeSnapshot(uri, content),
 });
 
 export {

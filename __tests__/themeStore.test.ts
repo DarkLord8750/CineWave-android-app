@@ -52,7 +52,7 @@ const loadStores = () => {
 const provider = {
   value: 'castle',
   display_name: 'Castle TV',
-  type: 'global',
+  type: 'global' as const,
   installed: true,
   disabled: false,
   version: '1.0.0',

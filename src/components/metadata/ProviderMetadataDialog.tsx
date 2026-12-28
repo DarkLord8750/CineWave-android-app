@@ -253,7 +253,7 @@ export default function ProviderMetadataDialog({
             )}
             {onShareTitle && (
               <MenuActionRow
-                icon="share-variant"
+                icon="share-variant-outline"
                 label="Share title"
                 textColor={colors.onSurface}
                 onPress={() => {

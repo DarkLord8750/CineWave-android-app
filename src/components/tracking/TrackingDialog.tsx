@@ -10,7 +10,7 @@ import type {Content, Episode, ListStatus, Match, Progress, Suggestion, Target, 
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import AppText from '../ui/Text';
 import LoadingIndicator from '../ui/LoadingIndicator';
-import {trackingChoices, type TrackerChoice} from '../../lib/tracking/combined';
+import {connectedOrAll, trackingChoices, type TrackerChoice} from '../../lib/tracking/combined';
 import {CombinedDialog} from './CombinedDialog';
 import {Login} from './Account';
 import {Button, IconAction, Label, Loading, Panel, StatusPanel, Stepper, Title, TrackToggle} from './Controls';
@@ -75,12 +75,12 @@ function Removal({tracker, content, onClose, match, back}: MatchedProps & {back:
           : `This removes every play of ${content.kind === 'movie' ? 'this movie' : 'all episodes of this show'} from ${tracker.name} and clears pending updates. This cannot be undone.`}
       </Label>
       <Button primary label={tracker.animeList ? 'Remove from list' : 'Delete history'}
-        disabled={remove.isPending} onPress={() => remove.mutate()}/>
+        disabled={remove.isPending} loading={remove.isPending} onPress={() => remove.mutate()}/>
       <Button label="Cancel" disabled={remove.isPending} onPress={() => setHistory(false)}/>
     </> : <>
-      <Label bold>Remove tracking in CineWave</Label>
-      <Label>Clear this saved match and pending updates from CineWave only. Your {label} list stays unchanged.</Label>
-      <Button label="Remove tracking" disabled={remove.isPending} onPress={() => remove.mutate()}/>
+      <Label bold>Remove tracking in Vega</Label>
+      <Label>Clear this saved match and pending updates from Vega only. Your {label} list stays unchanged.</Label>
+      <Button label="Remove tracking" disabled={remove.isPending} loading={remove.isPending} onPress={() => remove.mutate()}/>
       {tracker.deleteHistory && <>
         <Label bold>{tracker.animeList ? `Delete from ${label}` : `Delete ${label} history`}</Label>
         <Label>
@@ -95,7 +95,6 @@ function Removal({tracker, content, onClose, match, back}: MatchedProps & {back:
       </>}
       <Button label="Cancel" disabled={remove.isPending} onPress={back}/>
     </>}
-    {remove.isPending && <Loading compact/>}
     {remove.error && <Label error>{remove.error.message}</Label>}
   </>;
 }
@@ -209,13 +208,15 @@ function Manage(props: MatchedProps) {
   const offline = details.isError && status !== 404 && status !== 401 && status !== 422;
   const valid = movie || (!!episode && (tracker.cumulative ? !!data && (!data.total || episode.episode <= data.total) : episodes ? !!listed : details.isSuccess));
   const watchedSet = useMemo(() => new Set(data?.watched.map(episodeKey)), [data]);
-  const watched = movie ? data?.movieWatched : !!episode && watchedSet.has(episodeKey(episode));
+  // Cumulative lists store one count, so only the latest episode reads as watched.
+  const watched = movie ? data?.movieWatched : !!episode && (tracker.cumulative
+    ? episode.episode === (data?.watched.length ?? 0) : watchedSet.has(episodeKey(episode)));
   const batch = episode ? (data?.available ?? available)?.filter(item =>
     (item.season === episode.season && item.episode <= episode.episode ||
       item.season > 0 && item.season < episode.season) && !watchedSet.has(episodeKey(item))) : undefined;
   const mutation = useMutation({
     mutationFn: async (all: boolean) => {
-      await tracker.setWatched(target, all || !watched, all ? batch : undefined);
+      await tracker.setWatched(tracker.cumulative ? {...target, exact: true} : target, all || !watched, all ? batch : undefined);
     },
     onSuccess: (_, all) => {
       setBulk(false);
@@ -323,7 +324,7 @@ function Manage(props: MatchedProps) {
         <View style={{flex: 1}}><Button label="Skip" onPress={onClose}/></View>
         <View style={{flex: 1.6}}>
           <Button primary preferredFocus label="Update" disabled={!canConfirm} onPress={() => {
-            submit(tracker, {content, match, episode, action: 'watched', at: new Date().toISOString(), percent: 100});
+            submit(tracker, {content, match, episode, action: 'watched', at: new Date().toISOString(), percent: 100, confirmed: true});
             onClose();
           }}/>
         </View>
@@ -501,7 +502,7 @@ export function TrackingDialog(props: Omit<Props, 'tracker'> & {tracker: Tracker
   }, [props.tracker]);
   const current = props.onSelectTracker ? props.tracker : selected;
   const switchTracker = props.onSelectTracker ?? setSelected;
-  const choices = trackingChoices(props.availableTrackers ?? registeredTrackers);
+  const choices = trackingChoices(props.availableTrackers ?? connectedOrAll(registeredTrackers));
   const openSwitcher = !props.confirmation && !props.ratingOnly && choices.length > 1 ? () => setSwitching(true) : undefined;
   if (switching) {
     return (

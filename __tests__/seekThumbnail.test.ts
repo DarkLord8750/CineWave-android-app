@@ -30,14 +30,14 @@ it('starts immediately and sends only the latest pending position after rapid sc
   expect(getThumbnail).toHaveBeenCalledTimes(1);
   expect(getThumbnail.mock.calls[0]).toEqual([
     'https://cdn.test/video.m3u8', 5_000, headers,
-    expect.objectContaining({previewSession: expect.any(String), maxWidth: 320, maxHeight: 180}),
+    expect.objectContaining({previewSession: expect.any(String), maxWidth: 192, maxHeight: 108}),
   ]);
   for (let index = 1; index <= 100; index++) session.request(index * 10_000);
   expect(getThumbnail).toHaveBeenCalledTimes(1);
 
   pending[0].resolve({uri: 'file://old.jpg'});
   await flush();
-  jest.advanceTimersByTime(40);
+  jest.advanceTimersByTime(0);
   expect(getThumbnail).toHaveBeenCalledTimes(2);
   expect(getThumbnail.mock.calls[1][1]).toBe(1_000_000);
   expect(publish).not.toHaveBeenCalledWith('file://old.jpg', false);
@@ -61,7 +61,7 @@ it('cancels native work on pause and prevents its late result from replacing a r
   session.request(10_000);
   pending[0].resolve({uri: 'file://cancelled.jpg'});
   await flush();
-  jest.advanceTimersByTime(40);
+  jest.advanceTimersByTime(0);
   expect(getThumbnail.mock.calls[1][3].previewSession).not.toBe(owner);
   expect(publish).not.toHaveBeenCalledWith('file://cancelled.jpg', false);
   session.dispose();

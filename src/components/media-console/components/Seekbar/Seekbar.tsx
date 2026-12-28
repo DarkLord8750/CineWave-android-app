@@ -161,6 +161,7 @@ export const Seekbar = ({
                 style={styles.previewImage}
                 resizeMode="cover"
                 fadeDuration={0}
+                progressiveRenderingEnabled={false}
               />
             ) : (
               <View style={styles.previewPlaceholder} />
@@ -170,7 +171,7 @@ export const Seekbar = ({
                 Slide up for fine seeking
               </Text>
             ) : null}
-            {thumbnailLoading ? (
+            {thumbnailLoading && !thumbnailUri ? (
               <View style={styles.previewLoading}>
                 <ActivityIndicator size="small" color="#fff" />
               </View>

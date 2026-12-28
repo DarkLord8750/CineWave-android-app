@@ -175,7 +175,7 @@ export function CombinedDialog({content, confirmation, ratingOnly, onClose, open
     if (!canUpdate || !combinedSetting() || combinedAnime.account() !== account) return;
     rememberPair();
     animeServices.forEach((service, i) => submit(service, {
-      content, match: entries[i]!, action: 'watched', percent: 100, at: new Date().toISOString(),
+      content, match: entries[i]!, action: 'watched', percent: 100, at: new Date().toISOString(), confirmed: true,
       episode: !movie && episode ? {season: 1, episode} : undefined,
     }));
     onClose();
@@ -223,8 +223,8 @@ export function CombinedDialog({content, confirmation, ratingOnly, onClose, open
         </>}
         <Button label="Cancel" disabled={deletePending} onPress={close}/>
       </> : <>
-        <Label bold>Remove tracking in CineWave</Label>
-        <Label>Clear saved matches and pending updates from CineWave only. Your online lists stay unchanged.</Label>
+        <Label bold>Remove tracking in Vega</Label>
+        <Label>Clear saved matches and pending updates from Vega only. Your online lists stay unchanged.</Label>
         <Button label="Remove both matches" onPress={() => {
           for (const service of animeServices) {
             cancelPending(service, content);
@@ -309,8 +309,9 @@ export function CombinedDialog({content, confirmation, ratingOnly, onClose, open
             client.setQueryData(matchQueryKey(animeServices[i], content), match);
             onOpenService?.(animeServices[i]);
           }}>
-          <Label bold>{match.title}</Label>
-          {progress[i].data && <Label>{[labels[i], progress[i].data?.listStatus,
+          {/* The player prompt already shows the title above; keep each row to one line. */}
+          {!confirmation && <Label bold>{match.title}</Label>}
+          {progress[i].data && <Label lines={confirmation ? 1 : undefined}>{[labels[i], progress[i].data?.listStatus,
             movie ? (counts[i] ? 'Watched' : 'Unwatched') : counts[i] + '/' + (progress[i].data?.total ?? '?') + ' episodes',
             rated[i] ? '★ ' + rated[i] : undefined].filter(Boolean).join(' · ')}</Label>}
         </TVFocusable>
@@ -339,7 +340,7 @@ export function CombinedDialog({content, confirmation, ratingOnly, onClose, open
             setChoosingStatus(true);
           }}/>
       </>}
-      {loaded && differs && <Label>Progress differs. Updating advances each list up to your selection without lowering progress.</Label>}
+      {loaded && differs && !confirmation && <Label>Progress differs. Updating advances each list up to your selection without lowering progress.</Label>}
       {loaded && !movie && <View style={{flexDirection: 'row'}}>
         <Stepper label="Episode" minimum={1} value={episode} onChange={value => setSelected(value ?? null)}
           options={limit ? Array.from({length: limit}, (_, i) => i + 1) : undefined}/>

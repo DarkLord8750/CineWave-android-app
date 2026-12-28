@@ -41,9 +41,7 @@ jest.mock('../src/components/tv', () => {
   return {TVFocusable: View, TVFocusGuide: View, TVTouchable: View};
 });
 jest.mock('../src/components/season/SeasonSearchSortBar', () => () => null);
-jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => 'Icon');
-jest.mock('@expo/vector-icons/Feather', () => 'Feather');
 jest.mock('expo-intent-launcher', () => ({}));
 jest.mock('react-native/Libraries/Lists/FlatList', () => {
   const {View} = require('react-native');
@@ -242,7 +240,6 @@ describe('SeasonList', () => {
           typeof node.props.onPress === 'function' &&
           node.findAll(child => child.children.includes('Select episodes'))
             .length > 0,
-        {deep: false},
       );
       await act(async () => {
         selectButton.props.onPress();
@@ -296,7 +293,6 @@ describe('SeasonList', () => {
           typeof node.props.onPress === 'function' &&
           node.findAll(child => child.children.includes('Mark as watched'))
             .length > 0,
-        {deep: false},
       );
       await act(async () => {
         markWatchedButton.props.onPress();
@@ -576,6 +572,7 @@ describe('SeasonList', () => {
           <EpisodeCardRow
             item={{title: 'Episode 1', link: 'https://example.com/ep1'}}
             index={0}
+            isFirst
             isCompleted={false}
             isSticky={false}
             onPress={jest.fn()}

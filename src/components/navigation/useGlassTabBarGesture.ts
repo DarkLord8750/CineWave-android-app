@@ -212,8 +212,8 @@ export function useGlassTabBarGesture({
       opacity: innerWidth > 0 ? 1 : 0,
       transform: [
         {translateX: travel},
-        {scaleX: reducedMotion ? 1 : 1 + lift * 0.06 + stretch},
-        {scaleY: reducedMotion ? 1 : 1 + lift * 0.08 - stretch * 0.35},
+        {scaleX: reducedMotion ? 1 : 1 + lift * 0.08 + stretch},
+        {scaleY: reducedMotion ? 1 : 1 + lift * 0.02 - stretch * 0.2},
       ],
     };
   });

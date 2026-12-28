@@ -160,7 +160,6 @@ export default function LocalMetadataDialog({
                 }}
               />
             )}
-
             {title.metadata && (
               <LocalMenuRow
                 label="Use folder and file names"
