@@ -1,7 +1,13 @@
 import {useEffect, useRef, useState} from 'react';
 import {getVideoThumbnail} from '../videoThumbnail';
 import * as RNFS from '@dr.pogodin/react-native-fs';
-export function useSeekThumbnail(source: string | null, headers: Record<string, string>, timestampMs: number, enabled: boolean) {
+export function useSeekThumbnail(
+  source: string | null,
+  headers: Record<string, string>,
+  timestampMs: number,
+  enabled: boolean,
+  _mimeType?: string,
+) {
   const [preview, setPreview] = useState<{uri: string | null; loading: boolean}>({uri: null, loading: false});
   const lastFile = useRef<string | null>(null);
   const headersKey = JSON.stringify(headers);

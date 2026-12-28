@@ -234,8 +234,18 @@ export class SettingsStorage {
     if (isValidAmbientFluidMode(mode)) {
       return mode;
     }
+    const storedStyle = mainStorage.getString(SettingsKeys.THEME_BACKGROUND);
+    const hasLegacyInfoOnly =
+      typeof mainStorage.hasKey === 'function'
+        ? mainStorage.hasKey(SettingsKeys.AMBIENT_FLUID_INFO_ONLY)
+        : mainStorage.getBool(SettingsKeys.AMBIENT_FLUID_INFO_ONLY) !== undefined;
+    // Fresh installs default to Ambient Fluid on the Info page while keeping
+    // legacy migrated storage values and explicit user selections intact.
+    if (storedStyle === undefined && !hasLegacyInfoOnly) {
+      return 'info';
+    }
     return resolveLegacyAmbientFluidMode(
-      mainStorage.getString(SettingsKeys.THEME_BACKGROUND),
+      storedStyle,
       mainStorage.getBool(SettingsKeys.AMBIENT_FLUID_INFO_ONLY, false),
     );
   }

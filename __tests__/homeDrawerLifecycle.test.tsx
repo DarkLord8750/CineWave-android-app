@@ -31,7 +31,14 @@ jest.mock('../src/lib/zustand/titlePreviewStore', () => ({
   __esModule: true,
   default: (select: (state: object) => unknown) => select({activePreview: null}),
 }));
-jest.mock('../src/components/Hero', () => 'Hero');
+jest.mock('../src/components/Hero', () => ({
+  __esModule: true,
+  default: 'Hero',
+  HeroTopButton: 'HeroTopButton',
+  HeroSourcePill: 'HeroSourcePill',
+}));
+jest.mock('../src/components/ProviderSwitcherSheet', () => 'ProviderSwitcherSheet');
+jest.mock('../src/components/ui/BrandLogo', () => 'BrandLogo');
 jest.mock('../src/components/feed/CatalogEditorModal', () => 'CatalogEditorModal');
 jest.mock('../src/components/Slider', () => 'Slider');
 jest.mock('../src/components/ProviderDrawer', () => 'ProviderDrawer');

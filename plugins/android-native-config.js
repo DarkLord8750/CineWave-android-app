@@ -109,6 +109,27 @@ const withAndroidNativeConfig = config => {
     addTextColorToStyle('AppTheme');
     addTextColorToStyle('ResetEditText');
 
+    // Full-screen edge-to-edge across display cutouts/notches without black bands.
+    const appTheme = styles.resources.style.find(
+      style => style && style.$ && style.$.name === 'AppTheme',
+    );
+    if (appTheme) {
+      appTheme.item = Array.isArray(appTheme.item) ? appTheme.item : [];
+      const setThemeItem = (name, value) => {
+        const existing = appTheme.item.find(
+          item => item && item.$ && item.$.name === name,
+        );
+        if (existing) {
+          existing._ = value;
+        } else {
+          appTheme.item.push({$: {name}, _: value});
+        }
+      };
+      setThemeItem('android:windowLayoutInDisplayCutoutMode', 'shortEdges');
+      setThemeItem('android:statusBarColor', '@android:color/transparent');
+      setThemeItem('android:navigationBarColor', '@android:color/transparent');
+    }
+
     return config;
   });
 };

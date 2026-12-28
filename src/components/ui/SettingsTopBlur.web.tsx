@@ -1,6 +1,5 @@
 import React, {useCallback, useContext, useState} from 'react';
 import {
-  StyleSheet,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   View,
@@ -49,12 +48,8 @@ export function useSettingsTopBlur(
           right: 0,
           height: safeTop + 16,
           backgroundColor: isLight
-            ? 'rgba(245, 245, 247, 0.76)'
-            : 'rgba(10, 10, 12, 0.76)',
-          borderBottomWidth: StyleSheet.hairlineWidth,
-          borderBottomColor: isLight
-            ? 'rgba(0, 0, 0, 0.12)'
-            : 'rgba(255, 255, 255, 0.12)',
+            ? 'rgba(245, 245, 247, 0.22)'
+            : 'rgba(10, 10, 12, 0.14)',
         },
         {backdropFilter: 'blur(18px)'} as any,
       ]}

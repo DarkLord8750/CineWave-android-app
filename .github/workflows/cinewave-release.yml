@@ -1,4 +1,4 @@
-name: CineWave Mobile, TV & iOS Release
+name: CineWave Mobile, TV, iOS & Desktop Release
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
     paths-ignore:
       - '**.md'
       - 'releases/**'
+      - 'dist-windows/**'
       - '.gitignore'
       - 'LICENSE'
     tags:
@@ -14,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build and publish (e.g. v5.7.0)'
+        description: 'Release tag to build and publish (e.g. v6.0.0)'
         required: true
-        default: 'v5.7.0'
+        default: 'v6.0.0'
       platform:
         description: 'Platforms to build and attach'
         required: false
@@ -26,6 +27,7 @@ on:
           - all
           - android
           - ios
+          - desktop
 
 concurrency:
   group: cinewave-release-${{ github.ref }}-${{ github.event.inputs.platform || 'all' }}
@@ -293,3 +295,65 @@ jobs:
           generate_release_notes: true
           make_latest: true
           files: ${{ runner.temp }}/release-assets/*.ipa
+
+  build-windows-desktop:
+    if: github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'desktop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      PROXY_API_URL: ${{ secrets.PROXY_API_URL }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Resolve release metadata
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v${VERSION}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: 'url.https://github.com/.insteadOf'
+          GIT_CONFIG_VALUE_0: 'ssh://git@github.com/'
+        run: npm ci --no-audit --no-fund
+
+      - name: Build Windows desktop bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build:windows
+          mkdir -p "$RUNNER_TEMP/release-assets"
+          (cd dist-windows && zip -r "$RUNNER_TEMP/release-assets/CineWave-v${{ steps.meta.outputs.version }}-windows-web.zip" .)
+          ls -lh "$RUNNER_TEMP/release-assets"
+
+      - name: Attach Windows desktop bundle to GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "CineWave ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          make_latest: true
+          files: ${{ runner.temp }}/release-assets/*.zip

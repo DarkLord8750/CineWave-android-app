@@ -1037,8 +1037,11 @@ const Player = ({route}: Props): React.JSX.Element => {
     null,
   );
   const videoSurfaceTVRef = useRef<View>(null);
+  const tvBackRef = useRef<View>(null);
+  const [tvBackHandle, setTVBackHandle] = useState<number | null>(null);
   const [topControlTVHandle, setTopControlTVHandle] = useState<number | null>(null);
   const [bottomControlTVHandle, setBottomControlTVHandle] = useState<number | null>(null);
+  const [isBuffering, setIsBuffering] = useState(false);
   const preferredMenuRowRef = useRef<View>(null);
   const [editingControls, setEditingControls] = useState(false);
   const [showMoreControls, setShowMoreControls] = useState(false);
@@ -2200,6 +2203,7 @@ const Player = ({route}: Props): React.JSX.Element => {
   const handleVideoError = useCallback(
     (e: any) => {
       console.log('PlayerError', e);
+      setIsBuffering(false);
 
       if (route.params.localContent) {
         const localUrl = selectedStreamRef.current?.link;
@@ -3378,6 +3382,10 @@ const Player = ({route}: Props): React.JSX.Element => {
     }
   }, []);
 
+  const handleVideoBuffer = useCallback((e: {isBuffering: boolean}) => {
+    setIsBuffering(Boolean(e?.isBuffering));
+  }, []);
+
   const handleVideoLoadCallback = useCallback(
     (e: any) => {
       setPlaybackError(null);
@@ -3427,6 +3435,7 @@ const Player = ({route}: Props): React.JSX.Element => {
       playbackWindowRef.current = nextWindow;
       setPlaybackWindow(nextWindow);
       const wd = nextWindow.isLive ? 0 : getStartPosition();
+      setIsBuffering(false);
       markStreamLoaded();
       // A source opened at its start position is already there.
       const loadedAt = Number(e?.currentTime) || 0;
@@ -3462,6 +3471,19 @@ const Player = ({route}: Props): React.JSX.Element => {
       getStartPosition,
       markStreamLoaded,
     ],
+  );
+
+  const tvTimelinePreviewSource = useMemo(
+    () => ({
+      uri:
+        (isTorrentStream(selectedStream)
+          ? processedStreamUrl
+          : selectedStream.link) || null,
+      headers: selectedStream?.headers,
+      type: selectedStream?.type,
+      hasDrm: Boolean(selectedStream?.drm),
+    }),
+    [selectedStream, processedStreamUrl],
   );
 
   // Memoized video player props
@@ -3512,6 +3534,7 @@ const Player = ({route}: Props): React.JSX.Element => {
         },
       },
       onProgress: handleProgressWithTime,
+      onBuffer: handleVideoBuffer,
       skips: combinedSkips,
       onLoad: handleVideoLoadCallback,
       videoRef: playerRef,
@@ -3578,6 +3601,7 @@ const Player = ({route}: Props): React.JSX.Element => {
       selectedStream.drm,
       activeEpisode?.title,
       handleProgressWithTime,
+      handleVideoBuffer,
       combinedSkips,
       handleVideoLoadCallback,
       playbackRate,
@@ -4379,47 +4403,165 @@ const Player = ({route}: Props): React.JSX.Element => {
               display: tvSurfaceActive ? 'flex' : 'none',
             }}
           />
-          <TVFocusPressable
-            ref={playPauseTVRef}
-            focusRadius={40 * controlStyle.scale}
-            focusWidth={3}
-            onLayout={() =>
-              setPlayPauseTVHandle(findNodeHandle(playPauseTVRef.current))
-            }
-            nextFocusLeft={playPauseTVHandle ?? undefined}
-            nextFocusRight={playPauseTVHandle ?? undefined}
-            nextFocusUp={topControlTVHandle ?? undefined}
-            nextFocusDown={timelineFocusHandle ?? undefined}
-            accessibilityRole="button"
-            accessibilityLabel={isPaused ? 'Play video' : 'Pause video'}
-            hasTVPreferredFocus={showControls}
-            pointerEvents={showControls ? 'auto' : 'none'}
-            {...getTVFocusProps('play_pause')}
-            onPress={() => setIsPaused(previous => !previous)}
+          {isBuffering ? (
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                left: 0,
+                right: 0,
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 60,
+              }}>
+              <View
+                style={{
+                  width: 76,
+                  height: 76,
+                  borderRadius: 38,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: 'rgba(12, 12, 16, 0.68)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255, 255, 255, 0.18)',
+                }}>
+                <StreamLoader size={44} strokeWidth={3} color={primary || '#FFFFFF'} />
+              </View>
+            </View>
+          ) : null}
+          {showControls && (
+            <View
+              pointerEvents="box-none"
+              style={{
+                position: 'absolute',
+                top: 18,
+                left: 24,
+                maxWidth: '52%',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                zIndex: 66,
+              }}>
+              <TVFocusPressable
+                ref={tvBackRef}
+                onLayout={() => setTVBackHandle(findNodeHandle(tvBackRef.current))}
+                focusRadius={24}
+                focusWidth={2.5}
+                focusScale={1.1}
+                nextFocusRight={topControlTVHandle ?? undefined}
+                nextFocusDown={playPauseTVHandle ?? undefined}
+                nextFocusLeft={tvBackHandle ?? undefined}
+                nextFocusUp={tvBackHandle ?? undefined}
+                accessibilityRole="button"
+                accessibilityLabel="Go back"
+                {...getTVFocusProps('tv_back')}
+                onPress={() => {
+                  exitFullScreen();
+                  navigation.goBack();
+                }}
+                style={{
+                  width: 44 * controlStyle.scale,
+                  height: 44 * controlStyle.scale,
+                  borderRadius: 22 * controlStyle.scale,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: `rgba(14,14,18,${Math.max(0.55, controlStyle.backgroundOpacity)})`,
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.2)',
+                }}>
+                <MaterialIcons name="arrow-back" size={24 * controlStyle.scale} color="white" />
+              </TVFocusPressable>
+              {(route.params?.primaryTitle || activeEpisode?.title) ? (
+                <View
+                  pointerEvents="none"
+                  style={{
+                    flexShrink: 1,
+                    paddingHorizontal: 14,
+                    paddingVertical: 7,
+                    borderRadius: 16,
+                    backgroundColor: `rgba(14,14,18,${Math.max(0.45, controlStyle.backgroundOpacity)})`,
+                    borderWidth: 1,
+                    borderColor: 'rgba(255,255,255,0.14)',
+                  }}>
+                  {route.params?.primaryTitle ? (
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        color: '#FFFFFF',
+                        fontSize: 16 * controlStyle.scale,
+                        fontWeight: '700',
+                      }}>
+                      {route.params.primaryTitle}
+                    </Text>
+                  ) : null}
+                  {activeEpisode?.title ? (
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        color: 'rgba(255,255,255,0.72)',
+                        fontSize: 12 * controlStyle.scale,
+                        fontWeight: '500',
+                        marginTop: 1,
+                      }}>
+                      {activeEpisode.title}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+          )}
+          <View
+            pointerEvents="box-none"
             style={[
               {
                 position: 'absolute',
-                alignSelf: 'center',
-                top: '40%',
-                width: 72 * controlStyle.scale,
-                height: 72 * controlStyle.scale,
+                top: 0,
+                bottom: 0,
+                left: 0,
+                right: 0,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderRadius: 40 * controlStyle.scale,
-                borderWidth: 3,
-                borderColor: 'transparent',
-                backgroundColor: 'rgba(0,0,0,0.45)',
-                opacity: controlStyle.controlOpacity,
-                zIndex: 65,
+                zIndex: 62,
               },
               !showControls && {display: 'none'},
             ]}>
-            <MaterialIcons
-              name={isPaused ? 'play-arrow' : 'pause'}
-              size={44 * controlStyle.scale}
-              color="white"
-            />
-          </TVFocusPressable>
+            <TVFocusPressable
+              ref={playPauseTVRef}
+              focusRadius={42 * controlStyle.scale}
+              focusWidth={3}
+              onLayout={() =>
+                setPlayPauseTVHandle(findNodeHandle(playPauseTVRef.current))
+              }
+              nextFocusLeft={playPauseTVHandle ?? undefined}
+              nextFocusRight={playPauseTVHandle ?? undefined}
+              nextFocusUp={topControlTVHandle ?? tvBackHandle ?? undefined}
+              nextFocusDown={timelineFocusHandle ?? undefined}
+              accessibilityRole="button"
+              accessibilityLabel={isPaused ? 'Play video' : 'Pause video'}
+              hasTVPreferredFocus={showControls}
+              pointerEvents={showControls ? 'auto' : 'none'}
+              {...getTVFocusProps('play_pause')}
+              onPress={() => setIsPaused(previous => !previous)}
+              style={{
+                width: 84 * controlStyle.scale,
+                height: 84 * controlStyle.scale,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 42 * controlStyle.scale,
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.22)',
+                backgroundColor: 'rgba(16,16,20,0.68)',
+                opacity: isBuffering ? 0 : controlStyle.controlOpacity,
+              }}>
+              <MaterialIcons
+                name={isPaused ? 'play-arrow' : 'pause'}
+                size={48 * controlStyle.scale}
+                color="white"
+              />
+            </TVFocusPressable>
+          </View>
           <TVPlayerTimeline
             visible={showControls}
             clock={clock}
@@ -4435,6 +4577,7 @@ const Player = ({route}: Props): React.JSX.Element => {
             nextDown={bottomControlTVHandle}
             focusProps={getTVFocusProps('timeline')}
             onPress={handleTimelinePress}
+            previewSource={tvTimelinePreviewSource}
           />
         </>
       )}
@@ -4495,6 +4638,7 @@ const Player = ({route}: Props): React.JSX.Element => {
             {toolbarControls.some(control => control.visible) ? (
                 <PlayerControlBar ids={fittedControlLayout.top} controls={toolbarControls} top
                   nextFocusDown={playPauseTVHandle ?? undefined}
+                  nextFocusLeft={tvBackHandle ?? undefined}
                   onEntryHandle={setTopControlTVHandle}
                   onEdit={openControlEditor} appearance={controlStyle} getTVFocusProps={getTVFocusProps} />
             ) : (

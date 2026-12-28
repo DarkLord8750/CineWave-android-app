@@ -1,4 +1,8 @@
 import {useSeekThumbnail} from '../../lib/hooks/useSeekThumbnail';
+import {
+  getSeekThumbnailTimestampMs,
+  resolveThumbnailMimeType,
+} from '../../lib/player/seekThumbnail';
 import {playbackTimeline, clampTimelineSeek, type LiveTimelineEvent} from '../../lib/player/liveTimeline';
 import AmbientBackground from './components/AmbientBackground';
 import {getAmbientBars} from '../../lib/player/ambient';
@@ -935,6 +939,7 @@ const AnimatedVideoPlayer = (
   );
 
   // Memoize onBuffer callback
+  const propsOnBuffer = props.onBuffer;
   const onBuffer = useCallback(
     (e: {isBuffering: boolean}) => {
       bufferingRef.current = e.isBuffering;
@@ -942,8 +947,9 @@ const AnimatedVideoPlayer = (
         clearPendingRatePause();
       }
       setBuffering(e.isBuffering);
+      propsOnBuffer?.(e);
     },
-    [clearPendingRatePause],
+    [clearPendingRatePause, propsOnBuffer],
   );
 
   // Memoize source URI for dependency comparison - use deep comparison for stability
@@ -988,6 +994,13 @@ const AnimatedVideoPlayer = (
     return {};
   }, [source]);
 
+  const thumbnailMimeType = useMemo(() => {
+    if (source && typeof source === 'object' && 'type' in source && typeof source.type === 'string') {
+      return resolveThumbnailMimeType(source.type);
+    }
+    return undefined;
+  }, [source]);
+
   const seekPreviewTime = useMemo(() => {
     if (!seeking || seekerWidth <= 0 || duration <= 0) return currentTime;
     return duration * Math.max(0, Math.min(1, seekerPosition / seekerWidth));
@@ -995,19 +1008,10 @@ const AnimatedVideoPlayer = (
 
   // Reuse one representative frame for a timeline region instead of asking
   // the native decoder for another frame after every tiny thumb movement.
-  // Short videos retain finer previews while feature-length content uses
-  // wider regions to keep scrubbing responsive.
-  const seekThumbnailTimestampMs = useMemo(() => {
-    if (duration <= 0) return 0;
-    const bucketSeconds = duration >= 3600 ? 15 : duration >= 1200 ? 10 : 5;
-    const bucketStart =
-      Math.floor(Math.max(0, seekPreviewTime) / bucketSeconds) * bucketSeconds;
-    const representativeTime = Math.min(
-      Math.max(0, duration - 0.1),
-      bucketStart + bucketSeconds / 2,
-    );
-    return Math.round(representativeTime * 1000);
-  }, [duration, seekPreviewTime]);
+  const seekThumbnailTimestampMs = useMemo(
+    () => getSeekThumbnailTimestampMs(seekPreviewTime, duration),
+    [duration, seekPreviewTime],
+  );
 
   // The responder clears the active timer on touch-down. Keep enforcing that
   // invariant while scrubbing in case another control schedules a timeout.
@@ -1023,6 +1027,7 @@ const AnimatedVideoPlayer = (
     thumbnailHeaders,
     seekThumbnailTimestampMs,
     seeking && !timeline.isLive && !sourceHasDrm,
+    thumbnailMimeType,
   );
 
   // Keep track of previous source to prevent unnecessary resets

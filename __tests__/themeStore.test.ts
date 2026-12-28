@@ -80,14 +80,14 @@ describe('theme store', () => {
     expect(next.useThemeStore.getState().source).toBe('custom');
   });
 
-  it('defaults theme mode to dark, background style to default, and ambient fluid mode to off', () => {
+  it('defaults theme mode to dark, background style to default, and ambient fluid mode to info', () => {
 
     const store = loadStores();
 
     expect(store.useThemeStore.getState().mode).toBe('dark');
     expect(store.useThemeStore.getState().backgroundStyle).toBe('default');
     expect(store.useThemeStore.getState().primary).toBe('#FFFFFF');
-    expect(store.useThemeStore.getState().ambientFluidMode).toBe('off');
+    expect(store.useThemeStore.getState().ambientFluidMode).toBe('info');
 
   });
 

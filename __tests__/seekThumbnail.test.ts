@@ -1,4 +1,9 @@
-import {SeekThumbnailSession, type PreviewNativeModule} from '../src/lib/player/seekThumbnail';
+import {
+  getSeekThumbnailTimestampMs,
+  resolveThumbnailMimeType,
+  SeekThumbnailSession,
+  type PreviewNativeModule,
+} from '../src/lib/player/seekThumbnail';
 
 const flush = async () => {
   for (let index = 0; index < 6; index++) await Promise.resolve();
@@ -105,4 +110,25 @@ it('stays compatible with installed builds that have no native cancel method', a
   await flush();
   expect(publish).toHaveBeenLastCalledWith('file://frame.jpg', false);
   expect(() => session.dispose()).not.toThrow();
+});
+
+it('forwards mimeType hints for extensionless streams and buckets timestamps consistently', async () => {
+  const {native, getThumbnail, publish} = setup();
+  const session = new SeekThumbnailSession(
+    native,
+    'https://cdn.test/live-stream',
+    {Referer: 'https://provider.test/'},
+    publish,
+    resolveThumbnailMimeType('m3u8'),
+  );
+  session.request(getSeekThumbnailTimestampMs(12, 120));
+  expect(getThumbnail.mock.calls[0][1]).toBe(12_500);
+  expect(getThumbnail.mock.calls[0][3]).toEqual(
+    expect.objectContaining({mimeType: 'application/x-mpegURL'}),
+  );
+  expect(resolveThumbnailMimeType('mpd')).toBe('application/dash+xml');
+  expect(resolveThumbnailMimeType('mp4')).toBeUndefined();
+  expect(getSeekThumbnailTimestampMs(50, 0)).toBe(0);
+  expect(getSeekThumbnailTimestampMs(3605, 7200)).toBe(3_607_500);
+  session.dispose();
 });

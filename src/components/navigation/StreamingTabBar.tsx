@@ -115,7 +115,11 @@ const StreamingTabButton = React.memo(({
           setTabHandle(prev => (prev === handle ? prev : handle));
         }}
         nextFocusLeft={tabHandle}
-        nextFocusRight={railFocusHandle ?? undefined}
+        nextFocusRight={
+          railFocusHandle && railFocusHandle !== tabHandle
+            ? railFocusHandle
+            : undefined
+        }
         nextFocusUp={isFirst ? tabHandle : undefined}
         nextFocusDown={isLast ? tabHandle : undefined}
         key={routeKey}
@@ -377,6 +381,9 @@ const StreamingTabBar = ({
             enableVibrateFallback: true,
             ignoreAndroidSystemSettings: false,
           });
+        }
+        if (isTV) {
+          useTVNavigationStore.getState().setActiveScreenFocusHandle(null);
         }
         if ((isTV || route.name === 'SettingsStack') && TAB_ROOT_SCREENS[route.name]) {
           currentNavigation.navigate(route.name, {

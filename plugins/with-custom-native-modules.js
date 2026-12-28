@@ -415,6 +415,15 @@ allprojects {
       );
     }
 
+    // Remote thumbnail extraction routes through the app's OkHttp stack (DoH/WARP/ByeDPI).
+    if (!contents.includes('androidx.media3:media3-datasource-okhttp')) {
+      contents = contents.replace(
+        /dependencies\s*\{/,
+        match =>
+          `${match}\n    implementation 'androidx.media3:media3-datasource-okhttp:1.8.0'\n`,
+      );
+    }
+
     // The authenticated preview extractor uses Media3's callback future adapter.
     if (!contents.includes('androidx.concurrent:concurrent-futures')) {
       contents = contents.replace(

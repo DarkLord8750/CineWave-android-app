@@ -169,7 +169,10 @@ export class StorageService implements IStorageService {
 
   // Check if a key was saved, whatever its type
   hasKey(key: string): boolean {
-    return this.storage.indexer.hasKey(key);
+    if (typeof this.storage?.indexer?.hasKey === 'function') {
+      return this.storage.indexer.hasKey(key);
+    }
+    return this.contains(key);
   }
 
   // Clear all storage

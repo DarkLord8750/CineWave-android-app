@@ -1,8 +1,14 @@
 import React, {useSyncExternalStore} from 'react';
-import {findNodeHandle, Text, View, type LayoutChangeEvent} from 'react-native';
+import {ActivityIndicator, findNodeHandle, Image, StyleSheet, Text, View, type LayoutChangeEvent} from 'react-native';
+import {useSeekThumbnail} from '../../lib/hooks/useSeekThumbnail';
+import {getSeekThumbnailTimestampMs, resolveThumbnailMimeType} from '../../lib/player/seekThumbnail';
 import type {PlayerControlStyle} from '../../lib/player/controlStyle';
 import {liveTimeLabel, type PlaybackTimeline} from '../../lib/player/liveTimeline';
 import TVFocusPressable from './TVFocusPressable';
+
+const EMPTY_HEADERS: Record<string, string> = {};
+const TV_PREVIEW_WIDTH = 192;
+const TV_PREVIEW_HEIGHT = 108;
 
 // One clock per player instance. A hidden timeline has no subscribers, and
 // on remount React reads the latest sample before displaying the controls.
@@ -53,11 +59,18 @@ type Props = {
   focusProps: React.ComponentProps<typeof TVFocusPressable>;
   onPress: () => void;
   visible?: boolean;
+  previewSource?: {
+    uri: string | null;
+    headers?: Record<string, string>;
+    type?: string;
+    hasDrm?: boolean;
+  };
 };
 
 export function TVPlayerTimeline({
   clock, window, scrubPosition, showTimeRemaining, appearance, primary,
   handle, onHandle, onTopInset, nextUp, nextDown, focusProps, onPress, visible = true,
+  previewSource,
 }: Props) {
   const ref = React.useRef<View>(null);
   const [trackWidth, setTrackWidth] = React.useState(0);
@@ -75,11 +88,34 @@ export function TVPlayerTimeline({
   );
   const position = scrubPosition ?? time;
   const {duration, isLive, canSeek} = window;
+  const previewUri = previewSource?.uri ?? null;
+  const previewHeaders = previewSource?.headers ?? EMPTY_HEADERS;
+  const previewMimeType = resolveThumbnailMimeType(previewSource?.type);
+  const previewEnabled = Boolean(
+    visible && scrubPosition !== null && !isLive && !previewSource?.hasDrm && previewUri && duration > 0,
+  );
+  const previewTimestampMs = getSeekThumbnailTimestampMs(position, duration);
+  const {uri: thumbnailUri, loading: thumbnailLoading} = useSeekThumbnail(
+    previewUri,
+    previewHeaders,
+    previewTimestampMs,
+    previewEnabled,
+    previewMimeType,
+  );
   const elapsed = formatTVTimelineTime(position);
   const remaining = formatTVTimelineTime(Math.max(0, duration - position));
   const total = formatTVTimelineTime(duration);
   const end = duration <= 0 ? '--:--' : showTimeRemaining ? '-' + remaining : total;
   const percent = duration > 0 ? Math.min(100, Math.max(0, 100 * position / duration)) : 0;
+  const previewLeft = trackWidth > 0
+    ? Math.max(
+        12,
+        Math.min(
+          Math.max(12, trackWidth + 12 - TV_PREVIEW_WIDTH),
+          12 + (trackWidth * percent) / 100 - TV_PREVIEW_WIDTH / 2,
+        ),
+      )
+    : 12;
   const height = 5 * appearance.scale * appearance.seekbarScale;
   const bottom = 62 * appearance.scale;
   const accessibilityTime = duration <= 0 ? 'unknown duration'
@@ -91,11 +127,12 @@ export function TVPlayerTimeline({
         left: '10%' as const,
         right: '10%' as const,
         bottom,
-        padding: 12,
-        borderRadius: 12,
+        paddingHorizontal: 18,
+        paddingVertical: 14,
+        borderRadius: 18,
         borderWidth: 2,
         borderColor: 'transparent',
-        backgroundColor: 'rgba(20,20,20,0.65)',
+        backgroundColor: 'rgba(14,14,18,0.78)',
         opacity: appearance.controlOpacity,
         zIndex: 65,
       },
@@ -164,6 +201,28 @@ export function TVPlayerTimeline({
       accessibilityValue={{text: isLive ? liveTimeLabel(position, window) : elapsed + ' of ' + accessibilityTime}}
       onPress={onPress}
       style={containerStyle}>
+      {visible && scrubPosition !== null && !isLive && !previewSource?.hasDrm && previewUri && duration > 0 ? (
+        <View style={[tvPreviewStyles.container, {left: previewLeft}]} pointerEvents="none">
+          {thumbnailUri ? (
+            <Image
+              source={{uri: thumbnailUri}}
+              style={tvPreviewStyles.image}
+              resizeMode="cover"
+              fadeDuration={0}
+            />
+          ) : (
+            <View style={tvPreviewStyles.placeholder} />
+          )}
+          {thumbnailLoading ? (
+            <View style={tvPreviewStyles.loading}>
+              <ActivityIndicator size="small" color="#fff" />
+            </View>
+          ) : null}
+          <View style={tvPreviewStyles.timestampContainer}>
+            <Text style={tvPreviewStyles.timestamp}>{elapsed}</Text>
+          </View>
+        </View>
+      ) : null}
       <View onLayout={handleTrackLayout} style={trackStyle}>
         <View style={fillStyle} />
       </View>
@@ -176,3 +235,50 @@ export function TVPlayerTimeline({
     </TVFocusPressable>
   );
 }
+
+const tvPreviewStyles = StyleSheet.create({
+  container: {
+    position: 'absolute',
+    bottom: '100%',
+    marginBottom: 14,
+    width: TV_PREVIEW_WIDTH,
+    height: TV_PREVIEW_HEIGHT,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+    backgroundColor: 'rgba(14,14,18,0.96)',
+    overflow: 'hidden',
+    elevation: 20,
+    zIndex: 70,
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  placeholder: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: 'rgba(24,24,30,0.96)',
+  },
+  loading: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.25)',
+  },
+  timestampContainer: {
+    position: 'absolute',
+    right: 8,
+    bottom: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: 'rgba(12,12,16,0.82)',
+  },
+  timestamp: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+});

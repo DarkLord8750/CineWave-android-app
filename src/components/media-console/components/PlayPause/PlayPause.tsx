@@ -42,44 +42,58 @@ export const PlayPause = ({
     zIndex: 99999,
   };
 
-  if (disablePlayPause) {
+  if (disablePlayPause && !buffering) {
     return <NullControl />;
   }
 
   return (
-    <AnimatedView
-      pointerEvents={showControls ? 'box-none' : 'none'}
-      style={[styles.container, animatedStyles, animations.controlsOpacity]}>
-      <Control
-        disabled={!showControls}
-        callback={togglePlayPause}
-        resetControlTimeout={resetControlTimeout}
-        style={styles.playContainer}
-        controlRef={playPauseRef}
-        {...(Platform.isTV ? {hasTVPreferredFocus: showControls} : {})}>
-        {buffering ? (
+    <>
+      {buffering ? (
+        // Keep the buffering spinner independent of controlsOpacity so mid-stream
+        // buffering stays visible even when the controls are auto-hidden.
+        <View
+          pointerEvents="none"
+          style={[styles.container, animatedStyles]}>
           <Loader color={primaryColor} />
-        ) : (
-          <View
-            style={{
-              width: Math.round((Platform.isTV ? 84 : 74) * controlScale),
-              height: Math.round((Platform.isTV ? 84 : 74) * controlScale),
-              borderRadius: Math.round((Platform.isTV ? 42 : 37) * controlScale),
-              backgroundColor: 'rgba(12, 12, 16, 0.54)',
-              borderWidth: 1,
-              borderColor: 'rgba(255, 255, 255, 0.18)',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            <MaterialIcons
-              name={paused ? 'play-arrow' : 'pause'}
-              size={Math.round(50 * controlScale)}
-              color={controlForegroundColor(controlOpacity)}
-              style={paused ? {marginLeft: Math.round(3 * controlScale)} : undefined}
-            />
-          </View>
-        )}
-      </Control>
-    </AnimatedView>
+        </View>
+      ) : null}
+      {!disablePlayPause ? (
+        <AnimatedView
+          pointerEvents={showControls ? 'box-none' : 'none'}
+          style={[
+            styles.container,
+            animatedStyles,
+            animations.controlsOpacity,
+            buffering ? {opacity: 0} : undefined,
+          ]}>
+          <Control
+            disabled={!showControls || buffering}
+            callback={togglePlayPause}
+            resetControlTimeout={resetControlTimeout}
+            style={styles.playContainer}
+            controlRef={playPauseRef}
+            {...(Platform.isTV ? {hasTVPreferredFocus: showControls} : {})}>
+            <View
+              style={{
+                width: Math.round((Platform.isTV ? 84 : 74) * controlScale),
+                height: Math.round((Platform.isTV ? 84 : 74) * controlScale),
+                borderRadius: Math.round((Platform.isTV ? 42 : 37) * controlScale),
+                backgroundColor: 'rgba(12, 12, 16, 0.54)',
+                borderWidth: 1,
+                borderColor: 'rgba(255, 255, 255, 0.18)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <MaterialIcons
+                name={paused ? 'play-arrow' : 'pause'}
+                size={Math.round(50 * controlScale)}
+                color={controlForegroundColor(controlOpacity)}
+                style={paused ? {marginLeft: Math.round(3 * controlScale)} : undefined}
+              />
+            </View>
+          </Control>
+        </AnimatedView>
+      ) : null}
+    </>
   );
 };

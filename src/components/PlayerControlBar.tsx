@@ -110,6 +110,7 @@ type Props = {
   getTVFocusProps: (id: string) => {style?: StyleProp<ViewStyle>};
   nextFocusDown?: number;
   nextFocusUp?: number;
+  nextFocusLeft?: number;
   onEntryHandle?: (handle: number | null) => void;
 };
 
@@ -124,6 +125,7 @@ const PlayerControlBar = React.memo(function PlayerControlBar({
   getTVFocusProps,
   nextFocusDown,
   nextFocusUp,
+  nextFocusLeft,
   onEntryHandle,
 }: Props) {
   const entryRef = useCallback(
@@ -188,6 +190,7 @@ const PlayerControlBar = React.memo(function PlayerControlBar({
         {...focusProps}
         nextFocusDown={isTV ? nextFocusDown : undefined}
         nextFocusUp={isTV ? nextFocusUp : undefined}
+        nextFocusLeft={isTV && index === 0 ? nextFocusLeft : undefined}
         accessibilityRole="button"
         accessibilityLabel={`${control.title}, ${control.label}`}
         accessibilityHint="Hold to edit player controls"

@@ -27,7 +27,6 @@ import useTitlePreviewStore from '../../lib/zustand/titlePreviewStore';
 import {effectiveProviderFilters} from '../../lib/feed/feedTypes';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useFocusEffect, useIsFocused} from '@react-navigation/native';
-import SoftTopBlur from '../../components/ui/SoftTopBlur';
 import Animated, {useAnimatedStyle, useSharedValue} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import HomeProviderSearch from '../../components/HomeProviderSearch';
@@ -103,13 +102,13 @@ const Home = ({navigation}: Props) => {
   const layout = useResponsiveLayout();
   const ThemeBackdrop = useThemeBackdrop();
   const lightSurface = isLightHex(colors?.background);
-  const pinned = Platform.OS === 'ios' && !isTV;
+  const pinned = !isTV;
+  const iosBounce = Platform.OS === 'ios' && !isTV;
   const {top} = useSafeAreaInsets();
   const [searchOpen, setSearchOpen] = useState(false);
   const showMenu = useNavigationPreferencesStore(state => state.showHamburgerMenu ?? true);
   const underlap = useSharedValue(0);
   const overscrollPull = useSharedValue(0);
-  const blurStyle = useAnimatedStyle(() => ({opacity: underlap.value}));
   const controlStyle = useAnimatedStyle(() => ({transform: [{translateY: underlap.value * 4}]}));
   const overscrollBackdropStyle = useAnimatedStyle(() => ({
     height: overscrollPull.value > 0 ? overscrollPull.value + 44 : 0,
@@ -254,13 +253,15 @@ const Home = ({navigation}: Props) => {
     }
     if (pinned) {
       underlap.value = Math.max(0, Math.min(offsetY / 48, 1));
-      overscrollPull.value = offsetY < 0 ? Math.min(-offsetY, 260) : 0;
-      setPullSpinnerVisible(offsetY < -28);
+      if (iosBounce) {
+        overscrollPull.value = offsetY < 0 ? Math.min(-offsetY, 260) : 0;
+        setPullSpinnerVisible(offsetY < -28);
+      }
     }
     setStatusBarScrimVisible(offsetY > 12);
     setIsAtTop(offsetY <= 0);
     setHeroVisible(offsetY < layout.heroHeight);
-  }, [pinned, underlap, overscrollPull, layout.heroHeight]);
+  }, [pinned, iosBounce, underlap, overscrollPull, layout.heroHeight]);
 
   // Heroes are kept per provider, so a refetch does not pick new ones.
   const heroPosts = useMemo(
@@ -501,9 +502,9 @@ const Home = ({navigation}: Props) => {
     () => (
       <RefreshControl
         colors={[colors.primary]}
-        tintColor={pinned ? 'transparent' : colors.primary}
+        tintColor={iosBounce ? 'transparent' : colors.primary}
         progressBackgroundColor={colors.surfaceContainer}
-        progressViewOffset={Platform.OS === 'android' ? top : 0}
+        progressViewOffset={Platform.OS === 'android' ? top + 52 : 0}
         refreshing={manualRefreshing}
         onRefresh={handleRefresh}
         enabled={isAtTop || manualRefreshing}
@@ -513,9 +514,9 @@ const Home = ({navigation}: Props) => {
       colors.primary,
       colors.surfaceContainer,
       handleRefresh,
+      iosBounce,
       isAtTop,
       manualRefreshing,
-      pinned,
       top,
     ],
   );
@@ -555,7 +556,7 @@ const Home = ({navigation}: Props) => {
     [errorComponent],
   );
 
-  const topIconColor = lightSurface && !isAtTop ? colors.onBackground : '#fff';
+  const topIconColor = '#FFFFFF';
 
   // Early return for no providers
   if (
@@ -620,14 +621,7 @@ const Home = ({navigation}: Props) => {
             {isFocused && <StatusBar style={lightSurface && statusBarScrimVisible ? 'dark' : 'light'} />}
 
 
-            {!pinned && !isTV && statusBarScrimVisible && (
-              <Animated.View
-                pointerEvents="none"
-                style={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 25}}>
-                <SoftTopBlur solidHeight={top + 8} featherHeight={12} />
-              </Animated.View>
-            )}
-            {pinned && (
+            {iosBounce && (
               <Animated.View
                 pointerEvents="none"
                 style={[
@@ -689,12 +683,17 @@ const Home = ({navigation}: Props) => {
             </TVFocusGuide>
 
             {pinned && (
-              <View pointerEvents="box-none" style={{position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top + 6, paddingBottom: 10}}>
-                {statusBarScrimVisible && (
-                  <Animated.View pointerEvents="none" style={[{position: 'absolute', top: 0, left: 0, right: 0}, blurStyle]}>
-                    <SoftTopBlur solidHeight={top + 36} featherHeight={34} />
-                  </Animated.View>
-                )}
+              <View
+                pointerEvents="box-none"
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  paddingTop: top + 6,
+                  paddingBottom: 10,
+                  zIndex: 30,
+                }}>
                 <Animated.View pointerEvents="box-none" style={[{alignItems: 'center', marginHorizontal: layout.horizontalPadding, flexDirection: 'row', justifyContent: showMenu && !disableDrawer ? 'space-between' : 'flex-end'}, controlStyle]}>
                   {showMenu && !disableDrawer ? (
                     <BrandLogo
@@ -705,10 +704,10 @@ const Home = ({navigation}: Props) => {
                   ) : null}
                   <View style={{alignItems: 'center', flexDirection: 'row', gap: 10}}>
                     <HeroTopButton icon="magnify" iconColor={topIconColor} label={`Search in ${provider.display_name}`} onPress={() => setSearchOpen(true)} />
-                    {showMenu && !disableDrawer && <HeroSourcePill providerIcon={provider.icon} providerName={provider.display_name} onPress={openSwitcher} />}
+                    {showMenu && !disableDrawer && <HeroSourcePill providerIcon={provider.icon} providerName={provider.display_name} disabled={isDrawerOpen} onPress={openSwitcher} />}
                   </View>
                 </Animated.View>
-                {(manualRefreshing || pullSpinnerVisible) && (
+                {iosBounce && (manualRefreshing || pullSpinnerVisible) && (
                   <View
                     pointerEvents="none"
                     style={{

@@ -9,12 +9,16 @@ import android.os.Build
 import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.effect.Presentation
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.facebook.react.modules.network.OkHttpClientProvider
+import okhttp3.Call
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.Promise
@@ -75,6 +79,7 @@ class VideoThumbnailModule(
         val maxHeight = options.intOr("maxHeight", 0).coerceAtLeast(0)
         val cropBlackBars = options.booleanOr("cropBlackBars", false)
         val useCache = options.booleanOr("cache", true)
+        val mimeType = options.stringOrNull("mimeType")?.takeIf { it.isNotBlank() }
         val requestedTimestampMs = timestampMs.roundToLong()
 
         if (invalidated) {
@@ -132,7 +137,7 @@ class VideoThumbnailModule(
                     decoder.releaseRetriever()
                     // A remote metadata retriever can return the opening frame for every seek.
                     // Fail this preview promptly instead of falling back to an incorrect frame.
-                    decoder.extractRemoteFrame(source, requestedTimestampMs, headers, maxWidth, maxHeight, owner, isCurrent)
+                    decoder.extractRemoteFrame(source, requestedTimestampMs, headers, maxWidth, maxHeight, mimeType, owner, isCurrent)
                 } else {
                     decoder.extractWithMetadataRetriever(source, requestedTimestampMs, headers, maxWidth, maxHeight, owner != null)
                 }
@@ -169,6 +174,9 @@ class VideoThumbnailModule(
                     ),
                 )
             } catch (error: Throwable) {
+                if (error !is CancellationException) {
+                    VegaLog.w("VideoThumbnailModule", "Thumbnail failed at ${requestedTimestampMs}ms", error)
+                }
                 decoder.releaseRetriever()
                 promise.reject(
                     if (error is CancellationException) "VIDEO_THUMBNAIL_CANCELLED" else "VIDEO_THUMBNAIL_ERROR",
@@ -231,6 +239,7 @@ class VideoThumbnailModule(
         private var extractor: ThumbnailFrameExtractor? = null
         private var remoteKey: String? = null
         private var remoteOwner: String? = null
+        private var preferSoftwareKey: String? = null
         private var activeResult: CompletableFuture<Bitmap>? = null
         private val idleRelease = Runnable { releaseRemote() }
 
@@ -312,11 +321,68 @@ class VideoThumbnailModule(
             headers: Map<String, String>,
             maxWidth: Int,
             maxHeight: Int,
+            mimeType: String?,
             owner: String?,
             isCurrent: () -> Boolean,
         ): Bitmap {
+            val baseKey = buildCacheKey(source, 0, headers, 0, maxWidth, maxHeight, false) +
+                "|mime=${mimeType.orEmpty()}"
+            val initialSoftware = preferSoftwareKey == baseKey
+            return try {
+                extractRemoteFrameAttempt(
+                    source, timestampMs, headers, maxWidth, maxHeight, mimeType, owner, isCurrent,
+                    baseKey, initialSoftware,
+                )
+            } catch (error: Throwable) {
+                if (initialSoftware || !isCurrent() || error is CancellationException ||
+                    error is java.util.concurrent.TimeoutException || isHttpOrIoError(error)
+                ) {
+                    throw error
+                }
+                // Some hardware MediaCodec decoders fail when seeking with video effects enabled
+                // (Media3 b/350498258). Retry once with software decoding and remember it.
+                VegaLog.w("VideoThumbnailModule", "Retrying thumbnail extraction with software decoder", error)
+                preferSoftwareKey = baseKey
+                extractRemoteFrameAttempt(
+                    source, timestampMs, headers, maxWidth, maxHeight, mimeType, owner, isCurrent,
+                    baseKey, true,
+                )
+            }
+        }
+
+        private fun isHttpOrIoError(error: Throwable): Boolean {
+            var current: Throwable? = error
+            var depth = 0
+            while (current != null && depth < 6) {
+                if (current is HttpDataSource.HttpDataSourceException ||
+                    current is java.net.SocketTimeoutException ||
+                    current is java.net.UnknownHostException ||
+                    current is java.net.ConnectException
+                ) {
+                    return true
+                }
+                current = current.cause
+                depth++
+            }
+            return false
+        }
+
+        @UnstableApi
+        private fun extractRemoteFrameAttempt(
+            source: String,
+            timestampMs: Long,
+            headers: Map<String, String>,
+            maxWidth: Int,
+            maxHeight: Int,
+            mimeType: String?,
+            owner: String?,
+            isCurrent: () -> Boolean,
+            baseKey: String,
+            useSoftwareDecoder: Boolean,
+        ): Bitmap {
             val handler = frameHandler()
             val result = CompletableFuture<Bitmap>()
+            val key = "$baseKey|sw=$useSoftwareDecoder"
             val posted = handler.post {
                 if (result.isDone) return@post
                 if (!isCurrent()) {
@@ -325,20 +391,35 @@ class VideoThumbnailModule(
                 }
                 handler.removeCallbacks(idleRelease)
                 try {
-                    val key = buildCacheKey(source, 0, headers, 0, maxWidth, maxHeight, false)
                     if (remoteKey != key) {
                         releaseRemote()
-                        val http = DefaultHttpDataSource.Factory()
-                            .setDefaultRequestProperties(headers)
-                            .setAllowCrossProtocolRedirects(true)
-                            .setConnectTimeoutMs(4_000)
-                            .setReadTimeoutMs(4_000)
+                        val customUserAgent = headers.entries
+                            .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }?.value
+                        val requestHeaders = headers.filterKeys {
+                            !it.equals("User-Agent", ignoreCase = true)
+                        }
+                        // Reuse the app OkHttp stack so thumbnails inherit DoH, WARP, ByeDPI,
+                        // cookies, and loopback bypass exactly like the main player.
+                        val okHttpClient = OkHttpClientProvider.getOkHttpClient().newBuilder()
+                            .followRedirects(true)
+                            .followSslRedirects(true)
+                            .connectTimeout(6, TimeUnit.SECONDS)
+                            .readTimeout(8, TimeUnit.SECONDS)
+                            .build()
+                        val http = OkHttpDataSource.Factory(okHttpClient as Call.Factory)
+                            .setDefaultRequestProperties(requestHeaders)
+                            .setUserAgent(
+                                customUserAgent ?: Util.getUserAgent(reactApplicationContext, "CineWave"),
+                            )
                         val mediaSource = DefaultMediaSourceFactory(
                             DefaultDataSource.Factory(reactApplicationContext, http),
                         )
                         val config = ThumbnailFrameExtractor.Configuration.Builder()
                             .setSeekParameters(SeekParameters.CLOSEST_SYNC)
-                            .setMediaCodecSelector(MediaCodecSelector.DEFAULT)
+                            .setMediaCodecSelector(
+                                if (useSoftwareDecoder) MediaCodecSelector.PREFER_SOFTWARE
+                                else MediaCodecSelector.DEFAULT,
+                            )
                             .build()
                         extractor = ThumbnailFrameExtractor(
                             reactApplicationContext, config, mediaSource,
@@ -348,7 +429,11 @@ class VideoThumbnailModule(
                         val effects = if (maxWidth > 0 && maxHeight > 0) listOf(
                             Presentation.createForWidthAndHeight(maxWidth, maxHeight, Presentation.LAYOUT_SCALE_TO_FIT),
                         ) else emptyList()
-                        extractor!!.setMediaItem(MediaItem.fromUri(source), effects)
+                        val mediaItem = MediaItem.Builder()
+                            .setUri(source)
+                            .apply { if (mimeType != null) setMimeType(mimeType) }
+                            .build()
+                        extractor!!.setMediaItem(mediaItem, effects)
                         remoteKey = key
                     }
                     remoteOwner = owner
@@ -383,7 +468,7 @@ class VideoThumbnailModule(
             }
 
             return try {
-                result.get(if (owner == null) 10L else 5L, TimeUnit.SECONDS)
+                result.get(if (owner == null) 15L else 10L, TimeUnit.SECONDS)
             } catch (error: Throwable) {
                 result.completeExceptionally(error.cause ?: error)
                 handler.post {

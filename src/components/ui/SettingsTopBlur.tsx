@@ -126,15 +126,11 @@ export function useSettingsTopBlur(
         right: 0,
         height: safeTop + 14,
         overflow: 'hidden',
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: isLight
-          ? 'rgba(0, 0, 0, 0.12)'
-          : 'rgba(255, 255, 255, 0.12)',
       }}>
       {useBlur && OptionalBlurView ? (
         <OptionalBlurView
           tint={isLight ? 'light' : 'dark'}
-          intensity={Math.max(24, Math.min(82, blurStrength))}
+          intensity={Math.max(18, Math.min(60, blurStrength))}
           blurMethod="dimezisBlurViewSdk31Plus"
           style={StyleSheet.absoluteFill}
         />
@@ -145,9 +141,9 @@ export function useSettingsTopBlur(
           {
             backgroundColor: useBlur
               ? isLight
-                ? 'rgba(245, 245, 247, 0.76)'
-                : 'rgba(10, 10, 12, 0.76)'
-              : (colors?.background ?? (isLight ? '#F5F5F7' : '#000000')),
+                ? 'rgba(245, 245, 247, 0.22)'
+                : 'rgba(10, 10, 12, 0.14)'
+              : 'transparent',
           },
         ]}
       />

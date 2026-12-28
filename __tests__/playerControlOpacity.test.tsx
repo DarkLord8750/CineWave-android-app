@@ -398,4 +398,36 @@ describe('player control opacity', () => {
     expect(tree.root.findAllByType(RN.Modal)).toHaveLength(0);
     act(() => tree.unmount());
   });
+
+  it('keeps the buffering spinner visible when controls are hidden', () => {
+    const hiddenAnimations = {
+      ...mockAnimations,
+      controlsOpacity: {opacity: 0},
+    };
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <PlayPause
+          animations={hiddenAnimations}
+          disablePlayPause={false}
+          paused={false}
+          buffering={true}
+          togglePlayPause={jest.fn()}
+          resetControlTimeout={jest.fn()}
+          showControls={false}
+          primaryColor="#ffffff"
+        />,
+      );
+    });
+    const loader = tree.root.findByType(Svg);
+    let node: renderer.ReactTestInstance | null = loader;
+    while (node) {
+      const flat = RN.StyleSheet.flatten(node.props?.style);
+      if (flat?.opacity !== undefined) {
+        expect(flat.opacity).not.toBe(0);
+      }
+      node = node.parent;
+    }
+    act(() => tree.unmount());
+  });
 });

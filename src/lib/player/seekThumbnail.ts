@@ -12,6 +12,42 @@ export type PreviewNativeModule = {
 let nextSession = 0;
 const MAX_MEMORY_FRAMES = 96;
 
+/**
+ * Bucket seek positions so rapid scrubbing reuses one representative frame per region.
+ */
+export function getSeekThumbnailTimestampMs(
+  timeSeconds: number,
+  durationSeconds: number,
+): number {
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return 0;
+  const bucketSeconds = durationSeconds >= 3600 ? 15 : durationSeconds >= 1200 ? 10 : 5;
+  const bucketStart =
+    Math.floor(Math.max(0, timeSeconds) / bucketSeconds) * bucketSeconds;
+  const representativeTime = Math.min(
+    Math.max(0, durationSeconds - 0.1),
+    bucketStart + bucketSeconds / 2,
+  );
+  return Math.round(representativeTime * 1000);
+}
+
+/**
+ * Map player stream type hints to Media3 MIME types so extensionless URLs resolve cleanly.
+ */
+export function resolveThumbnailMimeType(type?: string | null): string | undefined {
+  if (!type) return undefined;
+  const normalized = type.trim().toLowerCase();
+  if (normalized === 'm3u8' || normalized === 'hls' || normalized === 'application/x-mpegurl') {
+    return 'application/x-mpegURL';
+  }
+  if (normalized === 'mpd' || normalized === 'dash' || normalized === 'application/dash+xml') {
+    return 'application/dash+xml';
+  }
+  if (normalized === 'ism' || normalized === 'application/vnd.ms-sstr+xml') {
+    return 'application/vnd.ms-sstr+xml';
+  }
+  return undefined;
+}
+
 export class SeekThumbnailSession {
   private readonly cache = new Map<number, string>();
   private owner = this.newOwner();
@@ -28,6 +64,7 @@ export class SeekThumbnailSession {
     private readonly source: string,
     private readonly headers: Record<string, string>,
     private readonly publish: (uri: string | null, loading: boolean) => void,
+    private readonly mimeType?: string,
   ) {}
 
   request(timestampMs: number) {
@@ -86,13 +123,15 @@ export class SeekThumbnailSession {
     const owner = this.owner;
     this.pending = null;
     this.busy = true;
-    void this.native.getThumbnail(this.source, timestamp, this.headers, {
+    const options: Record<string, string | number | boolean> = {
       previewSession: owner,
       maxWidth: 320,
       maxHeight: 180,
       quality: 72,
       cache: true,
-    }).then(result => {
+    };
+    if (this.mimeType) options.mimeType = this.mimeType;
+    void this.native.getThumbnail(this.source, timestamp, this.headers, options).then(result => {
       if (this.disposed || owner !== this.owner) return;
       this.cache.set(timestamp, result.uri);
       if (this.cache.size > MAX_MEMORY_FRAMES) {

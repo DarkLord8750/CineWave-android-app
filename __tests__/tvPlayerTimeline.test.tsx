@@ -168,3 +168,40 @@ it('bails out on sub-second VOD ticks and uses GPU translateX fill after track l
     act(() => tree.unmount());
   }
 });
+
+it('shows the thumbnail preview overlay only while scrubbing a seekable non-DRM source', () => {
+  const clock = createPlaybackClock();
+  const render = (scrubPosition: number | null, hasDrm = false) => (
+    <TVPlayerTimeline
+      clock={clock}
+      window={playbackTimeline({}, 600)}
+      scrubPosition={scrubPosition}
+      showTimeRemaining={false}
+      appearance={defaultPlayerControlStyle()}
+      primary="#ffffff"
+      handle={3}
+      onHandle={jest.fn()}
+      nextUp={2}
+      nextDown={4}
+      focusProps={{focusable: true}}
+      onPress={jest.fn()}
+      previewSource={{uri: 'https://cdn.test/video', type: 'm3u8', hasDrm}}
+    />
+  );
+  let tree!: renderer.ReactTestRenderer;
+  act(() => { tree = renderer.create(render(null)); });
+  const previewTexts = () =>
+    tree.root
+      .findAll(node => typeof node.type === 'string' && node.props.children === '02:05');
+  try {
+    expect(previewTexts()).toHaveLength(0);
+    act(() => tree.update(render(125)));
+    expect(previewTexts().length).toBeGreaterThan(0);
+    act(() => tree.update(render(125, true)));
+    expect(previewTexts()).toHaveLength(0);
+    act(() => tree.update(render(null)));
+    expect(previewTexts()).toHaveLength(0);
+  } finally {
+    act(() => tree.unmount());
+  }
+});

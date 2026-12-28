@@ -7,9 +7,10 @@ export function useSeekThumbnail(
   headers: Record<string, string>,
   timestampMs: number,
   enabled: boolean,
+  mimeType?: string,
 ) {
   const headersKey = JSON.stringify(Object.entries(headers).sort(([a], [b]) => a.localeCompare(b)));
-  const sourceKey = JSON.stringify([source, headersKey]);
+  const sourceKey = JSON.stringify([source, headersKey, mimeType ?? '']);
   const [preview, setPreview] = useState<{sourceKey: string; uri: string | null; loading: boolean}>();
   const session = useRef<SeekThumbnailSession | null>(null);
   useEffect(() => {
@@ -30,13 +31,14 @@ export function useSeekThumbnail(
           return {sourceKey, uri: nextUri, loading};
         });
       },
+      mimeType,
     );
     session.current = current;
     return () => {
       current.dispose();
       session.current = null;
     };
-  }, [source, sourceKey, headersKey]);
+  }, [source, sourceKey, headersKey, mimeType]);
   useEffect(() => {
     if (enabled) session.current?.request(timestampMs);
     else session.current?.pause();
