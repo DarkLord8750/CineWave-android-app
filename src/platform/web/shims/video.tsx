@@ -27,6 +27,39 @@ const getDoc = (): {
   exitFullscreen?: () => Promise<void>;
 } | undefined => (globalThis as {document?: any}).document;
 
+interface DesktopBridge {
+  isDesktop?: boolean;
+  setStreamHeaders?: (url: string, headers: Record<string, string>) => Promise<void>;
+  clearStreamHeaders?: () => Promise<void>;
+}
+
+const getDesktopBridge = (): DesktopBridge | undefined =>
+  (globalThis as {cinewaveDesktop?: DesktopBridge}).cinewaveDesktop;
+
+interface HlsConstructor {
+  isSupported?: () => boolean;
+  Events?: {
+    MANIFEST_PARSED?: string;
+    ERROR?: string;
+  };
+  new (config?: Record<string, unknown>): {
+    loadSource: (src: string) => void;
+    attachMedia: (el: WebVideoElement) => void;
+    on: (event: string, cb: (evt: unknown, data: any) => void) => void;
+    startLoad: () => void;
+    recoverMediaError: () => void;
+    destroy: () => void;
+  };
+}
+
+const getHls = (): HlsConstructor | undefined =>
+  (globalThis as {Hls?: HlsConstructor}).Hls;
+
+const isHlsSource = (uri: string, type?: string): boolean => {
+  if (type && type.toLowerCase() === 'm3u8') return true;
+  return /\.m3u8($|[?#])/i.test(uri);
+};
+
 export const ResizeMode = {
   CONTAIN: 'contain',
   COVER: 'cover',
@@ -146,6 +179,20 @@ const Video = forwardRef<VideoRef, ReactVideoProps>((props, ref) => {
       : typeof source === 'string'
         ? source
         : '';
+  const sourceType =
+    typeof source === 'object' && typeof source?.type === 'string'
+      ? source.type
+      : undefined;
+  const sourceHeaders =
+    typeof source === 'object' && source?.headers && typeof source.headers === 'object'
+      ? (source.headers as Record<string, string>)
+      : undefined;
+  const headersKey = sourceHeaders ? JSON.stringify(sourceHeaders) : '';
+  const hlsRef = useRef<ReturnType<any> | null>(null);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
   const startPositionSec =
     typeof source === 'object' && typeof source?.startPosition === 'number'
       ? source.startPosition / 1000
@@ -154,6 +201,80 @@ const Video = forwardRef<VideoRef, ReactVideoProps>((props, ref) => {
     typeof source === 'object' && Array.isArray(source?.textTracks)
       ? source.textTracks
       : [];
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el || !uri) return;
+    let active = true;
+    const bridge = getDesktopBridge();
+
+    const attach = async () => {
+      if (bridge?.setStreamHeaders) {
+        if (headersKey) {
+          await bridge.setStreamHeaders(uri, JSON.parse(headersKey)).catch(() => undefined);
+        } else {
+          await bridge.clearStreamHeaders?.().catch(() => undefined);
+        }
+      }
+      if (!active || !videoRef.current) return;
+
+      if (hlsRef.current) {
+        try {
+          hlsRef.current.destroy();
+        } catch {}
+        hlsRef.current = null;
+      }
+
+      const HlsCtor = getHls();
+      if (isHlsSource(uri, sourceType) && HlsCtor?.isSupported?.()) {
+        const hls = new HlsCtor({
+          enableWorker: true,
+          lowLatencyMode: false,
+          backBufferLength: 90,
+        });
+        hlsRef.current = hls;
+        hls.on(HlsCtor.Events?.MANIFEST_PARSED ?? 'hlsManifestParsed', () => {
+          if (active && !pausedRef.current) {
+            videoRef.current?.play().catch(() => undefined);
+          }
+        });
+        hls.on(HlsCtor.Events?.ERROR ?? 'hlsError', (_evt: unknown, data: any) => {
+          if (!data?.fatal || !active) return;
+          if (data.type === 'networkError') {
+            hls.startLoad();
+          } else if (data.type === 'mediaError') {
+            hls.recoverMediaError();
+          } else {
+            onErrorRef.current?.({
+              error: {
+                errorCode: -1,
+                errorString: data?.details || 'Failed to play HLS stream.',
+              },
+            });
+          }
+        });
+        hls.loadSource(uri);
+        hls.attachMedia(videoRef.current);
+      } else {
+        videoRef.current.src = uri;
+        if (!pausedRef.current) {
+          videoRef.current.play().catch(() => undefined);
+        }
+      }
+    };
+
+    void attach();
+    return () => {
+      active = false;
+      if (hlsRef.current) {
+        try {
+          hlsRef.current.destroy();
+        } catch {}
+        hlsRef.current = null;
+      }
+      bridge?.clearStreamHeaders?.().catch(() => undefined);
+    };
+  }, [uri, sourceType, headersKey]);
 
   useImperativeHandle(ref, () => ({
     seek: (time: number) => {
@@ -236,7 +357,6 @@ const Video = forwardRef<VideoRef, ReactVideoProps>((props, ref) => {
         'video',
         {
           ref: videoRef,
-          src: uri || undefined,
           poster: typeof poster === 'string' ? poster : undefined,
           controls: Boolean(controls),
           playsInline: true,

@@ -1,0 +1,35 @@
+appId: com.cinewave.desktop
+productName: CineWave
+copyright: Copyright © CineWave
+directories:
+  output: dist
+  app: .
+files:
+  - main.cjs
+  - preload.cjs
+  - package.json
+  - app/**/*
+extraMetadata:
+  main: main.cjs
+win:
+  icon: ../assets/web/icon-512.png
+  forceCodeSigning: false
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: CineWave-v${version}-Windows-${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: CineWave
+  artifactName: CineWave-v${version}-Windows-Setup.${ext}
+portable:
+  artifactName: CineWave-v${version}-Windows-Portable.${ext}
+compression: maximum
+asar: true

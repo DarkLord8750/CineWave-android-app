@@ -116,3 +116,9 @@ google-services.json
 
 .tmp-bundle-check/
 New Text Document.txt
+
+# Windows desktop build output
+/dist-windows/
+/desktop/node_modules/
+/desktop/app/
+/desktop/dist/

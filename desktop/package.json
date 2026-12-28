@@ -1,0 +1,17 @@
+{
+  "name": "cinewave-desktop",
+  "version": "6.0.0",
+  "description": "CineWave Desktop app for Windows",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "prepare:app": "node prepare.cjs",
+    "start": "node prepare.cjs && electron .",
+    "build:exe": "node prepare.cjs && electron-builder --win --x64 --config electron-builder.yml --publish never"
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12",
+    "hls.js": "^1.6.2"
+  }
+}

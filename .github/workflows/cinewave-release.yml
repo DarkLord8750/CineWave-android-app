@@ -298,8 +298,8 @@ jobs:
 
   build-windows-desktop:
     if: github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'desktop'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: windows-latest
+    timeout-minutes: 45
     env:
       CI: '1'
       EXPO_NO_TELEMETRY: '1'
@@ -333,27 +333,37 @@ jobs:
           node-version: '24'
           cache: 'npm'
 
-      - name: Install dependencies
+      - name: Install app dependencies
         env:
           GIT_CONFIG_COUNT: '1'
           GIT_CONFIG_KEY_0: 'url.https://github.com/.insteadOf'
           GIT_CONFIG_VALUE_0: 'ssh://git@github.com/'
         run: npm ci --no-audit --no-fund
 
-      - name: Build Windows desktop bundle
+      - name: Build Windows web bundle
+        run: npm run build:windows
+
+      - name: Install Electron desktop dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows .exe (Setup installer & Portable)
+        working-directory: desktop
+        run: npm run build:exe
+
+      - name: Collect Windows .exe release assets
         shell: bash
         run: |
           set -euo pipefail
-          npm run build:windows
           mkdir -p "$RUNNER_TEMP/release-assets"
-          (cd dist-windows && zip -r "$RUNNER_TEMP/release-assets/CineWave-v${{ steps.meta.outputs.version }}-windows-web.zip" .)
+          cp desktop/dist/*.exe "$RUNNER_TEMP/release-assets/"
           ls -lh "$RUNNER_TEMP/release-assets"
 
-      - name: Attach Windows desktop bundle to GitHub Release
+      - name: Attach Windows .exe files to GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: "CineWave ${{ steps.meta.outputs.tag }}"
           generate_release_notes: true
           make_latest: true
-          files: ${{ runner.temp }}/release-assets/*.zip
+          files: ${{ runner.temp }}/release-assets/*.exe
