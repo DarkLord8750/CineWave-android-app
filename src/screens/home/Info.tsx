@@ -222,8 +222,13 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
     meta?.background ||
     info?.image ||
     'https://placehold.jp/24/363636/ffffff/900x1200.png?text=CineWave';
-  const {ready: backdropReady, aspectRatio: backdropAspectRatio} =
-    useArtworkShape(backgroundImage);
+  const framedPosterUri =
+    realPosterImage && !/placehold\.jp/i.test(realPosterImage)
+      ? realPosterImage
+      : backgroundImage;
+  const {ready: backdropReady} = useArtworkShape(backgroundImage);
+  const {aspectRatio: framedPosterAspectRatio} =
+    useArtworkShape(framedPosterUri);
 
   // Register only while this screen is focused. A hidden screen in a
   // mounted tab or stack must not swallow back presses.
@@ -526,7 +531,6 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
     hasWeb: Boolean(webUrl),
     hasExploreOrTrailer: hasStory || Boolean(trimmedTrailerUrl),
   });
-  const backdropPosterLike = useArtworkShape(backgroundImage);
 
   const handleOpenFollowDialog = useCallback(() => setFollowDialogVisible(true), []);
   const handleOpenMetadataMenu = useCallback(() => setMetadataMenuVisible(true), []);
@@ -621,8 +625,8 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
         ) : null}
         <ContentOverview
           ambientBackdrop={infoAmbientBackdrop}
-          headerPoster={backdropPosterLike ? backgroundImage : undefined}
-          headerPosterAspectRatio={backdropAspectRatio}
+          headerPoster={framedPosterUri}
+          headerPosterAspectRatio={framedPosterAspectRatio ?? 0.67}
           genres={meta?.genres}
           inLibrary={inLibrary}
           isFollowing={isFollowing}
@@ -675,8 +679,8 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
       </View>
     );
   }, [
-      backdropAspectRatio,
-      backdropPosterLike,
+      framedPosterAspectRatio,
+      framedPosterUri,
       backgroundImage,
       canFollowShow,
       contentProviderName,
@@ -879,7 +883,7 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
                 fadeDuration={isLowMemoryTV ? 0 : undefined}
                 resizeMode="cover"
                 resizeMethod="resize"
-                blurRadius={backdropPosterLike ? (isLowMemoryTV ? 6 : 16) : 0}
+                blurRadius={isLowMemoryTV ? 6 : 16}
                 style={{
                   height: backdropHeight,
                   width: '100%',

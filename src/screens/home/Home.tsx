@@ -1020,7 +1020,7 @@ const Home = ({navigation}: Props) => {
                   <View
                     style={{
                       marginTop: 18,
-                      paddingHorizontal: 14,
+                      paddingHorizontal: 16,
                       paddingVertical: 8,
                       borderRadius: 999,
                       backgroundColor: lightSurface
@@ -1030,28 +1030,35 @@ const Home = ({navigation}: Props) => {
                       borderColor: lightSurface
                         ? 'rgba(20, 20, 24, 0.12)'
                         : 'rgba(255, 255, 255, 0.14)',
-                      flexDirection: 'row',
                       alignItems: 'center',
-                      gap: 6,
+                      justifyContent: 'center',
+                      alignSelf: 'center',
+                      maxWidth: '100%',
                     }}>
                     <AppText
                       role="labelSmall"
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.85}
                       style={{
                         color: lightSurface
                           ? 'rgba(20, 20, 24, 0.58)'
                           : 'rgba(255, 255, 255, 0.58)',
                         fontSize: 12,
+                        lineHeight: 17,
+                        textAlign: 'center',
                       }}>
-                      Developed by
-                    </AppText>
-                    <AppText
-                      role="labelMediumEmphasized"
-                      style={{
-                        color: lightSurface ? '#141418' : '#FFFFFF',
-                        fontSize: 12.5,
-                        fontWeight: '700',
-                      }}>
-                      Uvesh Malik
+                      {'Developed by '}
+                      <AppText
+                        role="labelMediumEmphasized"
+                        style={{
+                          color: lightSurface ? '#141418' : '#FFFFFF',
+                          fontSize: 12.5,
+                          fontWeight: '700',
+                          lineHeight: 17,
+                        }}>
+                        Uvesh Malik
+                      </AppText>
                     </AppText>
                   </View>
                 </Pressable>

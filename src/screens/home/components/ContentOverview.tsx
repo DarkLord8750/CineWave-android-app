@@ -235,11 +235,20 @@ const ContentOverview = ({
       headerPosterAspectRatio &&
       !/placehold\.jp/i.test(headerPoster),
   );
-  const posterWidth = isTV ? 144 : layout.isTablet ? 132 : layout.isSmallPhone ? 96 : 112;
-  const posterHeight = Math.round(
-    posterWidth /
-      Math.max(0.55, Math.min(0.85, headerPosterAspectRatio || 0.67)),
+  const posterAspect = Math.max(
+    0.45,
+    Math.min(1.8, headerPosterAspectRatio || 0.67),
   );
+  const basePosterWidth = isTV
+    ? 144
+    : layout.isTablet
+      ? 132
+      : layout.isSmallPhone
+        ? 96
+        : 112;
+  const posterWidth =
+    posterAspect >= 1.15 ? Math.round(basePosterWidth * 1.4) : basePosterWidth;
+  const posterHeight = Math.round(posterWidth / posterAspect);
   const effectiveBackdropHeight = hasFramedPoster
     ? Math.max(
         backdropHeight,
@@ -374,7 +383,7 @@ const ContentOverview = ({
                 ]}>
                 <Image
                   source={{uri: headerPoster}}
-                  resizeMode="cover"
+                  resizeMode="contain"
                   style={styles.framedPosterImage}
                 />
               </View>
@@ -698,6 +707,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   framedPosterWrap: {
+    backgroundColor: 'rgba(0, 0, 0, 0.22)',
     borderColor: 'rgba(255, 255, 255, 0.22)',
     borderCurve: 'continuous',
     borderRadius: 14,
