@@ -63,10 +63,10 @@ describe('WARP service & storage', () => {
     jest.clearAllMocks();
   });
 
-  it('defaults warp to enabled while keeping explicit opt-out respected', () => {
-    expect(settingsStorage.isWarpEnabled()).toBe(true);
-    settingsStorage.setWarpEnabled(false);
+  it('defaults warp to disabled while keeping explicit opt-in respected', () => {
     expect(settingsStorage.isWarpEnabled()).toBe(false);
+    settingsStorage.setWarpEnabled(true);
+    expect(settingsStorage.isWarpEnabled()).toBe(true);
   });
 
   it('toggles warp storage value', () => {

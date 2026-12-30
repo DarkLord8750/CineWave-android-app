@@ -11,8 +11,9 @@ import {
 
 const storage = new MMKVLoader().initialize();
 
+let didMigrateDefaultProviders = false;
 try {
-  seedDefaultProviders();
+  didMigrateDefaultProviders = seedDefaultProviders();
 } catch (error) {
   console.warn('Failed to seed default providers at contentStore init:', error);
 }
@@ -80,6 +81,14 @@ const useContentStore = create<Content>()(
         const persisted = persistedState as Partial<Content> | undefined;
         const savedProvider = persisted?.provider;
         const installed = currentState.installedProviders;
+        if (didMigrateDefaultProviders) {
+          return {
+            ...currentState,
+            ...persisted,
+            provider: pickPreferredInitialProvider(installed),
+            activeExtensionProvider: null,
+          };
+        }
         const matched = savedProvider?.value
           ? installed.find(p => p.value === savedProvider.value && !p.disabled)
           : undefined;
@@ -87,6 +96,11 @@ const useContentStore = create<Content>()(
           ...currentState,
           ...persisted,
           provider: matched || pickPreferredInitialProvider(installed),
+          activeExtensionProvider: matched
+            ? persisted?.activeExtensionProvider?.value === matched.value
+              ? matched
+              : null
+            : null,
         };
       },
     },

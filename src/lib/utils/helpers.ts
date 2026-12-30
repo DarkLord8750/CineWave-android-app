@@ -14,7 +14,7 @@ export const sanitizeSearchQuery = (text: string): string => {
     .trim();
 };
 
-const DEFAULT_REPO_NAME = 'vega-providers';
+const DEFAULT_REPO_NAME = 'cinewave-providers';
 const DEFAULT_BRANCH = 'main';
 const RAW_GITHUB_HOST = 'raw.githubusercontent.com';
 const GITHUB_HOST = 'github.com';

@@ -1,4 +1,11 @@
 import {readPlayerUiOptions} from '../../lib/player/playerUiOptions';
+import {
+  copyDirectStreamLink,
+  isShareableStreamUrl,
+  shareDirectStreamLink,
+} from '../../lib/player/shareStreamLink';
+import {providerRequiresWarp} from '../../lib/services/warpProviderPolicy';
+import {acquireSelectiveWarpHost} from '../../lib/services/warpService';
 import {recordVisit} from '../../lib/player/watchHistory';
 import {BlurView} from 'expo-blur';
 import {isLowMemoryTV} from '../../lib/tv/performance';
@@ -1712,6 +1719,7 @@ const Player = ({route}: Props): React.JSX.Element => {
   const processedForLinkRef = useRef(
     isTorrentStream(selectedStream) ? '' : selectedStream.link,
   );
+  const releaseSelectiveWarpRef = useRef<(() => void) | null>(null);
   // Resume point handed to the player with a torrent source, fixed per stream so
   // progress updates never reload it. Starting there skips buffering the opening
   // seconds, which on a torrent means downloading pieces that are then skipped.
@@ -2041,6 +2049,25 @@ const Player = ({route}: Props): React.JSX.Element => {
           }
         }
       } else {
+        const activeProviderValue =
+          route.params.providerValue || provider.value;
+        if (
+          Platform.OS === 'android' &&
+          !isLocalPath(selectedStream.link) &&
+          providerRequiresWarp(activeProviderValue)
+        ) {
+          releaseSelectiveWarpRef.current?.();
+          releaseSelectiveWarpRef.current = null;
+          const release = await acquireSelectiveWarpHost(selectedStream.link);
+          if (!isMounted) {
+            release();
+            return;
+          }
+          releaseSelectiveWarpRef.current = release;
+        } else {
+          releaseSelectiveWarpRef.current?.();
+          releaseSelectiveWarpRef.current = null;
+        }
         processedForLinkRef.current = selectedStream.link;
         setProcessedStreamUrl(selectedStream.link);
         setIsResolvingStream(false);
@@ -2057,6 +2084,8 @@ const Player = ({route}: Props): React.JSX.Element => {
 
     return () => {
       isMounted = false;
+      releaseSelectiveWarpRef.current?.();
+      releaseSelectiveWarpRef.current = null;
       consentController.abort();
       if (progressIntervalRef.current) {
         clearInterval(progressIntervalRef.current);
@@ -4702,7 +4731,31 @@ const Player = ({route}: Props): React.JSX.Element => {
         </NativeAnimated.View>
       )}
       {showMoreControls && !editingControls && (
-        <PlayerMoreMenu controls={moreControls} appearance={controlStyle} color={primary} onClose={() => {setShowMoreControls(false); setShowControls(true);}} />
+        <PlayerMoreMenu
+          controls={moreControls}
+          appearance={controlStyle}
+          color={primary}
+          onClose={() => {setShowMoreControls(false); setShowControls(true);}}
+          onShareStreamLink={
+            isShareableStreamUrl(processedStreamUrl)
+              ? () => {
+                  void shareDirectStreamLink({
+                    url: processedStreamUrl,
+                    title: route.params?.primaryTitle,
+                    subtitle: activeEpisode?.title || route.params?.secondaryTitle,
+                    headers: selectedStream?.headers,
+                  });
+                }
+              : undefined
+          }
+          onCopyStreamLink={
+            isShareableStreamUrl(processedStreamUrl)
+              ? () => {
+                  copyDirectStreamLink(processedStreamUrl);
+                }
+              : undefined
+          }
+        />
       )}
       {editingControls && (
         <PlayerControlEditor layout={controlLayout} controls={editorControls} color={primary} hiddenControls={hiddenControls} appearance={controlStyle}

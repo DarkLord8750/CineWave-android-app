@@ -2,9 +2,15 @@ import {formatDownloadBytes} from '../lib/downloadFormatting';
 import React, {useEffect, useState} from 'react';
 import {Text, TouchableOpacity, View} from 'react-native';
 import {BottomSheetScrollView} from '@gorhom/bottom-sheet';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type {DownloadStream} from '../lib/downloadOptions';
 import {multipartMinimum, probeDownload, type RangeInfo} from '../lib/downloadRangeProbe';
 import {getDownloadLocationDisplayValue} from '../lib/downloadLocation';
+import {
+  copyDirectStreamLink,
+  isShareableStreamUrl,
+  shareDirectStreamLink,
+} from '../lib/player/shareStreamLink';
 import {settingsStorage} from '../lib/storage';
 import {useM3Colors} from '../theme/M3PaletteContext';
 
@@ -15,6 +21,7 @@ export default function DownloadPreview({stream, confirm, back}: {
   const [info, setInfo] = useState<RangeInfo | null>(null);
   const [connections, setConnections] = useState(0);
   const direct = /^https?:/i.test(stream.link) && stream.type !== 'm3u8' && !/\.m3u8(?:[?#]|$)/i.test(stream.link);
+  const canShare = isShareableStreamUrl(stream.link);
   useEffect(() => {
     const controller = new AbortController();
     setInfo(null);
@@ -34,7 +41,34 @@ export default function DownloadPreview({stream, confirm, back}: {
     ['Save to', getDownloadLocationDisplayValue(settingsStorage.getDownloadLocationConfig())],
   ];
   return <BottomSheetScrollView contentContainerStyle={{paddingBottom: 40, gap: 16}}>
-    <Text accessibilityRole="header" style={{fontSize: 21, fontWeight: '700', color: colors.onSurface}}>Download details</Text>
+    <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10}}>
+      <Text accessibilityRole="header" style={{fontSize: 21, fontWeight: '700', color: colors.onSurface, flex: 1}}>Download details</Text>
+      {canShare ? (
+        <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Copy direct stream link"
+            onPress={() => copyDirectStreamLink(stream.link)}
+            style={{padding: 10, borderRadius: 12, backgroundColor: colors.surfaceContainerHighest}}>
+            <MaterialCommunityIcons name="content-copy" size={18} color={colors.onSurface} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Share direct stream link"
+            onPress={() => {
+              void shareDirectStreamLink({
+                url: stream.link,
+                title: stream.server || 'CineWave Stream',
+                subtitle: stream.quality ? String(stream.quality) : undefined,
+                headers: stream.headers,
+              });
+            }}
+            style={{padding: 10, borderRadius: 12, backgroundColor: colors.surfaceContainerHighest}}>
+            <MaterialCommunityIcons name="share-variant-outline" size={18} color={colors.onSurface} />
+          </TouchableOpacity>
+        </View>
+      ) : null}
+    </View>
     <View style={{backgroundColor: colors.surfaceContainerHighest, borderRadius: 16, paddingHorizontal: 16}}>
     {rows.map(([label, value], index) => <View key={label} style={{minHeight: 46, paddingVertical: 10, alignItems: 'center',
       borderBottomWidth: index === rows.length - 1 ? 0 : 0.5, borderColor: colors.outlineVariant, flexDirection: 'row', justifyContent: 'space-between', gap: 12}}>
@@ -45,7 +79,7 @@ export default function DownloadPreview({stream, confirm, back}: {
     {parallel && <View>
       <Text style={{color: colors.onSurfaceVariant}}>Connections{connections === 0 ? ' · Auto (up to 4)' : ''}</Text>
       <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8}}>
-        {[0, 1, 2, 4, 6].map(value => <TouchableOpacity key={value} accessibilityRole="radio"
+        {[0, 1, 2, 4, 8, 12, 16].map(value => <TouchableOpacity key={value} accessibilityRole="radio"
           accessibilityState={{selected: connections === value}} onPress={() => setConnections(value)}
           style={{paddingHorizontal: 12, minHeight: 44, justifyContent: 'center', borderRadius: 12,
             backgroundColor: connections === value ? colors.primaryContainer : colors.surfaceContainerHighest}}>

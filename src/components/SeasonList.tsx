@@ -93,6 +93,15 @@ import {
 } from '../lib/torrentStream';
 import {ensureTorrentEnabled} from '../lib/zustand/torrentConsentStore';
 
+const GENERIC_MOVIE_LINK_TITLES = new Set([
+  'play',
+  'movie',
+  'watch',
+  'stream',
+  'direct',
+  'direct link',
+]);
+
 // const CONTROL_OUTLINE = '#494240';
 
 interface SeasonListProps {
@@ -717,20 +726,12 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
       return LinkList.flatMap(linkItem => {
         if (!Array.isArray(linkItem.directLinks)) return [];
         const groupTitle = linkItem.title?.trim() || '';
-        const genericTitles = new Set([
-          'play',
-          'movie',
-          'watch',
-          'stream',
-          'direct',
-          'direct link',
-        ]);
         return linkItem.directLinks
           .filter(link => link && link.title && link.link)
           .map(episode => {
             const rawTitle = episode.title.trim();
             const isGeneric =
-              genericTitles.has(rawTitle.toLowerCase()) ||
+              GENERIC_MOVIE_LINK_TITLES.has(rawTitle.toLowerCase()) ||
               rawTitle.toLowerCase() === metaTitle.trim().toLowerCase();
             const enrichedTitle =
               groupTitle && groupTitle.toLowerCase() !== 'default'
@@ -1731,9 +1732,16 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
         isDirect: true,
         isSingleMovie,
       });
+      const rawOriginal =
+        (item as {originalTitle?: string}).originalTitle?.trim() || '';
+      const isGenericOriginal =
+        !rawOriginal ||
+        GENERIC_MOVIE_LINK_TITLES.has(rawOriginal.toLowerCase()) ||
+        rawOriginal.toLowerCase() === metaTitle.trim().toLowerCase();
       const rawDisplayTitle = useMovieStreamsButton
-        ? (item as {originalTitle?: string}).originalTitle?.trim() ||
-          item.title?.trim()
+        ? isGenericOriginal
+          ? item.title?.trim()
+          : rawOriginal
         : item.title?.trim();
       const displayTitle =
         rawDisplayTitle ||

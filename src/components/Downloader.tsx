@@ -8,6 +8,10 @@ import {ensureTorrentEnabled} from '../lib/zustand/torrentConsentStore';
 import { ifExists } from '../lib/file/ifExists';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import {
+  isShareableStreamUrl,
+  shareDirectStreamLink,
+} from '../lib/player/shareStreamLink';
 import { Stream, SkipInterval } from '../lib/providers/types';
 import Svg, { Circle, Path } from 'react-native-svg';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
@@ -242,6 +246,7 @@ const DownloadComponent = ({
     }
   };
   const [servers, setServers] = useState<Stream[]>([]);
+  const [sharingLink, setSharingLink] = useState(false);
   const [serverLoading, setServerLoading] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [pendingDownload, setPendingDownload] =
@@ -538,6 +543,68 @@ const DownloadComponent = ({
     }
   };
 
+  const handleShareStream = async () => {
+    if (sharingLink || serverLoading) {
+      return;
+    }
+    if (settingsStorage.isHapticFeedbackEnabled()) {
+      ReactNativeHapticFeedback.trigger('effectTick', {
+        enableVibrateFallback: true,
+        ignoreAndroidSystemSettings: false,
+      });
+    }
+    const shareable = servers.filter(stream => isShareableStreamUrl(stream.link));
+    if (shareable.length === 1) {
+      const only = shareable[0];
+      await shareDirectStreamLink({
+        url: only.link,
+        title,
+        subtitle: [only.server, only.quality].filter(Boolean).join(' · '),
+        headers: only.headers,
+      });
+      return;
+    }
+    if (shareable.length > 1) {
+      // Show all available servers so the user can pick a working link to share/copy.
+      setDownloadModal(true);
+      return;
+    }
+    setSharingLink(true);
+    try {
+      const availableServers = await providerManager.getStream({
+        link,
+        type,
+        signal: new AbortController().signal,
+        providerValue: providerValue || provider.value,
+        isDownload: true,
+      });
+      const validServers = availableServers || [];
+      setServers(validServers);
+      const validShareable = validServers.filter(stream =>
+        isShareableStreamUrl(stream.link),
+      );
+      if (validShareable.length === 0) {
+        Toast.show('No shareable stream link found', Toast.SHORT);
+        return;
+      }
+      if (validShareable.length === 1) {
+        const only = validShareable[0];
+        await shareDirectStreamLink({
+          url: only.link,
+          title,
+          subtitle: [only.server, only.quality].filter(Boolean).join(' · '),
+          headers: only.headers,
+        });
+        return;
+      }
+      setDownloadModal(true);
+    } catch (error: any) {
+      Toast.show(error?.message || 'Failed to fetch stream link', Toast.SHORT);
+    } finally {
+      setSharingLink(false);
+    }
+  };
+
   const fetchAndOpenSheet = async (isLongPress = false) => {
     const isAlwaysExternal =
       usesExternalApp('downloader');
@@ -642,10 +709,78 @@ const DownloadComponent = ({
 
   return (
     <>
-      <View
-        collapsable={false}
-        className="h-12 w-12 flex-row items-center justify-center rounded-full"
-        style={{ backgroundColor: colors.surfaceContainerHigh }}>
+      <View style={{flexDirection: 'row', alignItems: 'center', gap: 6}}>
+        <View
+          collapsable={false}
+          className="h-11 w-11 flex-row items-center justify-center rounded-full"
+          style={{ backgroundColor: colors.surfaceContainerHigh }}>
+          {isTV ? (
+            <TVFocusable
+              accessibilityRole="button"
+              accessibilityLabel={`Share direct link for ${title}`}
+              borderRadius={22}
+              focusScale={1.12}
+              focusBorderColor={focusBorderColor}
+              onPress={() => {
+                void handleShareStream();
+              }}
+              style={{
+                height: 44,
+                width: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              {sharingLink ? (
+                <LoadingIndicator size={22} color={primary} />
+              ) : (
+                <MaterialCommunityIcons
+                  name="share-variant-outline"
+                  size={20}
+                  color={primary}
+                />
+              )}
+            </TVFocusable>
+          ) : (
+            <Pressable
+              disabled={sharingLink || serverLoading}
+              accessibilityRole="button"
+              accessibilityLabel={`Share direct link for ${title}`}
+              onPress={() => {
+                void handleShareStream();
+              }}
+              hitSlop={4}
+              style={{
+                height: 44,
+                width: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              {({pressed}) =>
+                sharingLink ? (
+                  <LoadingIndicator size={22} color={primary} />
+                ) : (
+                  <View
+                    style={{
+                      opacity: pressed ? 0.65 : 1,
+                      transform: [{scale: pressed ? 0.9 : 1}],
+                    }}>
+                    <MaterialCommunityIcons
+                      name="share-variant-outline"
+                      size={20}
+                      color={primary}
+                    />
+                  </View>
+                )
+              }
+            </Pressable>
+          )}
+        </View>
+        <View
+          collapsable={false}
+          className="h-11 w-11 flex-row items-center justify-center rounded-full"
+          style={{ backgroundColor: colors.surfaceContainerHigh }}>
         {isTV ? (
           <TVFocusable
             ref={downloadButtonRef}
@@ -772,6 +907,7 @@ const DownloadComponent = ({
           </Pressable>
         )}
       </View>
+      </View>
       {/* download modal */}
       <DownloadBottomSheet
         setModal={setDownloadModalWithFocus}
@@ -780,7 +916,7 @@ const DownloadComponent = ({
         initialPreview={quickPreview}
         loading={serverLoading}
         error={serverError}
-        title=""
+        title={title}
         videoDownloaded={isVideoDownloaded}
         downloadedServer={videoDownload?.server}
         onDeleteVideo={deleteVideoDownload}

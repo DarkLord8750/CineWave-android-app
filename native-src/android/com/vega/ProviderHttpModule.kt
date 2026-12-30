@@ -22,6 +22,11 @@ import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -78,14 +83,35 @@ class ProviderHttpModule(reactContext: ReactApplicationContext) : ReactContextBa
                     }
                 }
 
-                val client = OkHttpClientProvider.getOkHttpClient().newBuilder()
+                val useWarp = options.hasKey("useWarp") && options.getBoolean("useWarp")
+                val selectiveWarpPort = if (useWarp) {
+                    DohOkHttpFactory.instance?.let { it.warpProxyPort ?: it.selectiveWarpProxyPort }
+                        ?.takeIf { it > 0 }
+                } else {
+                    null
+                }
+                val clientBuilder = OkHttpClientProvider.getOkHttpClient().newBuilder()
                     .cookieJar(recordingJar)
                     .followRedirects(followRedirects)
                     .followSslRedirects(followRedirects)
                     .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS)
                     .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
                     .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS)
-                    .build()
+                if (selectiveWarpPort != null) {
+                    clientBuilder.proxySelector(object : ProxySelector() {
+                        override fun select(uri: URI?): List<Proxy> {
+                            val host = uri?.host?.lowercase()
+                            if (host != null && (host == "127.0.0.1" || host == "localhost")) {
+                                return listOf(Proxy.NO_PROXY)
+                            }
+                            return listOf(Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", selectiveWarpPort)))
+                        }
+                        override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) {
+                            VegaLog.w("ProviderHttpModule", "Selective WARP proxy failed for $uri: ${ioe?.message}")
+                        }
+                    })
+                }
+                val client = clientBuilder.build()
 
                 val requestBuilder = Request.Builder().url(url)
 

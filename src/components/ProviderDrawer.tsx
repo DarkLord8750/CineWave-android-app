@@ -98,6 +98,7 @@ const ProviderDrawer = ({
     !reduceTransparency &&
     !isTV &&
     !isLightHex(colors.background);
+  const isLight = isLightHex(colors.background);
   return (
     <TVFocusGuide
       trapFocusLeft={true}
@@ -105,7 +106,9 @@ const ProviderDrawer = ({
       trapFocusUp={true}
       trapFocusDown={true}
       style={{
-        borderRightColor: 'rgba(255, 255, 255, 0.14)',
+        borderRightColor: isLight
+          ? 'rgba(20, 20, 24, 0.08)'
+          : 'rgba(255, 255, 255, 0.14)',
         borderRightWidth: 1,
         flex: 1,
         backgroundColor: drawerBlur
@@ -123,7 +126,9 @@ const ProviderDrawer = ({
       ) : null}
       <View
         style={{
-          borderBottomColor: 'rgba(255, 255, 255, 0.10)',
+          borderBottomColor: isLight
+            ? 'rgba(20, 20, 24, 0.08)'
+            : 'rgba(255, 255, 255, 0.10)',
           borderBottomWidth: DrawerStyleSheet.hairlineWidth,
           flexDirection: 'row',
           justifyContent: 'space-between',

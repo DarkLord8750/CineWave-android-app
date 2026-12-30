@@ -183,6 +183,7 @@ export const handleProviderRpc = async (
           body: {kind: 'none'},
         }) as SerializedRequest,
         signal,
+        providerValue,
       );
 
     case 'getBaseUrl':

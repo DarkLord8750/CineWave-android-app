@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Appearance,
   View,
   Button,
   Text,
@@ -211,16 +212,36 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
   onToggleDetails,
   onShowReport,
 }) => {
-  const {primary} = useThemeStore();
+  const {primary, mode} = useThemeStore();
   const {width} = Dimensions.get('window');
   const isTablet = width > 768;
+  const isLight =
+    mode === 'light' ||
+    (mode === 'system' && Appearance.getColorScheme() === 'light');
 
-  const accent =
-    primary && primary.toUpperCase() !== '#FFFFFF' ? primary : '#FFFFFF';
-  const primaryTextColor = accent.toUpperCase() === '#FFFFFF' ? '#000000' : '#FFFFFF';
+  const bg = isLight ? '#F6F6F8' : '#000000';
+  const cardBg = isLight ? '#FFFFFF' : '#111113';
+  const secondaryBtnBg = isLight ? '#ECECF0' : '#1C1C1E';
+  const tertiaryBtnBg = isLight ? '#F2F2F5' : '#141416';
+  const borderCol = isLight ? 'rgba(20, 20, 24, 0.10)' : 'rgba(255, 255, 255, 0.10)';
+  const strongBorderCol = isLight ? 'rgba(20, 20, 24, 0.14)' : 'rgba(255, 255, 255, 0.14)';
+  const textPrimary = isLight ? '#141418' : '#F5F5F7';
+  const textMuted = isLight ? '#5C5C66' : '#98989F';
+  const textSubtle = isLight ? '#7A7A85' : '#6E6E73';
+  const accent = isLight
+    ? primary && primary.toUpperCase() !== '#FFFFFF' && primary.toUpperCase() !== '#E4E4E4'
+      ? primary
+      : '#141418'
+    : primary && primary.toUpperCase() !== '#FFFFFF'
+      ? primary
+      : '#FFFFFF';
+  const primaryTextColor =
+    accent.toUpperCase() === '#FFFFFF' || accent.toUpperCase() === '#E4E4E4'
+      ? '#000000'
+      : '#FFFFFF';
 
   return (
-    <View style={{flex: 1, backgroundColor: '#000000'}}>
+    <View style={{flex: 1, backgroundColor: bg}}>
       <ScrollView
         style={{flex: 1}}
         contentContainerStyle={{
@@ -249,7 +270,7 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
 
           <Text
             style={{
-              color: '#F5F5F7',
+              color: textPrimary,
               fontSize: 24,
               fontWeight: '700',
               letterSpacing: -0.4,
@@ -261,7 +282,7 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
 
           <Text
             style={{
-              color: '#98989F',
+              color: textMuted,
               fontSize: 15,
               textAlign: 'center',
               lineHeight: 22,
@@ -272,17 +293,17 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
 
         <View
           style={{
-            backgroundColor: '#111113',
-            borderColor: 'rgba(255, 255, 255, 0.10)',
+            backgroundColor: cardBg,
+            borderColor: borderCol,
             borderWidth: 1,
             borderRadius: 18,
             padding: 16,
             marginBottom: 18,
           }}>
-          <Text style={{color: '#FF6961', fontSize: 13, fontWeight: '600', marginBottom: 6}}>
+          <Text style={{color: isLight ? '#D92D20' : '#FF6961', fontSize: 13, fontWeight: '600', marginBottom: 6}}>
             Error Details
           </Text>
-          <Text style={{color: '#F5F5F7', fontSize: 14, lineHeight: 20}}>
+          <Text style={{color: textPrimary, fontSize: 14, lineHeight: 20}}>
             {error.message || 'Unknown error occurred'}
           </Text>
         </View>
@@ -290,22 +311,22 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
         {showDetails && (
           <View
             style={{
-              backgroundColor: '#111113',
-              borderColor: 'rgba(255, 255, 255, 0.10)',
+              backgroundColor: cardBg,
+              borderColor: borderCol,
               borderWidth: 1,
               borderRadius: 18,
               padding: 16,
               marginBottom: 18,
             }}>
-            <Text style={{color: '#F5F5F7', fontSize: 13, fontWeight: '600', marginBottom: 6}}>
+            <Text style={{color: textPrimary, fontSize: 13, fontWeight: '600', marginBottom: 6}}>
               Technical Details
             </Text>
             <ScrollView className="max-h-36">
-              <Text style={{color: '#98989F', fontSize: 11, fontFamily: 'monospace'}}>
+              <Text style={{color: textMuted, fontSize: 11, fontFamily: 'monospace'}}>
                 {error.stack}
               </Text>
               {errorInfo?.componentStack && (
-                <Text style={{color: '#6E6E73', fontSize: 11, fontFamily: 'monospace', marginTop: 8}}>
+                <Text style={{color: textSubtle, fontSize: 11, fontFamily: 'monospace', marginTop: 8}}>
                   Component Stack:{'\n'}
                   {errorInfo.componentStack}
                 </Text>
@@ -337,8 +358,8 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
           <TVTouchable
             onPress={onReset}
             style={{
-              backgroundColor: '#1C1C1E',
-              borderColor: 'rgba(255, 255, 255, 0.14)',
+              backgroundColor: secondaryBtnBg,
+              borderColor: strongBorderCol,
               borderWidth: 1,
               borderRadius: 999,
               paddingVertical: 15,
@@ -347,8 +368,8 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
             }}
             activeOpacity={0.85}>
             <View className="flex-row items-center">
-              <Ionicons name="arrow-back" size={20} color="#F5F5F7" />
-              <Text style={{color: '#F5F5F7', fontWeight: '600', fontSize: 16, marginLeft: 8}}>
+              <Ionicons name="arrow-back" size={20} color={textPrimary} />
+              <Text style={{color: textPrimary, fontWeight: '600', fontSize: 16, marginLeft: 8}}>
                 Try Again
               </Text>
             </View>
@@ -359,8 +380,8 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
               onPress={onToggleDetails}
               style={{
                 flex: 1,
-                backgroundColor: '#141416',
-                borderColor: 'rgba(255, 255, 255, 0.10)',
+                backgroundColor: tertiaryBtnBg,
+                borderColor: borderCol,
                 borderWidth: 1,
                 borderRadius: 999,
                 paddingVertical: 12,
@@ -372,9 +393,9 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
                 <Ionicons
                   name={showDetails ? 'eye-off' : 'eye'}
                   size={16}
-                  color="#98989F"
+                  color={textMuted}
                 />
-                <Text style={{color: '#98989F', fontSize: 13, fontWeight: '600', marginLeft: 8}}>
+                <Text style={{color: textMuted, fontSize: 13, fontWeight: '600', marginLeft: 8}}>
                   {showDetails ? 'Hide' : 'Show'} Details
                 </Text>
               </View>
@@ -384,8 +405,8 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
               onPress={onShowReport}
               style={{
                 flex: 1,
-                backgroundColor: '#141416',
-                borderColor: 'rgba(255, 255, 255, 0.10)',
+                backgroundColor: tertiaryBtnBg,
+                borderColor: borderCol,
                 borderWidth: 1,
                 borderRadius: 999,
                 paddingVertical: 12,
@@ -394,8 +415,8 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
               }}
               activeOpacity={0.8}>
               <View className="flex-row items-center">
-                <Ionicons name="copy-outline" size={16} color="#98989F" />
-                <Text style={{color: '#98989F', fontSize: 13, fontWeight: '600', marginLeft: 8}}>
+                <Ionicons name="copy-outline" size={16} color={textMuted} />
+                <Text style={{color: textMuted, fontSize: 13, fontWeight: '600', marginLeft: 8}}>
                   Copy Report
                 </Text>
               </View>
@@ -409,11 +430,11 @@ const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({
             marginTop: 28,
             paddingTop: 18,
             borderTopWidth: 1,
-            borderTopColor: 'rgba(255,255,255,0.08)',
+            borderTopColor: borderCol,
             gap: 10,
           }}>
-          <BrandLogo variant="horizontal" height={20} tone="dark" />
-          <Text style={{color: '#8E8E93', fontSize: 12, textAlign: 'center'}}>
+          <BrandLogo variant="horizontal" height={20} tone={isLight ? 'light' : 'dark'} />
+          <Text style={{color: textSubtle, fontSize: 12, textAlign: 'center'}}>
             CineWave {Application.nativeApplicationVersion} ({Application.nativeBuildVersion})
           </Text>
         </View>

@@ -1110,7 +1110,7 @@ export class SettingsStorage {
 
   // Cloudflare WARP
   isWarpEnabled(): boolean {
-    return mainStorage.getBool(SettingsKeys.WARP_ENABLED, true);
+    return mainStorage.getBool(SettingsKeys.WARP_ENABLED, false);
   }
 
   setWarpEnabled(enabled: boolean): void {

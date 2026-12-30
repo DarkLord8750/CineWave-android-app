@@ -512,10 +512,16 @@ const StreamingTabBar = ({
   return (
     <View
       style={{
-        backgroundColor: isNavigationRail ? '#09090B' : colors.surfaceContainerHigh,
-        borderRightColor: isNavigationRail ? 'rgba(255, 255, 255, 0.10)' : undefined,
+        backgroundColor: isNavigationRail
+          ? colors.surfaceContainerLow
+          : colors.surfaceContainerHigh,
+        borderRightColor: isNavigationRail
+          ? colors.outlineVariant
+          : undefined,
         borderRightWidth: isNavigationRail ? StyleSheet.hairlineWidth : 0,
-        borderTopColor: !isNavigationRail ? (colors.outlineVariant ?? 'rgba(255, 255, 255, 0.10)') : undefined,
+        borderTopColor: !isNavigationRail
+          ? (colors.outlineVariant ?? 'rgba(255, 255, 255, 0.10)')
+          : undefined,
         borderTopWidth: !isNavigationRail ? StyleSheet.hairlineWidth : 0,
         height: isNavigationRail ? '100%' : undefined,
         paddingBottom: isNavigationRail

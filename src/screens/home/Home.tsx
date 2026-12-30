@@ -29,8 +29,7 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useFocusEffect, useIsFocused} from '@react-navigation/native';
 import Animated, {useAnimatedStyle, useSharedValue} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import HomeProviderSearch from '../../components/HomeProviderSearch';
-import HeroOptimized, {HeroSourcePill, HeroTopButton} from '../../components/Hero';
+import HeroOptimized, {HeroSourcePill} from '../../components/Hero';
 import BrandLogo from '../../components/ui/BrandLogo';
 import useContentStore from '../../lib/zustand/contentStore';
 import useHeroStore from '../../lib/zustand/herostore';
@@ -48,7 +47,9 @@ import {HomeStackParamList} from '../../App';
 import {Drawer} from 'react-native-drawer-layout';
 import {Post, type Catalog} from '../../lib/providers/types';
 import type {FeedCatalog, FeedCatalogFilters} from '../../lib/feed/feedTypes';
-import {mainStorage} from '../../lib/storage';
+import {mainStorage, settingsStorage} from '../../lib/storage';
+import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
+import useThemeStore from '../../lib/zustand/themeStore';
 import CatalogEditorModal from '../../components/feed/CatalogEditorModal';
 import Tutorial from '../../components/Touturial';
 import {QueryErrorBoundary} from '../../components/ErrorBoundary';
@@ -108,9 +109,19 @@ const Home = ({navigation}: Props) => {
   const pinned = !isTV;
   const iosBounce = Platform.OS === 'ios' && !isTV;
   const {top} = useSafeAreaInsets();
-  const [searchOpen, setSearchOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileImageOpen, setProfileImageOpen] = useState(false);
+  const [headerOnLightCanvas, setHeaderOnLightCanvas] = useState(false);
+  const headerOnLight = lightSurface && headerOnLightCanvas;
+  const toggleThemeMode = useCallback(() => {
+    if (settingsStorage?.isHapticFeedbackEnabled?.()) {
+      ReactNativeHapticFeedback.trigger('effectTick', {
+        enableVibrateFallback: true,
+        ignoreAndroidSystemSettings: false,
+      });
+    }
+    useThemeStore.getState().setMode(lightSurface ? 'dark' : 'light');
+  }, [lightSurface]);
   const showMenu = useNavigationPreferencesStore(state => state.showHamburgerMenu ?? true);
   const underlap = useSharedValue(0);
   const overscrollPull = useSharedValue(0);
@@ -264,6 +275,7 @@ const Home = ({navigation}: Props) => {
       }
     }
     setStatusBarScrimVisible(offsetY > 12);
+    setHeaderOnLightCanvas(offsetY > Math.max(80, layout.heroHeight - 100));
     setIsAtTop(offsetY <= 0);
     setHeroVisible(offsetY < layout.heroHeight);
   }, [pinned, iosBounce, underlap, overscrollPull, layout.heroHeight]);
@@ -526,7 +538,7 @@ const Home = ({navigation}: Props) => {
         <HeroOptimized
           externalControls={pinned}
           isDrawerOpen={isTV ? isDrawerOpen : drawerSceneActive}
-          isVisible={heroVisible && !searchOpen}
+          isVisible={heroVisible}
           onOpenDrawer={openDrawer}
           onOpenSwitcher={openSwitcher}
         />
@@ -540,7 +552,7 @@ const Home = ({navigation}: Props) => {
       openDrawer,
       openSwitcher,
       pinned,
-      searchOpen,
+      profileModalOpen,
       showContinueWatching,
     ],
   );
@@ -554,8 +566,6 @@ const Home = ({navigation}: Props) => {
     ),
     [errorComponent],
   );
-
-  const topIconColor = '#FFFFFF';
 
   // Early return for no providers
   if (
@@ -617,7 +627,7 @@ const Home = ({navigation}: Props) => {
             swipeEdgeWidth={disableDrawer || isTV ? 0 : 70}
             swipeEnabled={!disableDrawer && !isTV}
             renderDrawerContent={renderDrawerContent}>
-            {isFocused && <StatusBar style={lightSurface && statusBarScrimVisible ? 'dark' : 'light'} />}
+            {isFocused && <StatusBar style={headerOnLight ? 'dark' : 'light'} />}
 
 
             {iosBounce && (
@@ -697,13 +707,55 @@ const Home = ({navigation}: Props) => {
                   {showMenu ? (
                     <BrandLogo
                       variant="symbol"
-                      tone={lightSurface && statusBarScrimVisible ? 'light' : 'dark'}
+                      tone={headerOnLight ? 'light' : 'dark'}
                       height={24}
                     />
                   ) : null}
                   <View style={{alignItems: 'center', flexDirection: 'row', flexShrink: 1, gap: 8}}>
-                    <HeroTopButton icon="magnify" iconColor={topIconColor} label={`Search in ${provider.display_name}`} onPress={() => setSearchOpen(true)} />
-                    {showMenu && <HeroSourcePill providerIcon={provider.icon} providerName={provider.display_name} disabled={isDrawerOpen} onPress={openSwitcher} />}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={lightSurface ? 'Switch to dark mode' : 'Switch to light mode'}
+                      accessibilityState={{checked: lightSurface}}
+                      hitSlop={6}
+                      onPress={toggleThemeMode}>
+                      {({pressed}) => (
+                        <View
+                          style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: 20,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            borderWidth: StyleSheet.hairlineWidth,
+                            borderColor: headerOnLight
+                              ? 'rgba(20, 20, 24, 0.14)'
+                              : 'rgba(255, 255, 255, 0.18)',
+                            backgroundColor: headerOnLight
+                              ? pressed
+                                ? 'rgba(228, 228, 234, 0.96)'
+                                : 'rgba(255, 255, 255, 0.88)'
+                              : pressed
+                                ? 'rgba(42, 42, 46, 0.88)'
+                                : 'rgba(18, 18, 20, 0.72)',
+                            transform: [{scale: pressed ? 0.92 : 1}],
+                          }}>
+                          <MaterialCommunityIcons
+                            name={lightSurface ? 'weather-night' : 'weather-sunny'}
+                            size={20}
+                            color={headerOnLight ? '#141418' : '#F5F5F7'}
+                          />
+                        </View>
+                      )}
+                    </Pressable>
+                    {showMenu && (
+                      <HeroSourcePill
+                        providerIcon={provider.icon}
+                        providerName={provider.display_name}
+                        disabled={isDrawerOpen}
+                        lightSurface={headerOnLight}
+                        onPress={openSwitcher}
+                      />
+                    )}
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="About CineWave and developer"
@@ -717,8 +769,12 @@ const Home = ({navigation}: Props) => {
                             borderRadius: 20,
                             overflow: 'hidden',
                             borderWidth: 1.5,
-                            borderColor: 'rgba(255, 255, 255, 0.34)',
-                            backgroundColor: 'rgba(24, 24, 28, 0.9)',
+                            borderColor: headerOnLight
+                              ? 'rgba(20, 20, 24, 0.22)'
+                              : 'rgba(255, 255, 255, 0.34)',
+                            backgroundColor: headerOnLight
+                              ? 'rgba(255, 255, 255, 0.92)'
+                              : 'rgba(24, 24, 28, 0.9)',
                             alignItems: 'center',
                             justifyContent: 'center',
                             transform: [{scale: pressed ? 0.92 : 1}],
@@ -753,7 +809,6 @@ const Home = ({navigation}: Props) => {
                     </View>
                   </View>
                 )}
-                <HomeProviderSearch searchActive={searchOpen} setSearchActive={setSearchOpen} />
               </View>
             )}
           </HomeDrawer>
@@ -782,7 +837,9 @@ const Home = ({navigation}: Props) => {
                 flex: 1,
                 backgroundColor: profileImageOpen
                   ? 'rgba(0, 0, 0, 0.94)'
-                  : 'rgba(0, 0, 0, 0.68)',
+                  : lightSurface
+                    ? 'rgba(0, 0, 0, 0.36)'
+                    : 'rgba(0, 0, 0, 0.68)',
                 alignItems: 'center',
                 justifyContent: 'center',
                 paddingHorizontal: profileImageOpen ? 20 : 28,
@@ -843,12 +900,16 @@ const Home = ({navigation}: Props) => {
                     paddingTop: 28,
                     paddingBottom: 24,
                     alignItems: 'center',
-                    backgroundColor: 'rgba(18, 18, 22, 0.96)',
+                    backgroundColor: lightSurface
+                      ? 'rgba(255, 255, 255, 0.96)'
+                      : 'rgba(18, 18, 22, 0.96)',
                     borderWidth: StyleSheet.hairlineWidth * 2,
-                    borderColor: 'rgba(255, 255, 255, 0.16)',
+                    borderColor: lightSurface
+                      ? 'rgba(20, 20, 24, 0.12)'
+                      : 'rgba(255, 255, 255, 0.16)',
                     shadowColor: '#000',
                     shadowOffset: {width: 0, height: 14},
-                    shadowOpacity: 0.55,
+                    shadowOpacity: lightSurface ? 0.16 : 0.55,
                     shadowRadius: 28,
                     elevation: 24,
                   }}>
@@ -872,13 +933,23 @@ const Home = ({navigation}: Props) => {
                             borderRadius: 16,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            backgroundColor: pressed
-                              ? 'rgba(255, 255, 255, 0.24)'
-                              : 'rgba(255, 255, 255, 0.12)',
+                            backgroundColor: lightSurface
+                              ? pressed
+                                ? 'rgba(20, 20, 24, 0.14)'
+                                : 'rgba(20, 20, 24, 0.06)'
+                              : pressed
+                                ? 'rgba(255, 255, 255, 0.24)'
+                                : 'rgba(255, 255, 255, 0.12)',
                             borderWidth: 1,
-                            borderColor: 'rgba(255, 255, 255, 0.22)',
+                            borderColor: lightSurface
+                              ? 'rgba(20, 20, 24, 0.12)'
+                              : 'rgba(255, 255, 255, 0.22)',
                           }}>
-                          <MaterialCommunityIcons name="close" size={17} color="#FFFFFF" />
+                          <MaterialCommunityIcons
+                            name="close"
+                            size={17}
+                            color={lightSurface ? '#141418' : '#FFFFFF'}
+                          />
                         </View>
                       )}
                     </Pressable>
@@ -895,8 +966,10 @@ const Home = ({navigation}: Props) => {
                           borderRadius: 42,
                           overflow: 'hidden',
                           borderWidth: 1.5,
-                          borderColor: 'rgba(255, 255, 255, 0.30)',
-                          backgroundColor: '#111114',
+                          borderColor: lightSurface
+                            ? 'rgba(20, 20, 24, 0.18)'
+                            : 'rgba(255, 255, 255, 0.30)',
+                          backgroundColor: lightSurface ? '#F2F2F7' : '#111114',
                           marginBottom: 14,
                           transform: [{scale: pressed ? 0.95 : 1}],
                         }}>
@@ -911,7 +984,7 @@ const Home = ({navigation}: Props) => {
                   <AppText
                     role="headlineSmall"
                     style={{
-                      color: '#FFFFFF',
+                      color: lightSurface ? '#141418' : '#FFFFFF',
                       fontSize: 22,
                       fontWeight: '700',
                       letterSpacing: -0.3,
@@ -921,7 +994,9 @@ const Home = ({navigation}: Props) => {
                   <AppText
                     role="bodySmall"
                     style={{
-                      color: 'rgba(255, 255, 255, 0.56)',
+                      color: lightSurface
+                        ? 'rgba(20, 20, 24, 0.56)'
+                        : 'rgba(255, 255, 255, 0.56)',
                       fontSize: 12,
                       letterSpacing: 0.8,
                       marginTop: 2,
@@ -932,7 +1007,9 @@ const Home = ({navigation}: Props) => {
                   <AppText
                     role="bodyMedium"
                     style={{
-                      color: 'rgba(255, 255, 255, 0.82)',
+                      color: lightSurface
+                        ? 'rgba(20, 20, 24, 0.78)'
+                        : 'rgba(255, 255, 255, 0.82)',
                       fontSize: 14,
                       lineHeight: 20,
                       textAlign: 'center',
@@ -946,21 +1023,34 @@ const Home = ({navigation}: Props) => {
                       paddingHorizontal: 14,
                       paddingVertical: 8,
                       borderRadius: 999,
-                      backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                      backgroundColor: lightSurface
+                        ? 'rgba(20, 20, 24, 0.06)'
+                        : 'rgba(255, 255, 255, 0.08)',
                       borderWidth: StyleSheet.hairlineWidth,
-                      borderColor: 'rgba(255, 255, 255, 0.14)',
+                      borderColor: lightSurface
+                        ? 'rgba(20, 20, 24, 0.12)'
+                        : 'rgba(255, 255, 255, 0.14)',
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 6,
                     }}>
                     <AppText
                       role="labelSmall"
-                      style={{color: 'rgba(255, 255, 255, 0.58)', fontSize: 12}}>
+                      style={{
+                        color: lightSurface
+                          ? 'rgba(20, 20, 24, 0.58)'
+                          : 'rgba(255, 255, 255, 0.58)',
+                        fontSize: 12,
+                      }}>
                       Developed by
                     </AppText>
                     <AppText
                       role="labelMediumEmphasized"
-                      style={{color: '#FFFFFF', fontSize: 12.5, fontWeight: '700'}}>
+                      style={{
+                        color: lightSurface ? '#141418' : '#FFFFFF',
+                        fontSize: 12.5,
+                        fontWeight: '700',
+                      }}>
                       Uvesh Malik
                     </AppText>
                   </View>

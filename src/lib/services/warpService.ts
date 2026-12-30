@@ -1,5 +1,9 @@
 import { NativeModules, Platform } from 'react-native';
 import { settingsStorage } from '../storage';
+export {
+  acquireSelectiveWarpHost,
+  ensureSelectiveWarp,
+} from './warpProviderPolicy';
 
 const { WarpModule, ByeDpiModule } = NativeModules;
 

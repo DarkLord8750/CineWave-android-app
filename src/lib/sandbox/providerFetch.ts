@@ -15,6 +15,10 @@ import {
 } from './protocol';
 import {isPrivateHostname, validateProviderUrl} from './urlGuard';
 import {throwIfProviderAborted} from './abort';
+import {
+  ensureSelectiveWarp,
+  providerRequiresWarp,
+} from '../services/warpProviderPolicy';
 
 let nextRequestId = 0;
 
@@ -116,9 +120,16 @@ export const providerFetch = async (
   rawUrl: unknown,
   request: SerializedRequest,
   signal?: AbortSignal,
+  providerValue?: string,
 ): Promise<SerializedResponse> => {
   throwIfProviderAborted(signal);
   const url = validateProviderUrl(rawUrl);
+  const useWarp =
+    Platform.OS === 'android' && providerRequiresWarp(providerValue);
+  if (useWarp) {
+    await ensureSelectiveWarp();
+    throwIfProviderAborted(signal);
+  }
   // Timings for finding where a slow source spends its time.
   const queuedAt = Date.now();
   const release = await providerRateLimiter.acquire(url.hostname, signal);
@@ -173,6 +184,7 @@ export const providerFetch = async (
           redirect: 'manual',
           timeoutMs: REQUEST_TIMEOUT_MS,
           requestId,
+          ...(useWarp ? {useWarp: true} : {}),
         };
         if (hopBody.kind === 'base64') {
           options.bodyBase64 = hopBody.value;

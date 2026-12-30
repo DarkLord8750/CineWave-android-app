@@ -236,7 +236,7 @@ module.exports = () => {
         ? `${appVersion}-nightly.${process.env.VEGA_NIGHTLY_DATE}`
         : appVersion,
 
-      runtimeVersion: '6.0.1-native.1',
+      runtimeVersion: '6.0.2-native.1',
 
       // Development: disable OTA updates and code signing.
       // Production: preserve the original OTA configuration.

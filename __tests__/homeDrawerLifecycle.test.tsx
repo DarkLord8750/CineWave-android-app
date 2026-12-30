@@ -15,7 +15,18 @@ jest.mock('../src/lib/zustand/navigationPreferencesStore', () => ({
 }));
 jest.mock('../src/lib/hooks/useHomePageData', () => ({useHomePageData: () => ({data: [], catalog: [], isLoading: false}), getRandomHeroPosts: () => [], clearHeroCache: jest.fn()}));
 jest.mock('../src/lib/hooks/useStagedHomeRows', () => ({useStagedHomeRows: (rows: any) => ({rows})}));
-jest.mock('../src/lib/storage', () => ({mainStorage: {getBool: () => false}}));
+jest.mock('../src/lib/storage', () => ({
+  mainStorage: {getBool: () => false},
+  settingsStorage: {isHapticFeedbackEnabled: () => false},
+}));
+const mockSetMode = jest.fn();
+jest.mock('../src/lib/zustand/themeStore', () => ({
+  __esModule: true,
+  default: Object.assign(
+    (select: any) => select({mode: 'dark'}),
+    {getState: () => ({setMode: mockSetMode})},
+  ),
+}));
 jest.mock('../src/lib/sync/syncService', () => ({syncFromSharedFolder: jest.fn(), syncFromSharedFolderIfDue: jest.fn()}));
 jest.mock('../src/theme/M3PaletteContext', () => ({useM3Colors: () => ({})}));
 jest.mock('../src/lib/tv/constants', () => ({isTV: false}));

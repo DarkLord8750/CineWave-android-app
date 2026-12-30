@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import LoadingIndicator from './ui/LoadingIndicator';
 import RNReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import { Clipboard } from 'react-native';
+import { shareDirectStreamLink } from '../lib/player/shareStreamLink';
 import { TextTrackType } from 'react-native-video';
 import { settingsStorage } from '../lib/storage';
 import { useM3Colors } from '../theme/M3PaletteContext';
@@ -277,6 +278,21 @@ const DownloadBottomSheet = ({
   }, [streams]);
 
   const hasSubtitles = hasDownloadedSubs || streamSubtitles.length > 0;
+
+  const handleShare = (stream: any) => {
+    if (settingsStorage.isHapticFeedbackEnabled()) {
+      RNReactNativeHapticFeedback.trigger('effectTick', {
+        enableVibrateFallback: true,
+        ignoreAndroidSystemSettings: false,
+      });
+    }
+    void shareDirectStreamLink({
+      url: stream.link,
+      title: stream.server || 'CineWave Stream',
+      subtitle: stream.quality ? String(stream.quality) : undefined,
+      headers: stream.headers,
+    });
+  };
 
   const handleCopy = (link: string) => {
     if (settingsStorage.isHapticFeedbackEnabled()) {
@@ -607,6 +623,26 @@ const DownloadBottomSheet = ({
             gap: 6,
             flexShrink: 0,
           }}>
+          {/* Share Button */}
+          <SheetButton
+            accessibilityLabel={`Share direct link for ${item.server || 'Unknown Server'}`}
+            activeOpacity={0.7}
+            onPress={() => handleShare(item)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={{
+              alignItems: 'center',
+              backgroundColor: colors.surfaceContainerHighest,
+              borderRadius: 10,
+              justifyContent: 'center',
+              padding: 8,
+            }}>
+            <MaterialCommunityIcons
+              name="share-variant-outline"
+              size={18}
+              color={colors.onSurfaceVariant}
+            />
+          </SheetButton>
+
           {/* Copy Button */}
           <SheetButton
             accessibilityLabel={`Copy link for ${item.server || 'Unknown Server'}`}

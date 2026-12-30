@@ -718,6 +718,10 @@ const Extensions = ({navigation, route}: Props) => {
       force: true,
     });
   };
+  const installedKeys = useMemo(
+    () => new Set(installedProviders.map(providerListKey)),
+    [installedProviders],
+  );
   const currentData = useMemo(() => {
     const allProviders = [
       ...(availableProviders || []),
@@ -736,13 +740,21 @@ const Extensions = ({navigation, route}: Props) => {
       });
     }
 
-    return Array.from(providersMap.values()).filter(item => isProviderVisible(item, hideAdultProviders));
-  }, [availableProviders, hideAdultProviders, installedProviders]);
-
-  const installedKeys = useMemo(
-    () => new Set(installedProviders.map(providerListKey)),
-    [installedProviders],
-  );
+    return Array.from(providersMap.values())
+      .filter(item => isProviderVisible(item, hideAdultProviders))
+      .sort((a, b) => {
+        const aInstalled = installedKeys.has(providerListKey(a)) ? 1 : 0;
+        const bInstalled = installedKeys.has(providerListKey(b)) ? 1 : 0;
+        if (aInstalled !== bInstalled) {
+          return bInstalled - aInstalled;
+        }
+        return (a.display_name || a.value).localeCompare(
+          b.display_name || b.value,
+          undefined,
+          {sensitivity: 'base'},
+        );
+      });
+  }, [availableProviders, hideAdultProviders, installedKeys, installedProviders]);
   const updatesByKey = useMemo(
     () => new Map(updateInfos.map(info => [providerListKey(info.provider), info])),
     [updateInfos],

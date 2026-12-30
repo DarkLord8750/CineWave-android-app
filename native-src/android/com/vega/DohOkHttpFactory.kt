@@ -22,6 +22,7 @@ import java.net.Socket
 import java.net.SocketAddress
 import java.net.URI
 import java.net.UnknownHostException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.net.SocketFactory
 
@@ -58,6 +59,28 @@ class DohOkHttpFactory(private val cacheDir: File) : OkHttpClientFactory {
     var warpProxyPort: Int? = null
 
     @Volatile
+    var selectiveWarpProxyPort: Int? = null
+
+    private val selectiveWarpHosts = ConcurrentHashMap.newKeySet<String>()
+
+    fun addSelectiveWarpHost(rawHost: String) {
+        val host = rawHost.trim().lowercase()
+        if (host.isNotEmpty() && host != "127.0.0.1" && host != "localhost") {
+            selectiveWarpHosts.add(host)
+        }
+    }
+
+    fun removeSelectiveWarpHost(rawHost: String) {
+        val host = rawHost.trim().lowercase()
+        selectiveWarpHosts.remove(host)
+    }
+
+    fun isSelectiveWarpHost(rawHost: String?): Boolean {
+        val host = rawHost?.trim()?.lowercase() ?: return false
+        return selectiveWarpHosts.any { target -> host == target || host.endsWith(".$target") }
+    }
+
+    @Volatile
     var byeDpiProxyPort: Int? = null
 
     @Volatile
@@ -78,6 +101,7 @@ class DohOkHttpFactory(private val cacheDir: File) : OkHttpClientFactory {
     fun isDohOrProxyActive(): Boolean {
         return enabled ||
             (warpProxyPort != null && warpProxyPort!! > 0) ||
+            (selectiveWarpProxyPort != null && selectiveWarpProxyPort!! > 0) ||
             (byeDpiProxyPort != null && byeDpiProxyPort!! > 0)
     }
 
@@ -149,12 +173,13 @@ class DohOkHttpFactory(private val cacheDir: File) : OkHttpClientFactory {
                     if (host != null && (host == "127.0.0.1" || host == "localhost")) {
                         return listOf(Proxy.NO_PROXY)
                     }
-                    val warpPort = warpProxyPort
-                    if (warpPort != null && warpPort > 0) {
-                        VegaLog.d(TAG, "Routing ${uri?.host} through WARP SOCKS5 proxy on port $warpPort")
+                    val activeWarpPort = warpProxyPort?.takeIf { it > 0 }
+                        ?: selectiveWarpProxyPort?.takeIf { it > 0 && isSelectiveWarpHost(host) }
+                    if (activeWarpPort != null) {
+                        VegaLog.d(TAG, "Routing ${uri?.host} through WARP SOCKS5 proxy on port $activeWarpPort")
                         // WARP only: a direct fallback would quietly send requests past WARP,
                         // straight into the block.
-                        return listOf(Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", warpPort)))
+                        return listOf(Proxy(Proxy.Type.SOCKS, InetSocketAddress("127.0.0.1", activeWarpPort)))
                     }
                     // For ByeDPI, return Proxy.NO_PROXY so OkHttp resolves DNS via DoH,
                     // and ByeDpiSocketFactory routes the TCP connection to ByeDPI with the resolved IP!
@@ -162,16 +187,18 @@ class DohOkHttpFactory(private val cacheDir: File) : OkHttpClientFactory {
                 }
 
                 override fun connectFailed(uri: URI?, sa: SocketAddress?, ioe: IOException?) {
-                    val warpPort = warpProxyPort
                     val inet = sa as? InetSocketAddress
-                    val isLoopbackWarp = warpPort != null &&
-                        warpPort > 0 &&
-                        inet?.port == warpPort &&
-                        (inet.address?.isLoopbackAddress == true || inet.hostString == "127.0.0.1")
-                    if (isLoopbackWarp && !isLocalPortReachable(warpPort)) {
-                        VegaLog.w(TAG, "Local WARP proxy port $warpPort is unreachable; clearing stale proxy route")
+                    val globalPort = warpProxyPort?.takeIf { it > 0 }
+                    val selectivePort = selectiveWarpProxyPort?.takeIf { it > 0 }
+                    val isLoopback = inet?.address?.isLoopbackAddress == true || inet?.hostString == "127.0.0.1"
+                    if (isLoopback && globalPort != null && inet?.port == globalPort && !isLocalPortReachable(globalPort)) {
+                        VegaLog.w(TAG, "Local WARP proxy port $globalPort is unreachable; clearing stale proxy route")
                         warpProxyPort = null
                         TorrentModule.updateWarpProxyPort(null)
+                        evictConnections()
+                    } else if (isLoopback && selectivePort != null && inet?.port == selectivePort && !isLocalPortReachable(selectivePort)) {
+                        VegaLog.w(TAG, "Local selective WARP proxy port $selectivePort is unreachable; clearing stale proxy route")
+                        selectiveWarpProxyPort = null
                         evictConnections()
                     } else {
                         VegaLog.w(TAG, "Proxy connection failed for $uri: ${ioe?.message}")

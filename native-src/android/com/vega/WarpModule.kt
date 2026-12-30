@@ -45,6 +45,7 @@ class WarpModule(reactContext: ReactApplicationContext) :
             WarpRunner.stop()
             currentPort = null
             DohOkHttpFactory.instance?.warpProxyPort = null
+            DohOkHttpFactory.instance?.selectiveWarpProxyPort = null
             TorrentModule.updateWarpProxyPort(null)
             flushConnections()
         }
@@ -78,6 +79,42 @@ class WarpModule(reactContext: ReactApplicationContext) :
                 promise.reject("WARP_ERROR", e.message, e)
             }
         }
+    }
+
+    @ReactMethod
+    fun startSelectiveWarp(promise: Promise) {
+        CommonProxyServer.executeBackground {
+            try {
+                val existingPort = WarpRunner.currentPort?.takeIf { WarpRunner.isRunning() && it > 0 }
+                    ?: DohOkHttpFactory.instance?.warpProxyPort?.takeIf { it > 0 }
+                val port = if (existingPort != null) {
+                    existingPort
+                } else {
+                    val res = WarpRunner.start(reactApplicationContext)
+                    VegaLog.i(TAG, "Selective WARP connected over ${res.transport} on port ${res.port}")
+                    res.port
+                }
+                DohOkHttpFactory.instance?.selectiveWarpProxyPort = port
+                val result = Arguments.createMap().apply {
+                    putBoolean("running", true)
+                    putInt("port", port)
+                }
+                promise.resolve(result)
+            } catch (e: Exception) {
+                DohOkHttpFactory.instance?.selectiveWarpProxyPort = null
+                promise.reject("WARP_ERROR", e.message, e)
+            }
+        }
+    }
+
+    @ReactMethod
+    fun registerSelectiveWarpHost(host: String) {
+        DohOkHttpFactory.instance?.addSelectiveWarpHost(host)
+    }
+
+    @ReactMethod
+    fun unregisterSelectiveWarpHost(host: String) {
+        DohOkHttpFactory.instance?.removeSelectiveWarpHost(host)
     }
 
     @ReactMethod

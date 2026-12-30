@@ -19,11 +19,14 @@ import {TVFocusGuide, TVFocusable} from '../components/tv';
 import {isTV} from '../lib/tv';
 import {useResponsiveLayout} from '../lib/layout/responsive';
 import {useM3Colors} from '../theme/M3PaletteContext';
+import {isLightHex} from '../theme/seeds';
 import {runProviderSearches} from '../lib/search/runProviderSearches';
+import {rankSearchGroups, type SearchMatchTier} from '../lib/search/searchRanking';
 import type {ProviderExtension} from '../lib/storage/extensionStorage';
 import {useFloatingTabBarInset} from '../components/navigation/FloatingTabBarInsetContext';
 
 type Props = NativeStackScreenProps<SearchStackParamList, 'SearchResults'>;
+type FilterMode = 'all' | 'exact' | 'similar';
 
 interface SearchPageData {
   title: string;
@@ -43,6 +46,11 @@ const activeFirst = (providers: ProviderExtension[]) => {
   ];
 };
 
+const MATCH_BADGE_LABELS: Partial<Record<SearchMatchTier, string>> = {
+  exact: 'Exact Match',
+  strong: 'Close Match',
+};
+
 interface SearchProviderRowProps {
   title: string;
   posts: any[];
@@ -50,6 +58,7 @@ interface SearchProviderRowProps {
   providerValue: string;
   isLoading: boolean;
   error?: string;
+  tier?: SearchMatchTier;
 }
 
 const SearchProviderRow = React.memo(function SearchProviderRow({
@@ -59,23 +68,80 @@ const SearchProviderRow = React.memo(function SearchProviderRow({
   providerValue,
   isLoading,
   error,
+  tier,
 }: SearchProviderRowProps) {
+  const colors = useM3Colors();
+  const isLight = isLightHex(colors.background);
+  const badgeLabel = tier ? MATCH_BADGE_LABELS[tier] : undefined;
   return (
-    <Slider
-      isLoading={isLoading}
-      title={title}
-      posts={posts}
-      filter={filter}
-      providerValue={providerValue}
-      isSearch={true}
-      error={error}
-      enableHoldPreview
-    />
+    <View>
+      {badgeLabel && posts.length > 0 ? (
+        <View style={styles.badgeRow}>
+          <View
+            style={[
+              styles.matchBadge,
+              {
+                backgroundColor:
+                  tier === 'exact'
+                    ? isLight
+                      ? 'rgba(20, 20, 24, 0.12)'
+                      : 'rgba(255, 255, 255, 0.16)'
+                    : isLight
+                      ? 'rgba(20, 20, 24, 0.06)'
+                      : 'rgba(255, 255, 255, 0.08)',
+                borderColor:
+                  tier === 'exact'
+                    ? isLight
+                      ? 'rgba(20, 20, 24, 0.28)'
+                      : 'rgba(255, 255, 255, 0.34)'
+                    : colors.outlineVariant,
+              },
+            ]}>
+            <MaterialCommunityIcons
+              name={tier === 'exact' ? 'check-decagram' : 'star-outline'}
+              size={13}
+              color={
+                tier === 'exact'
+                  ? isLight
+                    ? '#141418'
+                    : '#FFFFFF'
+                  : colors.onSurfaceVariant
+              }
+            />
+            <AppText
+              role="labelSmall"
+              style={{
+                color:
+                  tier === 'exact'
+                    ? isLight
+                      ? '#141418'
+                      : '#FFFFFF'
+                    : colors.onSurfaceVariant,
+                fontWeight: '600',
+              }}>
+              {badgeLabel}
+            </AppText>
+          </View>
+        </View>
+      ) : null}
+      <Slider
+        isLoading={isLoading}
+        title={title}
+        posts={posts}
+        filter={filter}
+        providerValue={providerValue}
+        isSearch={true}
+        error={error}
+        enableHoldPreview
+      />
+    </View>
   );
 });
 
 const SearchResults = ({route, navigation}: Props): React.ReactElement => {
-  const holdPreviewActive = useTitlePreviewStore(state => state.activePreview?.dismissOnRelease === true);
+  const holdPreviewActive = useTitlePreviewStore(
+    state => state.activePreview?.dismissOnRelease === true,
+  );
   const colors = useM3Colors();
   const layout = useResponsiveLayout();
   const floatingTabBarInset = useFloatingTabBarInset();
@@ -87,6 +153,7 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
   const [searchData, setSearchData] = useState<SearchPageData[]>([]);
   const [emptyResults, setEmptyResults] = useState<SearchPageData[]>([]);
   const [showEmptyResults, setShowEmptyResults] = useState(false);
+  const [filterMode, setFilterMode] = useState<FilterMode>('all');
   const [editQuery, setEditQuery] = useState(route.params.filter);
 
   useEffect(() => setEditQuery(route.params.filter), [route.params.filter]);
@@ -104,7 +171,7 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
         name: item.display_name,
         value: item.value,
         isLoading: true,
-        error: undefined as string | undefined, // explicitly type it
+        error: undefined as string | undefined,
       })),
     [installedProviders],
   );
@@ -112,7 +179,6 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
   const [loading, setLoading] = useState(trueLoading);
   const abortController = useRef<AbortController | null>(null);
 
-  // Use refs to store latest data without causing re-renders
   const searchDataRef = useRef<SearchPageData[]>([]);
   const emptyResultsRef = useRef<SearchPageData[]>([]);
 
@@ -135,6 +201,10 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
     [],
   );
 
+  const settledCount = useMemo(
+    () => loading.filter(i => !i.isLoading).length,
+    [loading],
+  );
   const isAllLoaded = useMemo(
     () => loading.every(i => !i.isLoading),
     [loading],
@@ -196,27 +266,24 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
   }, [failed, installedProviders, searchProviders, updateLoading]);
 
   useEffect(() => {
-    // Clean up previous controller if exists
     if (abortController.current) {
       abortController.current.abort();
     }
 
-    // Create a new controller for this effect
     abortController.current = new AbortController();
     const signal = abortController.current.signal;
 
-    // Reset states when component mounts or filter changes
     searchDataRef.current = [];
     emptyResultsRef.current = [];
     setSearchData([]);
     setEmptyResults([]);
     setShowEmptyResults(false);
+    setFilterMode('all');
     setLoading(trueLoading);
 
     searchProviders(installedProviders, signal);
 
     return () => {
-      // Cleanup function: abort any ongoing API requests
       if (abortController.current) {
         abortController.current.abort();
         abortController.current = null;
@@ -232,9 +299,35 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
     return map;
   }, [loading]);
 
+  // Rank posts inside each provider AND rank provider rows dynamically so
+  // exact matches always rise to the very top, even from slower providers.
+  const rankedData = useMemo(
+    () => rankSearchGroups(route.params.filter, searchData),
+    [route.params.filter, searchData],
+  );
+
+  const exactSourceCount = useMemo(
+    () => rankedData.filter(g => g.exactCount > 0).length,
+    [rankedData],
+  );
+  const similarSourceCount = useMemo(
+    () => rankedData.filter(g => g.exactCount === 0).length,
+    [rankedData],
+  );
+
+  const visibleRankedData = useMemo(() => {
+    if (filterMode === 'exact') {
+      return rankedData.filter(g => g.exactCount > 0);
+    }
+    if (filterMode === 'similar') {
+      return rankedData.filter(g => g.exactCount === 0);
+    }
+    return rankedData;
+  }, [filterMode, rankedData]);
+
   const searchSliders = useMemo(
     () =>
-      searchData.map(item => {
+      visibleRankedData.map(item => {
         const state = loadingByProvider[item.providerValue];
         return (
           <SearchProviderRow
@@ -245,10 +338,11 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
             providerValue={item.providerValue}
             isLoading={state?.isLoading || false}
             error={state?.error}
+            tier={item.tier}
           />
         );
       }),
-    [searchData, loadingByProvider, route.params.filter],
+    [visibleRankedData, loadingByProvider, route.params.filter],
   );
 
   const emptySliders = useMemo(
@@ -272,7 +366,6 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
 
   const emptyPosts: any[] = useMemo(() => [], []);
 
-  // Failed rows have no posts, so Slider shows their error instead.
   const failedSliders = useMemo(
     () =>
       failed.map(item => (
@@ -291,10 +384,18 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
 
   const EmptyResultsButton = isTV ? TVFocusable : Pressable;
   const emptyCount = emptyResults.length + failed.length;
+  const statusSummary = !isAllLoaded
+    ? `Searching ${settledCount}/${loading.length} sources…`
+    : exactSourceCount > 0
+      ? `${rankedData.length} sources · ${exactSourceCount} exact match${exactSourceCount === 1 ? '' : 'es'}`
+      : `${rankedData.length} source${rankedData.length === 1 ? '' : 's'} with similar results`;
 
   return (
     <ScreenSafeArea className="h-full w-full bg-m3-background">
-      <ScrollView scrollEnabled={!holdPreviewActive} scrollAnimationEnabled={tvScrollAnimationEnabled} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        scrollEnabled={!holdPreviewActive}
+        scrollAnimationEnabled={tvScrollAnimationEnabled}
+        showsVerticalScrollIndicator={false}>
         <View className="mt-6 px-4 flex flex-row items-center gap-x-3">
           {isTV ? (
             <TVFocusable
@@ -305,7 +406,11 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
               borderRadius={12}
               style={styles.tvBackButton}
               onPress={() => navigation.goBack()}>
-              <MaterialCommunityIcons name="arrow-left" size={30} color={colors.primary} />
+              <MaterialCommunityIcons
+                name="arrow-left"
+                size={30}
+                color={colors.primary}
+              />
             </TVFocusable>
           ) : (
             <IconButton
@@ -314,24 +419,33 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
               onPress={() => navigation.goBack()}
             />
           )}
-          <AppText
-            role="headlineMediumEmphasized"
-            className="flex-1 text-m3-on-background"
-            numberOfLines={1}>
+          <View style={{flex: 1}}>
             <AppText
               role="headlineMediumEmphasized"
-              style={{color: colors.primary}}>
-              "{route?.params?.filter}"
+              className="text-m3-on-background"
+              numberOfLines={1}>
+              <AppText
+                role="headlineMediumEmphasized"
+                style={{color: colors.primary}}>
+                "{route?.params?.filter}"
+              </AppText>
             </AppText>
-          </AppText>
+            {loading.length > 0 ? (
+              <AppText
+                role="bodySmall"
+                style={{color: colors.onSurfaceVariant, marginTop: 2}}>
+                {statusSummary}
+              </AppText>
+            ) : null}
+          </View>
           {!isAllLoaded && (
             <View className="flex justify-center items-center h-12">
-              <LoadingIndicator size={28} />
+              <LoadingIndicator size={26} />
             </View>
           )}
         </View>
 
-        {isTV && (
+        {isTV ? (
           <View style={styles.tvEditRow}>
             <View style={{flex: 1}}>
               <SearchField
@@ -347,12 +461,85 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
               accessibilityRole="button"
               focusScale={1}
               borderRadius={12}
-              style={[styles.tvSearchButton, {backgroundColor: colors.primaryContainer}]}
+              style={[
+                styles.tvSearchButton,
+                {backgroundColor: colors.primaryContainer},
+              ]}
               onPress={submitEditedSearch}>
-              <MaterialCommunityIcons name="magnify" size={26} color={colors.onPrimaryContainer} />
-              <AppText role="titleMedium" style={{color: colors.onPrimaryContainer}}>Search</AppText>
+              <MaterialCommunityIcons
+                name="magnify"
+                size={26}
+                color={colors.onPrimaryContainer}
+              />
+              <AppText
+                role="titleMedium"
+                style={{color: colors.onPrimaryContainer}}>
+                Search
+              </AppText>
             </TVFocusable>
           </View>
+        ) : (
+          <View style={styles.mobileEditRow}>
+            <SearchField
+              value={editQuery}
+              onChangeText={setEditQuery}
+              onSubmit={submitEditedSearch}
+              placeholder="Refine search…"
+              hasTVPreferredFocus={false}
+            />
+          </View>
+        )}
+
+        {rankedData.length > 0 && exactSourceCount > 0 && similarSourceCount > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterChipsRow}>
+            {(
+              [
+                {key: 'all', label: `All (${rankedData.length})`},
+                {key: 'exact', label: `Exact (${exactSourceCount})`},
+                {key: 'similar', label: `Similar (${similarSourceCount})`},
+              ] as const
+            ).map(chip => {
+              const selected = filterMode === chip.key;
+              return (
+                <Pressable
+                  key={chip.key}
+                  accessibilityRole="button"
+                  accessibilityState={{selected}}
+                  onPress={() => setFilterMode(chip.key)}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: selected
+                        ? isLightHex(colors.background)
+                          ? '#141418'
+                          : '#FFFFFF'
+                        : colors.surfaceContainerHigh,
+                      borderColor: selected
+                        ? isLightHex(colors.background)
+                          ? '#141418'
+                          : '#FFFFFF'
+                        : colors.outlineVariant,
+                    },
+                  ]}>
+                  <AppText
+                    role="labelMediumEmphasized"
+                    style={{
+                      color: selected
+                        ? isLightHex(colors.background)
+                          ? '#FFFFFF'
+                          : '#000000'
+                        : colors.onSurface,
+                      fontWeight: '600',
+                    }}>
+                    {chip.label}
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         )}
 
         {isAllLoaded && failed.length > 0 && (
@@ -373,24 +560,41 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
           }}>
           {searchSliders}
           {emptyCount > 0 && (
-            <EmptyResultsButton accessibilityRole="button"
-              accessibilityLabel={showEmptyResults ? 'Hide empty results' : 'Show empty results'}
+            <EmptyResultsButton
+              accessibilityRole="button"
+              accessibilityLabel={
+                showEmptyResults ? 'Hide empty results' : 'Show empty results'
+              }
               accessibilityHint="Providers with no results or search errors"
               accessibilityState={{expanded: showEmptyResults}}
               onPress={() => setShowEmptyResults(previous => !previous)}
-              style={{minHeight: 48, padding: 14, marginVertical: 12, borderRadius: 16,
-                backgroundColor: colors.surfaceContainer, flexDirection: 'row', alignItems: 'center', gap: 12}}>
+              style={{
+                minHeight: 48,
+                padding: 14,
+                marginVertical: 12,
+                borderRadius: 16,
+                backgroundColor: colors.surfaceContainer,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+              }}>
               <AppText role="labelLarge" style={{flex: 1, color: colors.primary}}>
-                {showEmptyResults ? 'Hide empty results' : 'Show empty results'} ({emptyCount})
+                {showEmptyResults ? 'Hide empty results' : 'Show empty results'} (
+                {emptyCount})
               </AppText>
-              <MaterialCommunityIcons name={showEmptyResults ? 'chevron-up' : 'chevron-down'}
-                size={24} color={colors.primary} />
+              <MaterialCommunityIcons
+                name={showEmptyResults ? 'chevron-up' : 'chevron-down'}
+                size={24}
+                color={colors.primary}
+              />
             </EmptyResultsButton>
           )}
-          {showEmptyResults && <>
-            {emptySliders}
-            {failedSliders}
-          </>}
+          {showEmptyResults && (
+            <>
+              {emptySliders}
+              {failedSliders}
+            </>
+          )}
         </TVFocusGuide>
 
         {isAllLoaded && searchData.every(d => !d.Posts || d.Posts.length === 0) && (
@@ -423,6 +627,40 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
 export default SearchResults;
 
 const styles = StyleSheet.create({
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 10,
+    marginBottom: -10,
+    zIndex: 2,
+  },
+  matchBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  mobileEditRow: {
+    paddingHorizontal: 16,
+    marginTop: 10,
+    marginBottom: 4,
+  },
+  filterChipsRow: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 2,
+    gap: 8,
+    flexDirection: 'row',
+  },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   tvBackButton: {
     width: 64,
     height: 64,
@@ -437,19 +675,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginTop: 20,
     marginBottom: 8,
-  },
-  tvEditInputContainer: {
-    flex: 1,
-    height: 64,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  tvEditInput: {
-    flex: 1,
-    fontSize: 22,
   },
   tvSearchButton: {
     minWidth: 160,

@@ -2,6 +2,7 @@ import React from 'react';
 import {ScrollView, View} from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import {useM3Colors} from '../theme/M3PaletteContext';
+import {isLightHex} from '../theme/seeds';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
 import {EpisodeRange} from '../lib/utils/episodeRanges';
 import {TVFocusable} from './tv';
@@ -37,7 +38,13 @@ export const EpisodeResumeCard = React.forwardRef<
   View,
   {target: ResumeTarget; onPress: () => void}
 >(({target, onPress}, ref) => {
+  const colors = useM3Colors();
+  const isLight = isLightHex(colors.background);
   const focusBorderColor = useTVFocusBorderColor();
+  const cardBg = isLight ? '#141418' : 'rgba(255, 255, 255, 0.96)';
+  const cardFg = isLight ? '#FFFFFF' : '#000000';
+  const cardMuted = isLight ? 'rgba(255, 255, 255, 0.68)' : 'rgba(0, 0, 0, 0.62)';
+  const cardDivider = isLight ? 'rgba(255, 255, 255, 0.18)' : 'rgba(0, 0, 0, 0.14)';
   const details = [
     target.seasonTitle,
     target.title,
@@ -58,7 +65,7 @@ export const EpisodeResumeCard = React.forwardRef<
       focusBorderColor={focusBorderColor}
       onPress={onPress}
       style={{
-        backgroundColor: 'rgba(255, 255, 255, 0.96)',
+        backgroundColor: cardBg,
         borderCurve: 'continuous',
         borderRadius: 999,
         elevation: 10,
@@ -66,7 +73,7 @@ export const EpisodeResumeCard = React.forwardRef<
         overflow: 'hidden',
         shadowColor: '#000000',
         shadowOffset: {width: 0, height: 8},
-        shadowOpacity: 0.32,
+        shadowOpacity: isLight ? 0.18 : 0.32,
         shadowRadius: 16,
       }}>
       <View
@@ -81,11 +88,11 @@ export const EpisodeResumeCard = React.forwardRef<
         <MaterialCommunityIcons
           name={target.mode === 'next' ? 'skip-next' : 'play'}
           size={26}
-          color="#000000"
+          color={cardFg}
         />
         <View
           style={{
-            backgroundColor: 'rgba(0, 0, 0, 0.14)',
+            backgroundColor: cardDivider,
             height: 28,
             width: 1,
           }}
@@ -94,7 +101,7 @@ export const EpisodeResumeCard = React.forwardRef<
           <Text
             role="titleMedium"
             style={{
-              color: '#000000',
+              color: cardFg,
               fontSize: 17,
               fontWeight: '700',
               letterSpacing: -0.2,
@@ -106,7 +113,7 @@ export const EpisodeResumeCard = React.forwardRef<
               role="bodySmall"
               numberOfLines={1}
               style={{
-                color: 'rgba(0, 0, 0, 0.62)',
+                color: cardMuted,
                 fontSize: 13.5,
                 marginTop: 1,
               }}>
@@ -116,10 +123,18 @@ export const EpisodeResumeCard = React.forwardRef<
         </View>
       </View>
       {target.mode === 'resume' && target.progress !== undefined && (
-        <View style={{backgroundColor: 'rgba(0,0,0,0.08)', height: 3}}>
+        <View
+          style={{
+            backgroundColor: isLight
+              ? 'rgba(255, 255, 255, 0.22)'
+              : 'rgba(0, 0, 0, 0.08)',
+            height: 3,
+          }}>
           <View
             style={{
-              backgroundColor: 'rgba(0,0,0,0.38)',
+              backgroundColor: isLight
+                ? 'rgba(255, 255, 255, 0.88)'
+                : 'rgba(0, 0, 0, 0.38)',
               height: 3,
               width: `${Math.min(100, Math.max(2, target.progress * 100))}%`,
             }}

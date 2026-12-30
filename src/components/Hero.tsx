@@ -248,10 +248,11 @@ export const HeroSourcePill = React.forwardRef<
     providerIcon?: string;
     providerName?: string;
     disabled?: boolean;
+    lightSurface?: boolean;
     onPress: () => void;
     onLayout?: (event: any) => void;
   }
->(({providerIcon, providerName, disabled = false, onPress, onLayout}, ref) => (
+>(({providerIcon, providerName, disabled = false, lightSurface = false, onPress, onLayout}, ref) => (
   <Pressable
     ref={ref as any}
     onLayout={onLayout}
@@ -263,10 +264,16 @@ export const HeroSourcePill = React.forwardRef<
       <View
         style={{
           alignItems: 'center',
-          backgroundColor: pressed
-            ? 'rgba(42, 42, 46, 0.88)'
-            : 'rgba(18, 18, 20, 0.72)',
-          borderColor: 'rgba(255, 255, 255, 0.18)',
+          backgroundColor: lightSurface
+            ? pressed
+              ? 'rgba(228, 228, 234, 0.96)'
+              : 'rgba(255, 255, 255, 0.88)'
+            : pressed
+              ? 'rgba(42, 42, 46, 0.88)'
+              : 'rgba(18, 18, 20, 0.72)',
+          borderColor: lightSurface
+            ? 'rgba(20, 20, 24, 0.14)'
+            : 'rgba(255, 255, 255, 0.18)',
           borderCurve: 'continuous',
           borderRadius: 999,
           borderWidth: StyleSheet.hairlineWidth,
@@ -281,13 +288,13 @@ export const HeroSourcePill = React.forwardRef<
             uri={providerIcon}
             name={providerName || 'S'}
             size={18}
-            background="rgba(255, 255, 255, 0.12)"
-            color="#FFFFFF"
+            background={lightSurface ? 'rgba(20, 20, 24, 0.08)' : 'rgba(255, 255, 255, 0.12)'}
+            color={lightSurface ? '#141418' : '#FFFFFF'}
           />
         ) : (
           <View
             style={{
-              backgroundColor: '#FFFFFF',
+              backgroundColor: lightSurface ? '#141418' : '#FFFFFF',
               borderRadius: 3.5,
               height: 6,
               width: 6,
@@ -297,13 +304,17 @@ export const HeroSourcePill = React.forwardRef<
         <AppText
           role="labelMediumEmphasized"
           numberOfLines={1}
-          style={{color: '#F5F5F7', letterSpacing: -0.1, flexShrink: 1}}>
+          style={{
+            color: lightSurface ? '#141418' : '#F5F5F7',
+            letterSpacing: -0.1,
+            flexShrink: 1,
+          }}>
           {providerName || 'Sources'}
         </AppText>
         <MaterialCommunityIcons
           name="chevron-down"
           size={16}
-          color="rgba(245, 245, 247, 0.72)"
+          color={lightSurface ? 'rgba(20, 20, 24, 0.68)' : 'rgba(245, 245, 247, 0.72)'}
         />
       </View>
     )}
@@ -664,28 +675,18 @@ const Hero = memo(
                 nextFocusUp={searchNode ?? undefined}
                 onPress={() => setSearchActive(true)}
               />
-            ) : (
+            ) : showMenuButton ? (
               <View style={{alignItems: 'center', flexDirection: 'row', gap: 10}}>
-                <HeroTopButton
-                  ref={searchRef}
-                  onLayout={updateSearchNode}
-                  icon="magnify"
-                  iconColor="#FFFFFF"
-                  label={`Search in ${provider.display_name}`}
-                  onPress={() => setSearchActive(true)}
+                <HeroSourcePill
+                  ref={hamburgerRef}
+                  onLayout={updateHamburgerNode}
+                  providerIcon={provider?.icon}
+                  providerName={provider?.display_name}
+                  disabled={isDrawerOpen}
+                  onPress={onOpenSwitcher ?? onOpenDrawer}
                 />
-                {showMenuButton ? (
-                  <HeroSourcePill
-                    ref={hamburgerRef}
-                    onLayout={updateHamburgerNode}
-                    providerIcon={provider?.icon}
-                    providerName={provider?.display_name}
-                    disabled={isDrawerOpen}
-                    onPress={onOpenSwitcher ?? onOpenDrawer}
-                  />
-                ) : null}
               </View>
-            )}
+            ) : null}
           </TVFocusGuide>}
 
           <Animated.View

@@ -172,62 +172,64 @@ const Search = () => {
     return () => cancelAnimationFrame(frame);
   }, [searchHistory]);
 
-  // Debounced IMDb search suggestions (spelling completer). The timers live
-  // in effects so the screen stays compatible with React Compiler.
+  // Debounced IMDb search suggestions with AbortController so older slow
+  // responses never overwrite newer recommendations while typing.
   useEffect(() => {
-    let cancelled = false;
+    const clean = searchText.trim();
+    if (clean.length < 2 || suppressSuggestionsRef.current) {
+      setSuggestions([]);
+      return;
+    }
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
-      const clean = searchText.trim();
-      if (clean.length >= 2 && !suppressSuggestionsRef.current) {
-        const results = await fetchIMDbSuggestions(clean);
-        if (!cancelled) {
-          setSuggestions(results);
-        }
-      } else {
-        setSuggestions([]);
+      const results = await fetchIMDbSuggestions(clean, controller.signal);
+      if (!controller.signal.aborted) {
+        setSuggestions(results);
       }
-    }, 250);
+    }, 150);
     return () => {
-      cancelled = true;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [searchText]);
 
-  // Debounced OMDB search
+  // Debounced OMDB fallback search (only runs if IMDb suggestions are empty,
+  // avoiding blank flashes and wasted requests against the shared OMDb key).
   useEffect(() => {
+    const clean = searchText.trim();
+    if (clean.length < 2) {
+      setSearchResults([]);
+      return;
+    }
     let cancelled = false;
     const timer = setTimeout(async () => {
-      if (searchText.length >= 2) {
-        setSearchResults([]); // Clear previous results
-        const results = await searchOMDB(searchText);
-        if (cancelled) {
-          return;
-        }
-        if (results.length > 0) {
-          // Remove duplicates based on imdbID
-          const uniqueResults = results.reduce((acc, current) => {
-            const x = acc.find(
-              (item: OMDBResult) => item.imdbID === current.imdbID,
-            );
-            if (!x) {
-              return acc.concat([current]);
-            } else {
-              return acc;
-            }
-          }, [] as OMDBResult[]);
-
-          // Limit the number of results to prevent excessive animations
-          setSearchResults(uniqueResults.slice(0, MAX_VISIBLE_RESULTS));
-        }
+      if (suggestions.length > 0) {
+        return;
+      }
+      const results = await searchOMDB(clean);
+      if (cancelled) {
+        return;
+      }
+      if (results.length > 0) {
+        const uniqueResults = results.reduce((acc, current) => {
+          const x = acc.find(
+            (item: OMDBResult) => item.imdbID === current.imdbID,
+          );
+          if (!x) {
+            return acc.concat([current]);
+          }
+          return acc;
+        }, [] as OMDBResult[]);
+        setSearchResults(uniqueResults.slice(0, MAX_VISIBLE_RESULTS));
       } else {
         setSearchResults([]);
       }
-    }, 300);
+    }, 450);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [searchText]);
+  }, [searchText, suggestions.length]);
 
   const handleTextChange = useCallback((text: string) => {
     suppressSuggestionsRef.current = false;

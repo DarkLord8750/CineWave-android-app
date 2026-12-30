@@ -11,11 +11,15 @@ export default function PlayerMoreMenu({
   appearance,
   color,
   onClose,
+  onShareStreamLink,
+  onCopyStreamLink,
 }: {
   controls: PlayerControl[];
   appearance: PlayerControlStyle;
   color: string;
   onClose: () => void;
+  onShareStreamLink?: () => void;
+  onCopyStreamLink?: () => void;
 }) {
   const triggerControlAfterClose = (action: () => void) => {
     onClose();
@@ -156,6 +160,129 @@ export default function PlayerMoreMenu({
                 </View>
               </TVFocusable>
             ))}
+            {(onShareStreamLink || onCopyStreamLink) && (
+              <View
+                style={{
+                  marginTop: controls.length > 0 ? 12 : 0,
+                  paddingTop: controls.length > 0 ? 12 : 0,
+                  borderTopWidth: controls.length > 0 ? 1 : 0,
+                  borderTopColor: 'rgba(255, 255, 255, 0.08)',
+                  gap: 8,
+                }}>
+                {onShareStreamLink ? (
+                  <TVFocusable
+                    registerScreenFocus={false}
+                    accessibilityRole="button"
+                    accessibilityLabel="Share direct stream link"
+                    focusBorderColor={color}
+                    borderRadius={16}
+                    onPress={() => triggerControlAfterClose(onShareStreamLink)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: 12,
+                      minHeight: 44,
+                      borderRadius: 16,
+                      backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                      borderWidth: 1,
+                      borderColor: 'rgba(255, 255, 255, 0.09)',
+                    }}>
+                    <View
+                      style={{
+                        width: 40 * appearance.scale,
+                        height: 40 * appearance.scale,
+                        borderRadius: 12,
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <MaterialCommunityIcons
+                        name="share-variant-outline"
+                        size={22 * appearance.scale}
+                        color="#fff"
+                      />
+                    </View>
+                    <View style={{flex: 1}}>
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: '#fff',
+                          fontSize: 14 * appearance.scale,
+                          fontWeight: '600',
+                        }}>
+                        Share stream link
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: 'rgba(255,255,255,0.62)',
+                          fontSize: 12 * appearance.scale,
+                          marginTop: 1,
+                        }}>
+                        Send direct URL via share sheet
+                      </Text>
+                    </View>
+                  </TVFocusable>
+                ) : null}
+                {onCopyStreamLink ? (
+                  <TVFocusable
+                    registerScreenFocus={false}
+                    accessibilityRole="button"
+                    accessibilityLabel="Copy direct stream link"
+                    focusBorderColor={color}
+                    borderRadius={16}
+                    onPress={() => triggerControlAfterClose(onCopyStreamLink)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: 12,
+                      minHeight: 44,
+                      borderRadius: 16,
+                      backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                      borderWidth: 1,
+                      borderColor: 'rgba(255, 255, 255, 0.09)',
+                    }}>
+                    <View
+                      style={{
+                        width: 40 * appearance.scale,
+                        height: 40 * appearance.scale,
+                        borderRadius: 12,
+                        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}>
+                      <MaterialCommunityIcons
+                        name="content-copy"
+                        size={20 * appearance.scale}
+                        color="#fff"
+                      />
+                    </View>
+                    <View style={{flex: 1}}>
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: '#fff',
+                          fontSize: 14 * appearance.scale,
+                          fontWeight: '600',
+                        }}>
+                        Copy stream link
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: 'rgba(255,255,255,0.62)',
+                          fontSize: 12 * appearance.scale,
+                          marginTop: 1,
+                        }}>
+                        Copy direct URL to clipboard
+                      </Text>
+                    </View>
+                  </TVFocusable>
+                ) : null}
+              </View>
+            )}
           </ScrollView>
         </TVFocusGuide>
       </View>

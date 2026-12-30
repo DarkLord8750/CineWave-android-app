@@ -550,7 +550,7 @@ describe('SeasonList', () => {
       });
 
       const row = tree!.root.findByType(EpisodeCardRow);
-      expect(row.props.displayTitle).toBe('Movie');
+      expect(row.props.displayTitle).toBe('Bad Day (2026) {Hindi-English} 480p NF WEB-DL');
       expect(row.props.compactThumbnail).toBe(true);
       const cardView = row.findAllByType(View).find(
         node => node.props.style?.borderRadius === 22 && node.props.style?.borderWidth === 1,
